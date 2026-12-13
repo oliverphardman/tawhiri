@@ -176,10 +176,10 @@ Otherwise it returns a single prediction, as described above.
        or ``daily``.
    * - ``launch_window_size``
      - optional
-     - 7 days, shortened so that the window ends no later than 7 days from now.
+     - 7 days (``604800``).
      - Length of the launch window in seconds. Must be an integer, at least
-       ``0``, and the window must end no later than 7 days from now. Launches
-       at both ends of the window are included.
+       ``0``. Launches at both ends of the window are included. A launch which
+       the wind dataset does not cover returns a ``PredictionException``.
    * - ``trajectory_interval``
      - optional
      - ``60``

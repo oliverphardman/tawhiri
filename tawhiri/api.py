@@ -51,7 +51,7 @@ PRED_TYPE_LAUNCH_SPACING = {
     "12_hour": 12 * 3600,
     "daily": 24 * 3600,
 }
-MAX_LAUNCH_WINDOW = 7 * 24 * 3600
+DEFAULT_LAUNCH_WINDOW = 7 * 24 * 3600
 MAX_BATCH_LAUNCHES = 200
 DEFAULT_TRAJECTORY_INTERVAL = 60
 SOLVER_TIMESTEP = 60.0
@@ -236,18 +236,9 @@ def _parse_batch_parameters(data, req):
                                   DEFAULT_TRAJECTORY_INTERVAL,
                                   validator=lambda x: 30 <= x <= 3600)
 
-    # The launch window may not end more than 7 days from now
-    latest_launch = time.time() + MAX_LAUNCH_WINDOW
-    longest_window = latest_launch - req['launch_datetime']
-    if longest_window < 0:
-        raise RequestException("Parameter 'launch_datetime' cannot be more "
-                               "than 7 days in the future for batch "
-                               "predictions.")
-    window = _extract_parameter(
-        data, "launch_window_size", int, ignore=True,
-        validator=lambda x: 0 <= x <= longest_window)
-    if window is None:
-        window = int(min(MAX_LAUNCH_WINDOW, longest_window))
+    window = _extract_parameter(data, "launch_window_size", int,
+                                DEFAULT_LAUNCH_WINDOW,
+                                validator=lambda x: x >= 0)
 
     launches = window // PRED_TYPE_LAUNCH_SPACING[pred_type] + 1
     if launches > MAX_BATCH_LAUNCHES:

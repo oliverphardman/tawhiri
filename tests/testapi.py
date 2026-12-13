@@ -150,11 +150,11 @@ class BatchApiTest(TestCase):
                                         zip(starts, starts[1:])])
 
     def test_default_window(self, ruaumoko, wind, solve, profile):
-        # Launching now: the whole 7 days. Launching in 6 days: 1 day left.
-        for offset, expected in ((10, 7), (6 * 86400 - 60, 2)):
+        for offset in (10, 30 * 86400):
             body = self.get((ruaumoko, wind, solve), offset,
                             pred_type='daily', trajectory_interval=60).json
-            self.assertEqual(expected, len(body['predictions']))
+            self.assertEqual(8, len(body['predictions']))
+            self.assertEqual(604800, body['request']['launch_window_size'])
 
     def test_trajectory_interval(self, ruaumoko, wind, solve, profile):
         body = self.get((ruaumoko, wind, solve), pred_type='daily',
@@ -221,7 +221,6 @@ class BatchApiTest(TestCase):
     def test_invalid(self, ruaumoko, wind, solve, profile):
         ok = dict(pred_type='1_hour', launch_window_size=3600)
         for extra in (dict(launch_window_size=-1),
-                      dict(launch_window_size=8 * 86400),
                       dict(launch_window_size='1.5'),
                       dict(trajectory_interval=29),
                       dict(trajectory_interval=3601),
@@ -230,9 +229,5 @@ class BatchApiTest(TestCase):
                       dict(profile='reverse_profile')):
             response = self.get((ruaumoko, wind, solve), **dict(ok, **extra))
             self.assert400(response, extra)
-        # Too many launches, and a default window entirely beyond 7 days
-        self.assert400(self.get((ruaumoko, wind, solve), -30 * 86400,
-                                pred_type='1_hour',
+        self.assert400(self.get((ruaumoko, wind, solve), pred_type='1_hour',
                                 launch_window_size=20 * 86400))
-        self.assert400(self.get((ruaumoko, wind, solve), 8 * 86400,
-                                pred_type='1_hour', trajectory_interval=60))
