@@ -152,6 +152,54 @@ general parameters above.
      - Time and date to stop the float prediction formatted as a RFC3339
        timestamp. Must be after the launch datetime.
 
+Batch Predictions
+~~~~~~~~~~~~~~~~~
+A batch request predicts one flight for each launch time in a launch window,
+starting at ``launch_datetime``. It uses the same endpoint and parameters as a
+single ``standard_profile`` prediction, plus those below.
+
+A request is only treated as a batch if ``pred_type`` is not ``single`` **and**
+``launch_window_size`` or ``trajectory_interval`` (or both) are given.
+Otherwise it returns a single prediction, as described above.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Parameter
+     - Required
+     - Default Value
+     - Description
+   * - ``pred_type``
+     - required
+     - ``single``
+     - Time between launches: ``1_hour``, ``3_hour``, ``6_hour``, ``12_hour``
+       or ``daily``.
+   * - ``launch_window_size``
+     - optional
+     - 7 days, shortened so that the window ends no later than 7 days from now.
+     - Length of the launch window in seconds. Must be an integer, at least
+       ``0``, and the window must end no later than 7 days from now. Launches
+       at both ends of the window are included.
+   * - ``trajectory_interval``
+     - optional
+     - ``60``
+     - Time in seconds between points in each trajectory. Must be an integer
+       from ``30`` to ``3600``. The launch, burst and landing points are always
+       included. Above ``60``, points are interpolated from a 60 second
+       solution.
+
+A batch may hold at most 200 predictions. The ``json`` response has a ``predictions`` list in place of ``prediction``. Each
+entry has its ``launch_datetime``, then either ``prediction`` and ``warnings``,
+or ``error`` if that launch could not be predicted (for example, if the flight
+runs past the end of the wind dataset).
+
+With ``format=csv``, all flights are in one file, with ``launch_datetime`` and
+``error`` columns. A failed launch is a single row holding only those two.
+
+With ``format=kml``, each launch has its own folder, holding its flight path and
+launch, burst and landing placemarks. The folder of a failed launch holds only
+the error, as its description.
+
 Responses
 ~~~~~~~~~
 Responses are returned in JSON by default and consist of various fragments. Successful
