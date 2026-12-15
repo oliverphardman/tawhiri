@@ -44,20 +44,28 @@ A running server also serves interactive documentation at `/api/v2/docs`.
 Needs [uv](https://docs.astral.sh/uv/), Python 3.11 or later and a C compiler.
 
 ```bash
-uv sync
+uv sync --all-extras
+uv run tawhiri-ingest elevation   # once, 7.5 GB
+uv run tawhiri-ingest daemon      # keep running; fetches the forecasts
 uv run uvicorn --factory tawhiri.api.app:create_app
 ```
 
-`uv sync` also rebuilds the Cython extensions after a `.pyx` file changes.
+Or with Docker:
+
+```bash
+docker compose run --rm elevation
+docker compose up -d
+```
+
+`uv sync` also rebuilds the Cython extensions after a `.pyx` file changes. Allow
+about 130 GB of disk for all three forecast providers; see
+[docs/wind_data.rst](docs/wind_data.rst).
 
 | Environment variable | Default |
 | --- | --- |
 | `TAWHIRI_WIND_DATASET_DIR` | `/srv/tawhiri-datasets` |
 | `TAWHIRI_ELEVATION_DATASET` | `/srv/ruaumoko-dataset` |
 | `TAWHIRI_MAX_WINDOW_DAYS` | `14`, how far ahead a time may be requested |
-
-The elevation dataset is produced by
-[Ruaumoko](https://github.com/cuspaceflight/ruaumoko).
 
 ### Development
 
@@ -67,12 +75,11 @@ uv run ruff check .
 uv run python scripts/export_openapi.py
 ```
 
-### Downloader
+## Data sources
 
-Wind data is fetched by a [separate
-application](https://github.com/cuspaceflight/tawhiri-downloader) in OCaml.
-
-A containerised version of tawhiri-downloader, intended for use within the [SondeHub system](https://github.com/projecthorus/sondehub-infra/wiki) is available here: https://github.com/projecthorus/tawhiri-downloader-container/
+NOAA GFS data is in the public domain. ECMWF open data is licensed under
+CC BY 4.0, and Met Office data is British Crown copyright, licensed under
+CC BY-SA 4.0.
 
 ## License
 

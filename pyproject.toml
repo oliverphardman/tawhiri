@@ -14,9 +14,22 @@ dependencies = [
     "uvicorn>=0.30",
 ]
 
+[project.optional-dependencies]
+ingest = [
+    "eccodes>=2.40",
+    "eccodeslib>=2.40; sys_platform != 'win32'",
+    "httpx2>=2",
+    "netCDF4>=1.7",
+    "numpy>=2",
+    "tifffile>=2024.1",
+]
+
+[project.scripts]
+tawhiri-ingest = "tawhiri.ingest.cli:main"
+
 [dependency-groups]
 dev = [
-    "httpx2>=2",
+    "tawhiri[ingest]",
     "openapi-spec-validator>=0.7",
     "pytest>=8",
     "pyyaml>=6",
@@ -24,7 +37,7 @@ dev = [
 ]
 
 [tool.setuptools]
-packages = ["tawhiri", "tawhiri.api", "tawhiri.prediction"]
+packages = ["tawhiri", "tawhiri.api", "tawhiri.ingest", "tawhiri.prediction"]
 
 [tool.setuptools.dynamic]
 version = { attr = "tawhiri.__version__" }
@@ -39,11 +52,11 @@ cache-keys = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+tmp_path_retention_policy = "none"
 pythonpath = ["tests", "scripts"]
 
 [tool.ruff]
 line-length = 90
-extend-exclude = ["docs/conf.py"]
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP", "W"]
@@ -51,3 +64,6 @@ ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
 "tawhiri/__init__.py" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tawhiri"]

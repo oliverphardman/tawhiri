@@ -15,7 +15,23 @@ Endpoints
 ``GET /api/v2/elevation``
     Ground elevation at a location.
 ``GET /api/v2/datasets/latest``
-    The forecast used when ``dataset`` is not given.
+    The latest forecast of each provider.
+
+Dataset providers
+-----------------
+
+``dataset_providers`` is ``combined`` (the default), one of ``noaa``, ``ecmwf`` or
+``metoffice``, or a comma separated list of them. Where several cover a position,
+their wind is averaged. ``combined`` uses whichever have data; a listed provider
+without data is a 503 error.
+
+A provider is left out of the average above its highest level, outside its
+forecast period, and, for ECMWF, between 50 and 10 hPa. If it is the only one
+there, its data is extrapolated or interpolated instead. Each case adds a
+warning to the prediction, as does a forecast more than 24 hours old.
+
+``dataset`` selects a forecast run time. ``combined`` then uses the providers
+that have that run.
 
 Profiles
 --------
@@ -70,8 +86,8 @@ also fails with status 400 if its window or ``conclude_datetime`` ends more than
 14 days from now. The server's operator can change that limit. A request may ask for at most 300 predictions
 and 500,000 trajectory points.
 
-A forecast begins at its run time, so a commencement before the chosen run cannot
-be predicted from it.
+A forecast begins at its run time, so a commencement before a chosen ``dataset``
+cannot be predicted from it.
 
 Responses
 ---------
@@ -79,6 +95,9 @@ Responses
 JSON responses hold one entry per commencement in ``output.predictions``. An
 entry that could not be predicted has ``error`` in place of ``trajectory``. If no
 commencement is covered by the forecast, the whole request fails with status 400.
+
+``output.attributions`` credits the providers used, as their licences require.
+KML carries the same text.
 
 ``format=csv`` and ``format=kml`` return the same predictions as attachments.
 

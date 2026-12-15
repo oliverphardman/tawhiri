@@ -3,13 +3,11 @@ from io import StringIO
 from xml.etree import ElementTree
 
 import pytest
-from fastapi.testclient import TestClient
-from synthetic import GROUND_ALTITUDE, FlatElevation
+from conftest import client_for
+from synthetic import GROUND_ALTITUDE
 
 from tawhiri import limits
-from tawhiri.api.app import create_app
 from tawhiri.api.schemas import PredictionResponse, Problem
-from tawhiri.wind import NoaaProvider, ProviderRegistry
 
 URL = "/api/v2/predictions"
 STANDARD = {
@@ -20,7 +18,6 @@ STANDARD = {
     "descent_rate": 6,
     "commence_window_start_time": "01:00",
 }
-UNTIMED = {k: v for k, v in STANDARD.items() if k != "commence_window_start_time"}
 FLOAT = {
     "profile": "float",
     "launch_latitude": 52.2,
@@ -60,7 +57,7 @@ def test_params_are_included_with_resolved_values(client):
     params = get(client, STANDARD, include_params="true").json()["params"]
 
     assert params["launch_altitude"] == GROUND_ALTITUDE
-    assert params["dataset"] == "2026-01-01T00:00:00Z"
+    assert params["datasets"] == {"noaa": "2026-01-01T00:00:00Z"}
     assert params["commence_window_start_date"] == "2026-01-01"
     assert params["commence_interval"] == 3600
     assert "float_altitude" not in params
@@ -171,8 +168,6 @@ def test_no_commencement_within_the_forecast_is_a_bad_request(client):
         ("dataset", "2026-01-01T00:00:00"),
         ("dataset_providers", "gfs"),
         ("dataset_providers", "combined,noaa"),
-        ("dataset_providers", "ecmwf"),
-        ("dataset_providers", "noaa,metoffice"),
         ("time_direction", 0),
         ("format", "xml"),
         ("include_params", "maybe"),
@@ -330,10 +325,15 @@ def test_elevation(client):
 
 def test_latest_dataset(client):
     assert client.get("/api/v2/datasets/latest").json() == {
-        "provider": "noaa",
-        "dataset": "2026-01-01T00:00:00Z",
-        "forecast_start": "2026-01-01T00:00:00Z",
-        "forecast_end": "2026-01-09T00:00:00Z",
+        "datasets": [
+            {
+                "provider": "noaa",
+                "dataset": "2026-01-01T00:00:00Z",
+                "forecast_start": "2026-01-01T00:00:00Z",
+                "forecast_end": "2026-01-09T00:00:00Z",
+                "stale": False,
+            }
+        ]
     }
 
 
@@ -342,12 +342,12 @@ def test_unknown_route_is_a_problem(client):
 
 
 def test_missing_wind_data_is_unavailable(tmp_path):
-    app = create_app(
-        providers=ProviderRegistry([NoaaProvider(str(tmp_path))]),
-        elevation=FlatElevation(),
-    )
+    assert_problem(client_for(tmp_path).get(URL, params=STANDARD), 503)
 
-    assert_problem(TestClient(app).get(URL, params=UNTIMED), 503)
+
+@pytest.mark.parametrize("providers", ["ecmwf", "noaa,metoffice"])
+def test_provider_without_data_is_unavailable(client, providers):
+    assert_problem(get(client, STANDARD, dataset_providers=providers), 503)
 
 
 def test_unexpected_errors_do_not_leak_details(dataset_directory):
@@ -355,12 +355,8 @@ def test_unexpected_errors_do_not_leak_details(dataset_directory):
         def get(self, lat, lng):
             raise RuntimeError("secret detail")
 
-    app = create_app(
-        providers=ProviderRegistry([NoaaProvider(str(dataset_directory))]),
-        elevation=BrokenElevation(),
-    )
-    client = TestClient(app, raise_server_exceptions=False)
+    client = client_for(dataset_directory, elevation=BrokenElevation())
 
-    problem = assert_problem(client.get(URL, params=UNTIMED), 500)
+    problem = assert_problem(client.get(URL, params=STANDARD), 500)
 
     assert "secret" not in problem.detail

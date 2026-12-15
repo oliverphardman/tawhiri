@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from dataclasses import dataclass, replace
 
 from tawhiri.api.fields import TimeDirection
 from tawhiri.errors import InvalidRequest
@@ -7,9 +7,16 @@ from tawhiri.prediction.service import Position, PredictionJob, PredictionServic
 from tawhiri.timestamps import format_datetime, format_timestamp
 
 
+@dataclass(frozen=True)
+class Result:
+    predictions: list
+    parameters: dict
+    attributions: list
+
+
 class PredictionHandler:
-    def __init__(self, providers, elevation, max_window, clock=lambda: datetime.now(UTC)):
-        self._providers = providers
+    def __init__(self, catalogue, elevation, max_window, clock):
+        self._catalogue = catalogue
         self._elevation = elevation
         self._max_window = max_window
         self._clock = clock
@@ -40,7 +47,7 @@ class PredictionHandler:
                 f"{format_timestamp(commencements[0])}.",
                 "conclude_datetime",
             )
-        forecast = self._providers.select(query.provider_names).open(query.dataset)
+        forecast = self._catalogue.select(query.provider_names, query.dataset)
         predictions = self._service.predict(
             PredictionJob(
                 origin=Position(query.launch_latitude, query.launch_longitude, altitude),
@@ -50,7 +57,10 @@ class PredictionHandler:
                 interval=query.trajectory_prediction_interval,
             )
         )
-        return predictions, self._resolved_parameters(query, now, altitude, forecast)
+        if query.dataset is None and (stale := forecast.stale_warnings(now)):
+            predictions = [replace(p, warnings=p.warnings + stale) for p in predictions]
+        parameters = self._resolved_parameters(query, now, altitude, forecast)
+        return Result(predictions, parameters, forecast.attributions)
 
     def _launch_altitude(self, query):
         if query.launch_altitude is not None:
@@ -65,6 +75,9 @@ class PredictionHandler:
         parameters.update(
             launch_altitude=altitude,
             commence_window_start_date=start_date.isoformat(),
-            dataset=format_datetime(forecast.run_time),
+            datasets={
+                name: format_datetime(run_time)
+                for name, run_time in forecast.run_times.items()
+            },
         )
         return parameters

@@ -18,8 +18,8 @@ tawhiri.solver module
 
 .. function:: solve(t, lat, lng, alt, chain, dt=60.0)
 
-    Solve from initial conditions `t`, `lat`, `lng` and `alt`, using models
-    and termination criteria from `chain`, an iterable of (model, terminator)
+    Solve from initial conditions `t`, `lat`, `lng` and `alt`, using motions
+    and terminators from `chain`, an iterable of (motion, terminator)
     pairs which make up each stage of the flight.
 
 tawhiri.interpolate module
@@ -27,10 +27,10 @@ tawhiri.interpolate module
 
 .. module:: tawhiri.interpolate
 
-.. function:: make_interpolator(dataset, warnings)
+.. class:: WindField(sources)
 
-    Return a function ``f(hour, lat, lng, alt)`` giving the (u, v) wind
-    components from `dataset`.
+    A function ``f(t, lat, lng, alt)`` giving the (u, v) wind components,
+    averaged over the sources that cover the position.
 
 .. seealso:: implementation
 .. seealso:: wind_data

@@ -50,4 +50,5 @@ def join_stages(stages):
 
 
 def signed_longitude(point):
-    return point._replace(longitude=(point.longitude + 180.0) % 360.0 - 180.0)
+    t, latitude, longitude, altitude = point
+    return Point(t, latitude, (longitude + 180.0) % 360.0 - 180.0, altitude)

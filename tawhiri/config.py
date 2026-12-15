@@ -2,13 +2,12 @@ import os
 from dataclasses import dataclass
 
 from tawhiri import limits
-from tawhiri.dataset import Dataset
 from tawhiri.elevation import ElevationDataset
 
 
 @dataclass(frozen=True)
 class Settings:
-    wind_dataset_dir: str = Dataset.DEFAULT_DIRECTORY
+    wind_dataset_dir: str = "/srv/tawhiri-datasets"
     elevation_dataset: str = ElevationDataset.DEFAULT_PATH
     max_window_days: int = limits.DEFAULT_MAX_WINDOW_DAYS
 

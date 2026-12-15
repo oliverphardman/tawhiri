@@ -31,23 +31,53 @@ package prediction {
 }
 
 package wind {
-  class ProviderRegistry {
-    select(names)
+  class WindCatalogue {
+    select(names, run_time)
   }
-  interface WindProvider {
-    open(run_time)
+  class ForecastSelection {
+    covers(t)
+    wind()
+    warnings(field)
+    stale_warnings(now)
   }
-  interface WindForecast {
-    run_time
-    start
-    end
-    wind(warnings)
+  class ForecastSource {
+    covers(t)
+    is_stale(now)
   }
-  class NoaaProvider
-  class NoaaForecast
+  class Provider
+  class "WindField (Cython)" as WindField
+  class "Forecast (Cython)" as Forecast
 }
 
+package "models (Cython)" {
+  class Motion
+  abstract class Vertical
+  class ConstantRate
+  class DragDescent
+  abstract class Terminator
+  class AltitudeReached
+  class GroundReached
+  class TimeReached
+}
+
+Vertical <|-- ConstantRate
+Vertical <|-- DragDescent
+Terminator <|-- AltitudeReached
+Terminator <|-- GroundReached
+Terminator <|-- TimeReached
+Motion o-- Vertical
+Motion o-- WindField
+FlightProfile ..> Motion : creates
+FlightProfile ..> Terminator : creates
+
+class DatasetStore {
+  run_times()
+  open(run_time)
+  create(run_time, grid)
+  remove(run_time)
+}
 class Dataset
+class Grid
 class ElevationDataset {
   get(lat, lng)
 }
@@ -55,13 +85,18 @@ class ElevationDataset {
 FlightProfile <|-- StandardProfile
 FlightProfile <|-- FloatProfile
 FlightProfile <|-- ReverseProfile
-WindProvider <|.. NoaaProvider
-WindForecast <|.. NoaaForecast
-NoaaProvider ..> NoaaForecast : creates
-NoaaForecast o-- Dataset
-ProviderRegistry o-- WindProvider
 
-PredictionHandler --> ProviderRegistry
+WindCatalogue o-- DatasetStore
+WindCatalogue ..> ForecastSelection : creates
+ForecastSelection o-- ForecastSource
+ForecastSelection ..> WindField : creates
+ForecastSource o-- Provider
+ForecastSource o-- Forecast
+WindField o-- Forecast
+DatasetStore ..> Dataset : creates
+Dataset o-- Grid
+
+PredictionHandler --> WindCatalogue
 PredictionHandler --> PredictionService
 PredictionHandler --> ElevationDataset
 PredictionHandler ..> PredictionQuery
@@ -71,5 +106,5 @@ PredictionService --> ElevationDataset
 PredictionService ..> PredictionJob
 PredictionService ..> Prediction : creates
 PredictionJob o-- FlightProfile
-PredictionJob o-- WindForecast
+PredictionJob o-- ForecastSelection
 @enduml

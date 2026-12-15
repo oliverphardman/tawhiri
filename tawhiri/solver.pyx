@@ -21,28 +21,21 @@
 Perform numerical integration of the balloon state.
 """
 
+from tawhiri.models cimport Motion, Terminator, Vector
+
+
 def solve(t, lat, lng, alt, chain, dt=60.0):
     """Solve from initial conditions `t`, `lat`, `lng`, and `alt`, using
-       models and termination criteria from `chain`, an iterable of (model,
+       motions and terminators from `chain`, an iterable of (motion,
        terminator) pairs which make up each stage of the flight.
     """
     results = []
-    for model, terminator in chain:
-        stage = rk4(t, lat, lng, alt, model, terminator, dt)
+    for motion, terminator in chain:
+        stage = rk4(t, lat, lng, alt, motion, terminator, dt)
         results.append(stage)
         t, lat, lng, alt = stage[-1]
     return results
 
-# Keeping all the components as separate variables is quite unpleasant.
-# We don't want to pay the cost of numpy, or repeatedly boxing and unboxing
-# tuples.
-# Soln: cython & structs (so that they may be passed & returned by value),
-# thin wrapper so that they may be passed to and returned by `f`.
-
-cdef struct Vector:
-    double lat
-    double lng
-    double alt
 
 cdef Vector vecadd(Vector a, double k, Vector b):
     """a + k * b"""
@@ -80,34 +73,13 @@ cdef Vector veclerp(Vector a, Vector b, double l):
     r.alt = lerp(a.alt, b.alt, l)
     return r
 
-cdef Vector tuptovec(object tup):
-    cdef Vector r
-    r.lat, r.lng, r.alt = tup
-    return r
-
-# Don't appear to be able to cdef closures / make efficient closures.
-cdef class Configuration:
-    cdef object model, terminator
-
-    def __init__(self, model, terminator):
-        self.model = model
-        self.terminator = terminator
-
-    cdef Vector f(self, double t, Vector y) except *:
-        return tuptovec(self.model(t, y.lat, y.lng, y.alt))
-
-    cdef bint tc(self, double t, Vector y) except *:
-        return self.terminator(t, y.lat, y.lng, y.alt)
-
 def rk4(double t, double lat, double lng, double alt,
-        object model, object terminator,
+        Motion motion, Terminator terminator,
         double dt=60.0, double termination_tolerance=0.01):
     """
     Use RK4 to integrate from initial conditions `t`, `lat`, `lng` and `alt`,
-    using model `f` and termination criterion `terminator`, at timestep `dt`.
+    using `motion` and `terminator`, at timestep `dt`.
     """
-
-    cfg = Configuration(model, terminator)
 
     # the current location
     cdef Vector y
@@ -123,10 +95,10 @@ def rk4(double t, double lat, double lng, double alt,
     cdef Vector y2
 
     while True:
-        k1 = cfg.f(t, y)
-        k2 = cfg.f(t + dt / 2, vecadd(y, dt / 2, k1))
-        k3 = cfg.f(t + dt / 2, vecadd(y, dt / 2, k2))
-        k4 = cfg.f(t + dt, vecadd(y, dt, k3))
+        k1 = motion.rates(t, y)
+        k2 = motion.rates(t + dt / 2, vecadd(y, dt / 2, k1))
+        k3 = motion.rates(t + dt / 2, vecadd(y, dt / 2, k2))
+        k4 = motion.rates(t + dt, vecadd(y, dt, k3))
 
         # y2 = y + (k1 + 2*k2 + 2*k3 + k4)/6
         y2 = y
@@ -137,7 +109,7 @@ def rk4(double t, double lat, double lng, double alt,
 
         t2 = t + dt
 
-        if cfg.tc(t2, y2):
+        if terminator.reached(t2, y2):
             # when the termination condition is met,
             # leave the previous point in (t, y) and the next point in
             # (t2, y2) ...
@@ -170,7 +142,7 @@ def rk4(double t, double lat, double lng, double alt,
         t3 = lerp(t, t2, mid)
         y3 = veclerp(y, y2, mid)
 
-        if cfg.tc(t3, y3):
+        if terminator.reached(t3, y3):
             right = mid
         else:
             left = mid

@@ -1,0 +1,28 @@
+services:
+  api:
+    build:
+      context: .
+      target: api
+    ports:
+      - "8000:8000"
+    volumes:
+      - data:/srv/tawhiri-data:ro
+    restart: unless-stopped
+
+  ingest:
+    build:
+      context: .
+      target: ingest
+    volumes:
+      - data:/srv/tawhiri-data
+    restart: unless-stopped
+
+  elevation:
+    extends:
+      service: ingest
+    command: ["elevation"]
+    profiles: ["setup"]
+    restart: "no"
+
+volumes:
+  data:

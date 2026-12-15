@@ -1,15 +1,12 @@
 from dataclasses import dataclass, field
-from itertools import count
 
 from tawhiri import limits, solver
 from tawhiri.errors import InvalidRequest
 from tawhiri.interpolate import RangeError
-from tawhiri.models import make_wind_velocity
 from tawhiri.prediction import trajectory
 from tawhiri.prediction.profiles import FlightProfile
 from tawhiri.timestamps import format_timestamp
-from tawhiri.warnings import WarningCounts
-from tawhiri.wind import WindForecast
+from tawhiri.wind import ForecastSelection
 
 _EVALUATIONS_PER_STEP = 4
 _COVERAGE_MESSAGES = {
@@ -29,7 +26,7 @@ class Position:
 class PredictionJob:
     origin: Position
     profile: FlightProfile
-    forecast: WindForecast
+    forecast: ForecastSelection
     commencements: list
     interval: int
 
@@ -49,7 +46,7 @@ class PredictionService:
 
     def predict(self, job):
         forecast = job.forecast
-        if not any(forecast.start <= t <= forecast.end for t in job.commencements):
+        if not any(map(forecast.covers, job.commencements)):
             covered = (
                 f"{format_timestamp(forecast.start)} to {format_timestamp(forecast.end)}"
             )
@@ -76,20 +73,13 @@ class PredictionService:
         outside = Prediction(commencement, error=_COVERAGE_MESSAGES["hour"])
         if error := job.profile.commencement_error(commencement):
             return Prediction(commencement, error=error), 0
-        if not forecast.start <= commencement <= forecast.end:
+        if not forecast.covers(commencement):
             return outside, 0
-        warnings = WarningCounts()
-        get_wind = forecast.wind(warnings)
-        evaluations = count()
-
-        def counted_wind(*position):
-            next(evaluations)
-            return get_wind(*position)
+        wind = forecast.wind()
 
         def steps_solved():
-            return next(evaluations) // _EVALUATIONS_PER_STEP
+            return wind.evaluations // _EVALUATIONS_PER_STEP
 
-        wind = make_wind_velocity(counted_wind)
         origin = job.origin
         try:
             solved = solver.solve(
@@ -116,6 +106,6 @@ class PredictionService:
             commencement,
             points=points,
             apex=len(stages[0]) - 1 if job.profile.has_apex else None,
-            warnings=warnings.messages(),
+            warnings=forecast.warnings(wind),
         )
         return prediction, max(len(points), steps_solved())

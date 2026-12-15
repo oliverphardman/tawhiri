@@ -18,7 +18,7 @@ class FlightProfile(ABC):
 
 
 def _ascent(rate, wind):
-    return models.make_linear_model([models.make_constant_ascent(rate), wind])
+    return models.Motion(wind, models.ConstantRate(rate))
 
 
 @dataclass(frozen=True)
@@ -29,15 +29,13 @@ class StandardProfile(FlightProfile):
     has_apex = True
 
     def stages(self, wind, elevation):
-        descent = models.make_linear_model(
-            [models.make_drag_descent(self.descent_rate), wind]
-        )
+        descent = models.Motion(wind, models.DragDescent(self.descent_rate))
         return (
             (
                 _ascent(self.ascent_rate, wind),
-                models.make_burst_termination(self.burst_altitude),
+                models.AltitudeReached(self.burst_altitude),
             ),
-            (descent, models.make_elevation_data_termination(elevation)),
+            (descent, models.GroundReached(elevation)),
         )
 
 
@@ -56,9 +54,12 @@ class FloatProfile(FlightProfile):
         return (
             (
                 _ascent(self.ascent_rate, wind),
-                models.make_burst_termination(self.float_altitude),
+                models.AltitudeReached(self.float_altitude),
             ),
-            (wind, models.make_time_termination(self.conclude_time)),
+            (
+                models.Motion(wind, models.ConstantRate(0)),
+                models.TimeReached(self.conclude_time),
+            ),
         )
 
 
@@ -68,9 +69,4 @@ class ReverseProfile(FlightProfile):
     time_step = -SOLVER_TIMESTEP
 
     def stages(self, wind, elevation):
-        return (
-            (
-                _ascent(self.ascent_rate, wind),
-                models.make_elevation_data_termination(elevation),
-            ),
-        )
+        return ((_ascent(self.ascent_rate, wind), models.GroundReached(elevation)),)

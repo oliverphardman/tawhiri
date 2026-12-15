@@ -1,49 +1,42 @@
 Introduction
 ============
 
-The project is separated into three parts:
+The project has two parts:
 
-* the predictor: provides an API over which requests for a prediction can be made. This API is public, and can be used by main predictor web UI, as a live predictor by mapping software, and potential future uses we haven't thought of.
-* the web UI
-* the dataset downloader: runs as a single standalone separate process, watches for new datasets published by the NOAA and retrieves them.
+* the predictor: a public API for flight path predictions.
+* the ingestion service: watches for new forecasts and builds the datasets the
+  predictor reads. See :doc:`wind_data`.
 
-Setup & Installation
---------------------
+Setup
+-----
 
-Predictor
-~~~~~~~~~
-
-…is written for Python 3 (though is compatible with Python 2) and needs Cython:
+Needs `uv <https://docs.astral.sh/uv/>`_, Python 3.11 or later and a C compiler.
 
 .. code:: bash
 
-    $ virtualenv venv
-    $ source venv/bin/activate
-    $ pip install cython
-    $ python setup.py build_ext --inplace
+    $ uv sync --all-extras
+    $ uv run uvicorn --factory tawhiri.api.app:create_app
 
-The last line (re-)builds the Cython extensions, and needs to be run again after modifying any `.pyx` files.
+``uv sync`` also rebuilds the Cython extensions after a ``.pyx`` file changes.
 
-Downloader
-~~~~~~~~~~
-
-The downloader was written before Python had good cooperative concurrency support, and so is instead a `separate application <https://github.com/cuspaceflight/tawhiri-downloader>`_ in OCaml.
-
-Web API
-~~~~~~~
-
-The web API may be run in a development web-server using the ``tawhiri-webapp``
-script. If necessary, you can use the ``TAWHIRI_SETTINGS`` environment variable
-to load configuration from a file:
+With Docker:
 
 .. code:: bash
 
-    $ cat > devel-settings.txt <<EOL
-    ELEVATION_DATASET = '/path/to/ruaumoko-dataset'
-    WIND_DATASET_DIR = '/path/to/tawhiri-datasets'
-    EOL
-    $ tawhiri-webapp runserver -rd
+    $ docker compose run --rm elevation
+    $ docker compose up -d
 
-See the output of ``tawhiri-webapp -?`` and ``tawhiri-webapp runserver -?`` for
-more information.
+Configuration
+-------------
 
+.. list-table::
+   :header-rows: 1
+
+   * - Environment variable
+     - Default
+   * - ``TAWHIRI_WIND_DATASET_DIR``
+     - ``/srv/tawhiri-datasets``
+   * - ``TAWHIRI_ELEVATION_DATASET``
+     - ``/srv/ruaumoko-dataset``
+   * - ``TAWHIRI_MAX_WINDOW_DAYS``
+     - ``14``, how far ahead a time may be requested

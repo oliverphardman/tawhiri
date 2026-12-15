@@ -31,10 +31,13 @@ class PredictionEntry(BaseModel):
 
 class Output(BaseModel):
     predictions: list[PredictionEntry]
+    attributions: list[str] = Field(
+        description="Credit required by the licences of the data used."
+    )
 
 
 class PredictionResponse(BaseModel):
-    params: dict[str, str | int | float | bool] | None = Field(
+    params: dict[str, str | int | float | bool | dict[str, str]] | None = Field(
         None, description="Present when include_params is true."
     )
     output: Output
@@ -46,11 +49,16 @@ class ElevationResponse(BaseModel):
     altitude: float
 
 
-class DatasetResponse(BaseModel):
+class ForecastDataset(BaseModel):
     provider: str
-    dataset: datetime
+    dataset: datetime = Field(description="Run time of the latest forecast.")
     forecast_start: datetime
     forecast_end: datetime
+    stale: bool
+
+
+class DatasetResponse(BaseModel):
+    datasets: list[ForecastDataset]
 
 
 class ParameterError(BaseModel):

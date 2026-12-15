@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import FastAPI, Query
@@ -12,13 +12,15 @@ from tawhiri.api.renderers import RENDERERS
 from tawhiri.api.schemas import (
     DatasetResponse,
     ElevationResponse,
+    ForecastDataset,
     PredictionResponse,
     Problem,
 )
 from tawhiri.config import Settings
 from tawhiri.elevation import ElevationDataset
+from tawhiri.providers import COMBINED
 from tawhiri.timestamps import format_datetime, format_timestamp
-from tawhiri.wind import COMBINED, NoaaProvider, ProviderRegistry
+from tawhiri.wind import WindCatalogue
 
 _PREFIX = "/api/v2"
 _PROBLEMS = {
@@ -40,15 +42,15 @@ def _problem_responses(*statuses):
     }
 
 
-def create_app(settings=None, *, providers=None, elevation=None, **handler_options):
+def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)):
     settings = settings or Settings.from_environment()
-    providers = providers or ProviderRegistry([NoaaProvider(settings.wind_dataset_dir)])
+    catalogue = WindCatalogue(settings.wind_dataset_dir)
     elevation = elevation or ElevationDataset(settings.elevation_dataset)
     handler = PredictionHandler(
-        providers,
+        catalogue,
         elevation,
         timedelta(days=settings.max_window_days),
-        **handler_options,
+        clock,
     )
 
     app = FastAPI(
@@ -82,8 +84,7 @@ def create_app(settings=None, *, providers=None, elevation=None, **handler_optio
         },
     )
     def get_predictions(query: Annotated[PredictionQuery, Query()]):
-        predictions, parameters = handler.handle(query)
-        return RENDERERS[query.format](predictions, parameters)
+        return RENDERERS[query.format](handler.handle(query))
 
     @app.get(
         f"{_PREFIX}/elevation",
@@ -102,17 +103,24 @@ def create_app(settings=None, *, providers=None, elevation=None, **handler_optio
     @app.get(
         f"{_PREFIX}/datasets/latest",
         operation_id="getLatestDataset",
-        summary="The forecast used by default",
+        summary="The forecasts used by default",
         response_model=DatasetResponse,
         responses=_problem_responses(503),
     )
     def get_latest_dataset():
-        forecast = providers.select([COMBINED]).open()
+        selection = catalogue.select([COMBINED])
+        now = clock()
         return DatasetResponse(
-            provider=forecast.provider,
-            dataset=format_datetime(forecast.run_time),
-            forecast_start=format_timestamp(forecast.start),
-            forecast_end=format_timestamp(forecast.end),
+            datasets=[
+                ForecastDataset(
+                    provider=source.provider.name,
+                    dataset=format_datetime(source.latest.run_time),
+                    forecast_start=format_timestamp(source.start),
+                    forecast_end=format_timestamp(source.end),
+                    stale=source.is_stale(now),
+                )
+                for source in selection.sources
+            ]
         )
 
     app.openapi = lambda: _openapi(app)

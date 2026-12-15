@@ -1,0 +1,47 @@
+@startuml
+title tawhiri-ingest
+
+participant "tawhiri-ingest" as CLI
+participant Ingestor
+participant "ForecastSource\n(NOAA, ECMWF, Met Office)" as Source
+participant Downloader
+participant DatasetStore as Store
+database "Publisher" as Publisher
+database "Dataset directory" as Disk
+
+CLI -> CLI : lock the dataset directory
+loop every 10 minutes (daemon)
+  loop each provider
+    CLI -> Ingestor : update()
+    Ingestor -> Store : clean()
+    note right: removes what an interrupted\ndownload left behind
+    Ingestor -> Source : is_published(run)
+    Source -> Publisher : HEAD last forecast hour
+    note right of Ingestor
+      wanted: the latest published run,
+      and the latest long run if that is older
+    end note
+    loop each wanted run not stored
+      alt not enough free disk space
+        Ingestor --> CLI : InsufficientSpace
+      end
+      Ingestor -> Store : create(run, grid)
+      Store -> Disk : run.partial
+      Ingestor -> Source : write(run, values)
+      loop each forecast hour
+        Source -> Downloader : byte ranges (GRIB) or files (NetCDF)
+        Downloader -> Publisher : request, retrying with backoff
+        Source -> Source : decode, reorient, resample
+        Source -> Disk : values
+      end
+      alt success
+        Store -> Disk : rename to run.wind, then run.json
+        Ingestor -> Store : remove superseded runs
+      else failure
+        Store -> Disk : delete run.partial
+        Ingestor --> CLI : error, logged; other providers continue
+      end
+    end
+  end
+end
+@enduml

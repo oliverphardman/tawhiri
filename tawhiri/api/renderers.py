@@ -33,9 +33,12 @@ def _entry(prediction):
     return entry
 
 
-def render_json(predictions, parameters):
-    body = {"params": parameters} if parameters["include_params"] else {}
-    body["output"] = {"predictions": [_entry(p) for p in predictions]}
+def render_json(result):
+    body = {"params": result.parameters} if result.parameters["include_params"] else {}
+    body["output"] = {
+        "predictions": [_entry(p) for p in result.predictions],
+        "attributions": result.attributions,
+    }
     return Response(to_json(body), media_type="application/json")
 
 
@@ -52,13 +55,13 @@ def _attachment(content, media_type, parameters, extension):
     )
 
 
-def render_csv(predictions, parameters):
+def render_csv(result):
     output = StringIO()
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(
         ["commence_datetime", "datetime", "latitude", "longitude", "altitude", "error"]
     )
-    for prediction in predictions:
+    for prediction in result.predictions:
         commencement = format_timestamp(prediction.commencement)
         if prediction.error:
             writer.writerow([commencement, "", "", "", "", prediction.error])
@@ -73,7 +76,7 @@ def render_csv(predictions, parameters):
                     "",
                 ]
             )
-    return _attachment(output.getvalue(), "text/csv", parameters, "csv")
+    return _attachment(output.getvalue(), "text/csv", result.parameters, "csv")
 
 
 def _element(parent, tag, text=None):
@@ -110,16 +113,17 @@ def _folder(document, prediction):
     _placemark(folder, "End", "Point", _coordinates(points[-1]))
 
 
-def render_kml(predictions, parameters):
+def render_kml(result):
     root = ElementTree.Element("kml", xmlns=_KML_NAMESPACE)
     document = _element(root, "Document")
     _element(document, "name", "Flight predictions")
-    for prediction in predictions:
+    _element(document, "description", " ".join(result.attributions))
+    for prediction in result.predictions:
         _folder(document, prediction)
     return _attachment(
         ElementTree.tostring(root, encoding="UTF-8", xml_declaration=True),
         "application/vnd.google-earth.kml+xml",
-        parameters,
+        result.parameters,
         "kml",
     )
 

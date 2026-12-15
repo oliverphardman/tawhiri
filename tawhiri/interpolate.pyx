@@ -15,186 +15,192 @@
 # You should have received a copy of the GNU General Public License
 # along with Tawhiri.  If not, see <http://www.gnu.org/licenses/>.
 
-# Cython compiler directives:
-#
 # cython: language_level=3
-#
-# pick(...) is careful in what it returns:
 # cython: boundscheck=False
 # cython: wraparound=False
-#
-# We check for division by zero, and don't divide by negative values
-# (unless the dataset is really dodgy!):
 # cython: cdivision=True
 
-"""
-Interpolation to determine wind velocity at any given time,
-latitude, longitude and altitude.
+cdef enum:
+    VAR_HEIGHT = 0
+    VAR_U = 1
+    VAR_V = 2
 
-Note that this module is compiled with Cython to enable fast
-memory access.
-"""
-
-
-from .warnings cimport WarningCounts
-
-
-# These need to match Dataset.axes.variable
-DEF VAR_A = 0
-DEF VAR_U = 1
-DEF VAR_V = 2
-
-
-ctypedef const float[:, :, :, :, :] wind_data
-
-cdef struct Lerp1:
-    long index
-    double lerp
-
-cdef struct Lerp3:
+cdef struct Corner:
     long hour, lat, lng
-    double lerp
+    double weight
+
+cdef struct Sample:
+    double u, v, top
+    bint above_top, in_gap
 
 
 class RangeError(ValueError):
     def __init__(self, variable, value):
         self.variable = variable
         self.value = value
-        s = "{0}={1}".format(variable, value)
-        super(RangeError, self).__init__(s)
+        super().__init__(f"{variable}={value}")
 
 
-def make_interpolator(dataset, WarningCounts warnings):
-    """
-    Produce a function that can get wind data from `dataset`
+cdef class Forecast:
+    cdef const float[:, :, :, :, ::1] values
+    cdef const double[::1] hours
+    cdef readonly double start, end
+    cdef double resolution
+    cdef long gap_level
 
-    This wrapper casts :attr:`Dataset.array` into a form that is useful
-    to us, and then returns a closure that can be used to retrieve
-    wind velocities.
-    """
+    def __init__(self, values, start, hours, resolution, gap_level=-1):
+        self.values = values
+        self.hours = hours
+        self.start = start
+        self.end = start + hours[len(hours) - 1] * 3600.0
+        self.resolution = resolution
+        self.gap_level = gap_level
 
-    cdef wind_data data
+    cdef int sample(self, double t, double lat, double lng, double alt,
+                    Sample *out) except -1:
+        cdef Corner[8] corners
+        cdef long level
+        cdef double lower, upper, lerp
 
-    if warnings is None:
-        raise TypeError("Warnings must not be None")
+        self.surround(t, lat, lng, corners)
+        level = self.search(corners, alt)
+        lower = self.interpolate(corners, VAR_HEIGHT, level)
+        upper = self.interpolate(corners, VAR_HEIGHT, level + 1)
+        lerp = (upper - alt) / (upper - lower) if lower != upper else 0.5
 
-    data = memoryview(dataset.array).cast("B").cast("f", dataset.shape)
+        out.above_top = lerp < 0
+        out.top = upper
+        out.in_gap = level == self.gap_level and 0 < lerp < 1
+        out.u = (self.interpolate(corners, VAR_U, level) * lerp
+                 + self.interpolate(corners, VAR_U, level + 1) * (1 - lerp))
+        out.v = (self.interpolate(corners, VAR_V, level) * lerp
+                 + self.interpolate(corners, VAR_V, level + 1) * (1 - lerp))
+        return 0
 
-    def f(hour, lat, lng, alt):
-        return get_wind(data, warnings, hour, lat, lng, alt)
+    cdef int surround(self, double t, double lat, double lng,
+                      Corner *out) except -1:
+        cdef double hour, hour_lerp, a, lat_lerp, lng_lerp
+        cdef long before, after, middle, lat_index, lng_index, i, j, k
+        cdef long latitudes = self.values.shape[3]
+        cdef long longitudes = self.values.shape[4]
 
-    return f
+        hour = (t - self.start) / 3600.0
+        before, after = 0, self.hours.shape[0] - 1
+        if not self.hours[before] <= hour <= self.hours[after]:
+            raise RangeError("hour", hour)
+        while after - before > 1:
+            middle = (before + after) // 2
+            if self.hours[middle] <= hour:
+                before = middle
+            else:
+                after = middle
+        hour_lerp = (hour - self.hours[before]) / (self.hours[after] - self.hours[before])
+
+        a = (lat + 90) / self.resolution
+        lat_index = <long> a
+        if a < 0 or lat_index >= latitudes - 1:
+            raise RangeError("lat", lat)
+        lat_lerp = a - lat_index
+
+        a = lng / self.resolution
+        lng_index = <long> a
+        if a < 0 or lng_index >= longitudes:
+            raise RangeError("lng", lng)
+        lng_lerp = a - lng_index
+
+        for i in range(2):
+            for j in range(2):
+                for k in range(2):
+                    out[4 * i + 2 * j + k] = Corner(
+                        after if i else before,
+                        lat_index + j,
+                        (lng_index + k) % longitudes,
+                        (hour_lerp if i else 1 - hour_lerp)
+                        * (lat_lerp if j else 1 - lat_lerp)
+                        * (lng_lerp if k else 1 - lng_lerp),
+                    )
+        return 0
+
+    cdef double interpolate(self, Corner *corners, long variable, long level):
+        cdef double result = 0
+        cdef long i
+        for i in range(8):
+            result += corners[i].weight * self.values[
+                corners[i].hour, level, variable, corners[i].lat, corners[i].lng
+            ]
+        return result
+
+    # The highest level below the target, excluding the topmost level.
+    cdef long search(self, Corner *corners, double target):
+        cdef long lower = 0, upper = self.values.shape[1] - 2, middle
+        while lower < upper:
+            middle = (lower + upper + 1) // 2
+            if target <= self.interpolate(corners, VAR_HEIGHT, middle):
+                upper = middle - 1
+            else:
+                lower = middle
+        return lower
 
 
-cdef object get_wind(wind_data ds, WarningCounts warnings,
-                     double hour, double lat, double lng, double alt):
-    """
-    Return [u, v] wind components for the given position.
-    Time is in fractional hours since the dataset starts.
-    Alt is metres above sea level.
-    Lat is latitude in decimal degrees, -90 to +90.
-    Lng is longitude in decimal degrees, 0 to 360.
+cdef class WindField:
+    # A source is a list of forecasts, newest first. Flags are bit masks of sources.
 
-    Returned coordinates are interpolated from the surrounding grid
-    points in time, latitude, longitude and altitude.
-    """
+    def __init__(self, sources):
+        self.sources = sources
 
-    cdef Lerp3[8] lerps
-    cdef long altidx
-    cdef double lower, upper, u, v
+    def __call__(self, double t, double lat, double lng, double alt):
+        cdef double u, v
+        self.velocity(t, lat, lng, alt, &u, &v)
+        return u, v
 
-    pick3(hour, lat, lng, lerps)
+    cdef int velocity(self, double t, double lat, double lng, double alt,
+                      double *u_out, double *v_out) except -1:
+        cdef Forecast forecast, candidate
+        cdef Sample sample
+        cdef unsigned int bit, excluded_above = 0, absent = 0
+        cdef long i = 0, covering = 0, gapped = 0
+        cdef double u = 0, v = 0, gap_u = 0, gap_v = 0
+        cdef double best_u = 0, best_v = 0, best_top = 0
+        cdef bint found_above = False
 
-    altidx = search(ds, lerps, alt)
-    lower = interp3(ds, lerps, VAR_A, altidx)
-    upper = interp3(ds, lerps, VAR_A, altidx + 1)
+        self.evaluations += 1
+        for forecasts in self.sources:
+            bit = 1 << i
+            i += 1
+            forecast = None
+            for candidate in forecasts:
+                if candidate.start <= t <= candidate.end:
+                    forecast = candidate
+                    break
+            if forecast is None:
+                absent |= bit
+                continue
+            forecast.sample(t, lat, lng, alt, &sample)
+            if sample.above_top:
+                excluded_above |= bit
+                if not found_above or sample.top > best_top:
+                    found_above = True
+                    best_u, best_v, best_top = sample.u, sample.v, sample.top
+            elif sample.in_gap:
+                self.in_gap |= bit
+                gapped += 1
+                gap_u += sample.u
+                gap_v += sample.v
+            else:
+                covering += 1
+                u += sample.u
+                v += sample.v
 
-    if lower != upper:
-        lerp = (upper - alt) / (upper - lower)
-    else:
-        lerp = 0.5
-
-    if lerp < 0: warnings.altitude_too_high += 1
-
-    cdef Lerp1 alt_lerp = Lerp1(altidx, lerp)
-
-    u = interp4(ds, lerps, alt_lerp, VAR_U)
-    v = interp4(ds, lerps, alt_lerp, VAR_V)
-
-    return u, v, 
-
-cdef long pick(double left, double step, long n, double value,
-               object variable_name, Lerp1[2] out) except -1:
-
-    cdef double a, l
-    cdef long b
-
-    a = (value - left) / step
-    b = <long> a
-    if b < 0 or b >= n - 1:
-        raise RangeError(variable_name, value)
-    l = a - b
-
-    out[0] = Lerp1(b, 1 - l)
-    out[1] = Lerp1(b + 1, l)
-    return 0
-
-cdef long pick3(double hour, double lat, double lng, Lerp3[8] out) except -1:
-    cdef Lerp1[2] lhour, llat, llng
-
-    # the dimensions of the lat/lon axes are 361 and 720
-    # (The latitude axis includes its two endpoints; the longitude only
-    # includes the lower endpoint)
-    # However, the longitude does wrap around, so we tell `pick` that the
-    # longitude axis is one larger than it is (so that it can "choose" the
-    # 721st point/the 360 degrees point), then wrap it afterwards.
-    pick(0, 3, 65, hour, "hour", lhour)
-    pick(-90, 0.5, 361, lat, "lat", llat)
-    pick(0, 0.5, 720 + 1, lng, "lng", llng)
-    if llng[1].index == 720:
-        llng[1].index = 0
-
-    cdef long i = 0
-
-    for a in lhour:
-        for b in llat:
-            for c in llng:
-                p = a.lerp * b.lerp * c.lerp
-                out[i] = Lerp3(a.index, b.index, c.index, p)
-                i += 1
-
-    return 0
-
-cdef double interp3(wind_data ds, Lerp3[8] lerps, long variable, long level):
-    cdef double r, v
-
-    r = 0
-    for i in range(8):
-        lerp = lerps[i]
-        v = ds[lerp.hour, level, variable, lerp.lat, lerp.lng]
-        r += v * lerp.lerp
-
-    return r
-
-# Searches for the largest index lower than target, excluding the topmost level.
-cdef long search(wind_data ds, Lerp3[8] lerps, double target):
-    cdef long lower, upper, mid
-    cdef double test
-    
-    lower, upper = 0, 45
-
-    while lower < upper:
-        mid = (lower + upper + 1) / 2
-        test = interp3(ds, lerps, VAR_A, mid)
-        if target <= test:
-            upper = mid - 1
+        if not (covering or gapped or found_above):
+            raise RangeError("hour", t)
+        self.missing |= absent
+        if covering:
+            self.above_top |= excluded_above
+            u_out[0], v_out[0] = u / covering, v / covering
+        elif gapped:
+            self.above_top |= excluded_above
+            u_out[0], v_out[0] = gap_u / gapped, gap_v / gapped
         else:
-            lower = mid
-
-    return lower
-
-cdef double interp4(wind_data ds, Lerp3[8] lerps, Lerp1 alt_lerp, long variable):
-    lower = interp3(ds, lerps, variable, alt_lerp.index)
-    # and we can infer what the other lerp1 is...
-    upper = interp3(ds, lerps, variable, alt_lerp.index + 1)
-    return lower * alt_lerp.lerp + upper * (1 - alt_lerp.lerp)
+            self.above_all = True
+            u_out[0], v_out[0] = best_u, best_v
+        return 0

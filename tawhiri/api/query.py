@@ -14,7 +14,7 @@ from tawhiri.api.fields import (
 )
 from tawhiri.errors import InvalidRequest
 from tawhiri.prediction.profiles import FloatProfile, ReverseProfile, StandardProfile
-from tawhiri.wind import COMBINED, PROVIDER_NAMES
+from tawhiri.providers import COMBINED, PROVIDER_NAMES
 
 _PROFILE_PARAMETERS = (
     "burst_altitude",
@@ -99,7 +99,9 @@ class PredictionQuery(BaseModel):
         description="Seconds between trajectory points.",
     )
     dataset: Timestamp | None = Field(
-        None, description="Forecast run time. Defaults to the latest."
+        None,
+        description="Forecast run time. Providers without that run are not used. "
+        "Defaults to the latest.",
     )
     dataset_providers: str = Field(
         COMBINED,
