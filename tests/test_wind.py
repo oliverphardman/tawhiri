@@ -27,7 +27,7 @@ def wind_at(selection, altitude, after_hours=1.0):
     field = selection.wind()
     time = (RUN_TIME + timedelta(hours=after_hours)).timestamp()
     u, _ = field(time, 52.0, 1.0, altitude)
-    return u, selection.warnings(field)
+    return round(u, 9), selection.warnings(field)
 
 
 @pytest.fixture
