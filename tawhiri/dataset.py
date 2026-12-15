@@ -29,14 +29,12 @@ itself is not particularly useful.  :mod:`tawhiri.interpolate` casts it (via a
 memory view) to a pointer in Cython.
 """
 
-from collections import namedtuple
+import logging
 import mmap
 import os
 import os.path
-import signal
-import operator
+from collections import namedtuple
 from datetime import datetime
-import logging
 
 logger = logging.getLogger("tawhiri.dataset")
 
@@ -44,7 +42,8 @@ logger = logging.getLogger("tawhiri.dataset")
 # NB: the Sphinx autodoc output for the Dataset class has to be adjusted by
 # hand. There is some duplication; see (& update) docs/code/tawhiri.rst.
 
-class Dataset(object):
+
+class Dataset:
     """
     A wind dataset
 
@@ -71,15 +70,62 @@ class Dataset(object):
     # {1829, 2743, 3658} heightAboveSea (u, v)
 
     #: The pressure levels contained in a "pgrb2f" file from the NOAA
-    pressures_pgrb2f = [10, 20, 30, 50, 70, 100, 150, 200, 250, 300, 350, 400,
-                        450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 925,
-                        950, 975, 1000]
+    pressures_pgrb2f = [
+        10,
+        20,
+        30,
+        50,
+        70,
+        100,
+        150,
+        200,
+        250,
+        300,
+        350,
+        400,
+        450,
+        500,
+        550,
+        600,
+        650,
+        700,
+        750,
+        800,
+        850,
+        900,
+        925,
+        950,
+        975,
+        1000,
+    ]
     #: The pressure levels contained in a "pgrb2bf" file from the NOAA
-    pressures_pgrb2bf = [1, 2, 3, 5, 7, 125, 175, 225, 275, 325, 375, 425,
-                         475, 525, 575, 625, 675, 725, 775, 825, 875]
+    pressures_pgrb2bf = [
+        1,
+        2,
+        3,
+        5,
+        7,
+        125,
+        175,
+        225,
+        275,
+        325,
+        375,
+        425,
+        475,
+        525,
+        575,
+        625,
+        675,
+        725,
+        775,
+        825,
+        875,
+    ]
 
-    _axes_type = namedtuple("axes",
-                ("hour", "pressure", "variable", "latitude", "longitude"))
+    _axes_type = namedtuple(
+        "axes", ("hour", "pressure", "variable", "latitude", "longitude")
+    )
 
     #: The values of the points on each axis: a 5-(named)tuple ``(hour,
     #: pressure variable, latitude, longitude)``.
@@ -90,19 +136,20 @@ class Dataset(object):
         range(0, 192 + 3, 3),
         sorted(pressures_pgrb2f + pressures_pgrb2bf, reverse=True),
         ["height", "wind_u", "wind_v"],
-        [x/2.0 for x in range(-180, 180 + 1)],
-        [x/2.0 for x in range(0, 720)]
+        [x / 2.0 for x in range(-180, 180 + 1)],
+        [x / 2.0 for x in range(0, 720)],
     )
 
-    _listdir_type = namedtuple("dataset_in_row",
-                ("ds_time", "suffix", "filename", "path"))
+    _listdir_type = namedtuple(
+        "dataset_in_row", ("ds_time", "suffix", "filename", "path")
+    )
 
     assert shape == tuple(len(x) for x in axes)
 
     #: The data type of dataset elements
-    element_type = 'float32'
+    element_type = "float32"
     #: The size in bytes of `element_type`
-    element_size = 4    # float32
+    element_size = 4  # float32
 
     #: The size in bytes of the entire dataset
     size = element_size
@@ -110,14 +157,11 @@ class Dataset(object):
         size *= _x
     del _x
 
-    #: The filename suffix for "grib mirror" files
-    SUFFIX_GRIBMIRROR = '.gribmirror'
-
     #: The default location of wind data
-    DEFAULT_DIRECTORY = '/srv/tawhiri-datasets'
+    DEFAULT_DIRECTORY = "/srv/tawhiri-datasets"
 
     @classmethod
-    def filename(cls, ds_time, directory=DEFAULT_DIRECTORY, suffix=''):
+    def filename(cls, ds_time, directory=DEFAULT_DIRECTORY, suffix=""):
         """
         Returns the filename under which we expect to find a dataset
 
@@ -165,53 +209,9 @@ class Dataset(object):
                 if only_suffices and suffix not in only_suffices:
                     continue
 
-                yield cls._listdir_type(ds_time, suffix, filename,
-                                        os.path.join(directory, filename))
-
-    cached_latest = None
-
-    # prune_latest is registered as the signal handler for SIGALRM at the
-    # bottom of the file.
-    @classmethod
-    def prune_latest(cls, signum, stack_frame):
-        cls.cached_latest = None
-
-    @classmethod
-    def open_latest(cls, directory=DEFAULT_DIRECTORY, persistent=False):
-        """
-        Find the most recent datset in `directory`, and open it
-
-        :type directory: string
-        :param directory: directory to search
-        :type persistent: bool
-        :param persistent: should the latest dataset be cached, and re-used?
-        :rtype: :class:`Dataset`
-        """
-
-        datasets = Dataset.listdir(directory, only_suffices=('', ))
-        latest = sorted(datasets, reverse=True)[0].ds_time
-
-        cached = cls.cached_latest
-        valid = cached and \
-                cached.ds_time == latest and \
-                cached.directory == directory
-
-        if valid:
-            if persistent:
-                # Refresh countdown
-                signal.alarm(60)
-
-            return cls.cached_latest
-        else:
-            ds = Dataset(latest, directory=directory)
-
-            if persistent:
-                # Start the countdown
-                signal.alarm(60)
-                # note, this creates a ref cycle.
-                cls.cached_latest = ds
-
-            return ds
+                yield cls._listdir_type(
+                    ds_time, suffix, filename, os.path.join(directory, filename)
+                )
 
     def __init__(self, ds_time, directory=DEFAULT_DIRECTORY, new=False):
         """
@@ -254,8 +254,7 @@ class Dataset(object):
                 f.seek(0, 2)
                 sz = f.tell()
                 if sz != self.size:
-                    raise ValueError("Dataset should be {0} bytes (was {1})"
-                                        .format(self.size, sz))
+                    raise ValueError(f"Dataset should be {self.size} bytes (was {sz})")
             f.seek(0, 0)
 
             self.array = mmap.mmap(f.fileno(), 0, prot=prot, flags=flags)
@@ -274,9 +273,6 @@ class Dataset(object):
         (The file descriptor is closed as soon as the dataset is mapped.)
         """
 
-        if hasattr(self, 'array'):
+        if hasattr(self, "array"):
             logger.info("Closing dataset %s %s", self.ds_time, self.fn)
             del self.array
-
-
-signal.signal(signal.SIGALRM, Dataset.prune_latest)

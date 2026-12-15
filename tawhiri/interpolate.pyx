@@ -36,7 +36,6 @@ memory access.
 """
 
 
-from magicmemoryview import MagicMemoryView
 from .warnings cimport WarningCounts
 
 
@@ -46,7 +45,7 @@ DEF VAR_U = 1
 DEF VAR_V = 2
 
 
-ctypedef float[:, :, :, :, :] dataset
+ctypedef const float[:, :, :, :, :] wind_data
 
 cdef struct Lerp1:
     long index
@@ -74,12 +73,12 @@ def make_interpolator(dataset, WarningCounts warnings):
     wind velocities.
     """
 
-    cdef float[:, :, :, :, :] data
+    cdef wind_data data
 
     if warnings is None:
         raise TypeError("Warnings must not be None")
 
-    data = MagicMemoryView(dataset.array, (65, 47, 3, 361, 720), b"f")
+    data = memoryview(dataset.array).cast("B").cast("f", dataset.shape)
 
     def f(hour, lat, lng, alt):
         return get_wind(data, warnings, hour, lat, lng, alt)
@@ -87,7 +86,7 @@ def make_interpolator(dataset, WarningCounts warnings):
     return f
 
 
-cdef object get_wind(dataset ds, WarningCounts warnings,
+cdef object get_wind(wind_data ds, WarningCounts warnings,
                      double hour, double lat, double lng, double alt):
     """
     Return [u, v] wind components for the given position.
@@ -166,7 +165,7 @@ cdef long pick3(double hour, double lat, double lng, Lerp3[8] out) except -1:
 
     return 0
 
-cdef double interp3(dataset ds, Lerp3[8] lerps, long variable, long level):
+cdef double interp3(wind_data ds, Lerp3[8] lerps, long variable, long level):
     cdef double r, v
 
     r = 0
@@ -178,7 +177,7 @@ cdef double interp3(dataset ds, Lerp3[8] lerps, long variable, long level):
     return r
 
 # Searches for the largest index lower than target, excluding the topmost level.
-cdef long search(dataset ds, Lerp3[8] lerps, double target):
+cdef long search(wind_data ds, Lerp3[8] lerps, double target):
     cdef long lower, upper, mid
     cdef double test
     
@@ -194,7 +193,7 @@ cdef long search(dataset ds, Lerp3[8] lerps, double target):
 
     return lower
 
-cdef double interp4(dataset ds, Lerp3[8] lerps, Lerp1 alt_lerp, long variable):
+cdef double interp4(wind_data ds, Lerp3[8] lerps, Lerp1 alt_lerp, long variable):
     lower = interp3(ds, lerps, variable, alt_lerp.index)
     # and we can infer what the other lerp1 is...
     upper = interp3(ds, lerps, variable, alt_lerp.index + 1)

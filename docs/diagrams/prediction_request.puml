@@ -1,0 +1,53 @@
+@startuml
+title GET /api/v2/predictions
+
+actor Client
+participant "FastAPI route" as Route
+participant PredictionQuery
+participant PredictionHandler as Handler
+participant CommencementSchedule as Schedule
+participant ElevationDataset as Elevation
+participant ProviderRegistry as Registry
+participant PredictionService as Service
+participant "solver (Cython)" as Solver
+participant Renderer
+
+Client -> Route : query string
+Route -> PredictionQuery : validate
+alt a parameter is invalid or unknown
+  Route --> Client : 400 problem+json
+end
+Route -> Handler : handle(query)
+Handler -> Schedule : commencements(interval)
+note right: at most 300
+alt a time is in the past or beyond the data window
+  Schedule --> Client : 400 problem+json
+end
+opt launch_altitude not given
+  Handler -> Elevation : get(latitude, longitude)
+end
+Handler -> PredictionQuery : flight_profile(altitude)
+Handler -> Registry : select(dataset_providers)
+Registry --> Handler : WindProvider
+Handler -> Handler : provider.open(dataset)
+Handler -> Service : predict(job)
+alt no commencement is covered by the forecast
+  Service --> Client : 400 problem+json
+end
+loop each commencement
+  alt after the float concludes, or outside the forecast
+    Service -> Service : record the error
+  else
+    Service -> Solver : solve(profile stages)
+    Solver --> Service : stages, or RangeError
+    Service -> Service : resample, join stages, find apex
+  end
+  opt more than 500,000 points
+    Service --> Client : 400 problem+json
+  end
+end
+Service --> Handler : predictions
+Handler --> Route : predictions, resolved parameters
+Route -> Renderer : json, csv or kml
+Renderer --> Client : 200
+@enduml

@@ -28,21 +28,8 @@ cdef class WarningCounts:
     def __init__(self):
         self.altitude_too_high = 0
 
-    @property
-    def any(self):
-        return bool(self.altitude_too_high)
-
-    def to_dict(self):
-        res = \
-            { "altitude_too_high":
-                { "count": self.altitude_too_high
-                , "description": "The altitude went too high, above the max forecast wind. "
-                                 "Wind data will be unreliable"
-                }
-            }
-
-        for key in list(res.keys()):
-            if res[key]["count"] == 0:
-                del res[key]
-
-        return res
+    def messages(self):
+        if not self.altitude_too_high:
+            return []
+        return ["The trajectory went above the highest forecast wind level. "
+                "Wind data will be unreliable there."]

@@ -1,0 +1,75 @@
+@startuml
+title Prediction classes
+
+package api {
+  class PredictionQuery {
+    flight_profile(launch_altitude)
+  }
+  class PredictionHandler {
+    handle(query)
+  }
+}
+
+package prediction {
+  class CommencementSchedule {
+    commencements(interval)
+  }
+  class PredictionService {
+    predict(job)
+  }
+  class PredictionJob
+  class Prediction
+  abstract class FlightProfile {
+    time_step
+    has_apex
+    {abstract} stages(wind, elevation)
+    commencement_error(commencement)
+  }
+  class StandardProfile
+  class FloatProfile
+  class ReverseProfile
+}
+
+package wind {
+  class ProviderRegistry {
+    select(names)
+  }
+  interface WindProvider {
+    open(run_time)
+  }
+  interface WindForecast {
+    run_time
+    start
+    end
+    wind(warnings)
+  }
+  class NoaaProvider
+  class NoaaForecast
+}
+
+class Dataset
+class ElevationDataset {
+  get(lat, lng)
+}
+
+FlightProfile <|-- StandardProfile
+FlightProfile <|-- FloatProfile
+FlightProfile <|-- ReverseProfile
+WindProvider <|.. NoaaProvider
+WindForecast <|.. NoaaForecast
+NoaaProvider ..> NoaaForecast : creates
+NoaaForecast o-- Dataset
+ProviderRegistry o-- WindProvider
+
+PredictionHandler --> ProviderRegistry
+PredictionHandler --> PredictionService
+PredictionHandler --> ElevationDataset
+PredictionHandler ..> PredictionQuery
+PredictionHandler ..> CommencementSchedule
+PredictionQuery ..> FlightProfile : creates
+PredictionService --> ElevationDataset
+PredictionService ..> PredictionJob
+PredictionService ..> Prediction : creates
+PredictionJob o-- FlightProfile
+PredictionJob o-- WindForecast
+@enduml

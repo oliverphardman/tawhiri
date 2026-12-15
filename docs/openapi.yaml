@@ -1,0 +1,525 @@
+openapi: 3.1.0
+info:
+  title: Tawhiri
+  description: High altitude balloon flight path prediction. No authentication is required.
+  license:
+    name: GPL-3.0-or-later
+    identifier: GPL-3.0-or-later
+  version: 2.0.0
+paths:
+  /api/v2/predictions:
+    get:
+      summary: Predict flight paths
+      operationId: getPredictions
+      parameters:
+      - name: profile
+        in: query
+        required: false
+        schema:
+          enum:
+          - standard
+          - float
+          type: string
+          default: standard
+          title: Profile
+      - name: time_direction
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/TimeDirection'
+          description: -1 traces an ascending flight backwards from an observed position to
+            the ground. Only for the standard profile.
+          default: 1
+        description: -1 traces an ascending flight backwards from an observed position to
+          the ground. Only for the standard profile.
+      - name: launch_latitude
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 90
+          minimum: -90
+          title: Launch Latitude
+      - name: launch_longitude
+        in: query
+        required: true
+        schema:
+          type: number
+          minimum: -180
+          exclusiveMaximum: 360
+          description: -180 to 180, or 0 to 360.
+          title: Launch Longitude
+        description: -180 to 180, or 0 to 360.
+      - name: launch_altitude
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 100000
+            minimum: -500
+          - type: 'null'
+          description: Metres above sea level. Defaults to the ground elevation. Required
+            when time_direction is -1.
+          title: Launch Altitude
+        description: Metres above sea level. Defaults to the ground elevation. Required when
+          time_direction is -1.
+      - name: ascent_rate
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 100
+          minimum: 0.2
+          description: m/s
+          title: Ascent Rate
+        description: m/s
+      - name: burst_altitude
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 100000
+            minimum: -500
+          - type: 'null'
+          description: Required for a forward standard prediction.
+          title: Burst Altitude
+        description: Required for a forward standard prediction.
+      - name: descent_rate
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 100
+            minimum: 0.2
+          - type: 'null'
+          description: Sea level descent rate in m/s. Required for a forward standard prediction.
+          title: Descent Rate
+        description: Sea level descent rate in m/s. Required for a forward standard prediction.
+      - name: float_altitude
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 100000
+            minimum: -500
+          - type: 'null'
+          description: Required for the float profile.
+          title: Float Altitude
+        description: Required for the float profile.
+      - name: conclude_datetime
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: When the float profile ends, within the data window. Required for that
+            profile.
+          title: Conclude Datetime
+        description: When the float profile ends, within the data window. Required for that
+          profile.
+      - name: commence_window_start_date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          description: UTC date. Defaults to today. No requested time may be in the past or
+            beyond the server's data window, 14 days from now by default.
+          title: Commence Window Start Date
+        description: UTC date. Defaults to today. No requested time may be in the past or
+          beyond the server's data window, 14 days from now by default.
+      - name: commence_window_end_date
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          description: Inclusive UTC date.
+          title: Commence Window End Date
+        description: Inclusive UTC date.
+      - name: commence_window_start_time
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: time
+          - type: 'null'
+          description: UTC time as HH:MM, not in the past. Without it, predictions commence
+            from now if the start date is today, otherwise from 00:00.
+          title: Commence Window Start Time
+        description: UTC time as HH:MM, not in the past. Without it, predictions commence
+          from now if the start date is today, otherwise from 00:00.
+      - name: commence_window_end_time
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: time
+          - type: 'null'
+          description: UTC time as HH:MM, inclusive. The window repeats daily and crosses
+            midnight if earlier than the start time.
+          title: Commence Window End Time
+        description: UTC time as HH:MM, inclusive. The window repeats daily and crosses midnight
+          if earlier than the start time.
+      - name: commence_interval
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 300
+          description: Seconds between commencements within a window.
+          default: 3600
+          title: Commence Interval
+        description: Seconds between commencements within a window.
+      - name: trajectory_prediction_interval
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 3600
+          minimum: 5
+          description: Seconds between trajectory points.
+          default: 60
+          title: Trajectory Prediction Interval
+        description: Seconds between trajectory points.
+      - name: dataset
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Forecast run time. Defaults to the latest.
+          title: Dataset
+        description: Forecast run time. Defaults to the latest.
+      - name: dataset_providers
+        in: query
+        required: false
+        schema:
+          type: string
+          description: '''combined'', or a comma separated list of noaa, ecmwf, metoffice.'
+          default: combined
+          title: Dataset Providers
+        description: '''combined'', or a comma separated list of noaa, ecmwf, metoffice.'
+      - name: include_params
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Params
+      - name: format
+        in: query
+        required: false
+        schema:
+          enum:
+          - json
+          - csv
+          - kml
+          type: string
+          default: json
+          title: Format
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PredictionResponse'
+            text/csv:
+              schema:
+                type: string
+            application/vnd.google-earth.kml+xml:
+              schema:
+                type: string
+        '400':
+          description: Invalid parameters
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Dataset not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Required data is unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v2/elevation:
+    get:
+      summary: Ground elevation at a location
+      operationId: getElevation
+      parameters:
+      - name: latitude
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 90
+          minimum: -90
+          title: Latitude
+      - name: longitude
+        in: query
+        required: true
+        schema:
+          type: number
+          minimum: -180
+          exclusiveMaximum: 360
+          title: Longitude
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ElevationResponse'
+        '400':
+          description: Invalid parameters
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Required data is unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v2/datasets/latest:
+    get:
+      summary: The forecast used by default
+      operationId: getLatestDataset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetResponse'
+        '503':
+          description: Required data is unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  schemas:
+    DatasetResponse:
+      properties:
+        provider:
+          type: string
+          title: Provider
+        dataset:
+          type: string
+          format: date-time
+          title: Dataset
+        forecast_start:
+          type: string
+          format: date-time
+          title: Forecast Start
+        forecast_end:
+          type: string
+          format: date-time
+          title: Forecast End
+      type: object
+      required:
+      - provider
+      - dataset
+      - forecast_start
+      - forecast_end
+      title: DatasetResponse
+    ElevationResponse:
+      properties:
+        latitude:
+          type: number
+          title: Latitude
+        longitude:
+          type: number
+          title: Longitude
+        altitude:
+          type: number
+          title: Altitude
+      type: object
+      required:
+      - latitude
+      - longitude
+      - altitude
+      title: ElevationResponse
+    Output:
+      properties:
+        predictions:
+          items:
+            $ref: '#/components/schemas/PredictionEntry'
+          type: array
+          title: Predictions
+      type: object
+      required:
+      - predictions
+      title: Output
+    PredictionEntry:
+      properties:
+        commence_datetime:
+          type: string
+          format: date-time
+          title: Commence Datetime
+        trajectory:
+          anyOf:
+          - $ref: '#/components/schemas/Trajectory'
+          - type: 'null'
+          description: Absent if it failed.
+        error:
+          anyOf:
+          - $ref: '#/components/schemas/PredictionError'
+          - type: 'null'
+          description: Present if it failed.
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+      type: object
+      required:
+      - commence_datetime
+      - warnings
+      title: PredictionEntry
+    PredictionError:
+      properties:
+        title:
+          type: string
+          title: Title
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - title
+      - detail
+      title: PredictionError
+    PredictionResponse:
+      properties:
+        params:
+          anyOf:
+          - additionalProperties:
+              anyOf:
+              - type: string
+              - type: integer
+              - type: number
+              - type: boolean
+            type: object
+          - type: 'null'
+          title: Params
+          description: Present when include_params is true.
+        output:
+          $ref: '#/components/schemas/Output'
+      type: object
+      required:
+      - output
+      title: PredictionResponse
+    TimeDirection:
+      type: integer
+      enum:
+      - 1
+      - -1
+      title: TimeDirection
+    Trajectory:
+      properties:
+        apex:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Apex
+          description: Index of the point where ascent turns to descent, or null.
+        points:
+          items:
+            $ref: '#/components/schemas/TrajectoryPoint'
+          type: array
+          title: Points
+      type: object
+      required:
+      - apex
+      - points
+      title: Trajectory
+    TrajectoryPoint:
+      properties:
+        datetime:
+          type: string
+          format: date-time
+          title: Datetime
+        latitude:
+          type: number
+          title: Latitude
+        longitude:
+          type: number
+          title: Longitude
+          description: -180 to 180
+        altitude:
+          type: number
+          title: Altitude
+          description: Metres above sea level
+      type: object
+      required:
+      - datetime
+      - latitude
+      - longitude
+      - altitude
+      title: TrajectoryPoint
+    ParameterError:
+      properties:
+        parameter:
+          title: Parameter
+          type: string
+        message:
+          title: Message
+          type: string
+      required:
+      - parameter
+      - message
+      title: ParameterError
+      type: object
+    Problem:
+      properties:
+        type:
+          default: about:blank
+          title: Type
+          type: string
+        title:
+          title: Title
+          type: string
+        status:
+          title: Status
+          type: integer
+        detail:
+          title: Detail
+          type: string
+        errors:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ParameterError'
+            type: array
+          - type: 'null'
+          default: null
+          title: Errors
+      required:
+      - title
+      - status
+      - detail
+      title: Problem
+      type: object

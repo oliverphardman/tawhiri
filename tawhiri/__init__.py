@@ -21,8 +21,6 @@ Tawhiri is trajectory prediction software for high altitude balloons.
 See http://www.cusf.co.uk/wiki/tawhiri:start for further details.
 """
 
-__name__ = "tawhiri"
 __author__ = "Cambridge University Spaceflight <contact@cusf.co.uk>, Project Horus / Sondehub <vk5qi@rfhead.net>"
-__version__ = "0.3.0"
-__version_info__ = tuple([int(d) for d in __version__.split(".")])
+__version__ = "2.0.0"
 __licence__ = "GPL v3"

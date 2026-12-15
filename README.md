@@ -16,11 +16,11 @@ god of weather, which rather aptly
 
 This repository is a fork of the original [CUSF repository](https://github.com/cuspaceflight/tawhiri) with the following additions:
 * Docker container build scripts.
-* Addition of 'reverse profile' predictions, allowing estimation of balloon launch sites.
-* Addition of KML and CSV formatted responses.
+* Reverse predictions, allowing estimation of balloon launch sites.
+* KML and CSV formatted responses.
 
 ### SondeHub Tawhiri Instance
-An instance of this predictor is used within the [SondeHub](https://sondehub.org) Radiosonde and Amateur balloon tracking database and mapping system, with the main API URL available at: https://api.v2.sondehub.org/tawhiri  (e.g. replace http://predict.cusf.co.uk/api/v1/ in the CUSF [API documentation](https://tawhiri.readthedocs.io/en/latest/api.html) with https://api.v2.sondehub.org/tawhiri)
+An instance of this predictor is used within the [SondeHub](https://sondehub.org) Radiosonde and Amateur balloon tracking database and mapping system, with its API available at https://api.v2.sondehub.org/tawhiri (the v1 API).
 
 Please note this API is intended for use by the SondeHub and SondeHub-Amateur tracker websites, for other internal SondeHub use, and limited use by other amateur high-altitude-ballooning applications (e.g. ChaseMapper). If you intend to use this API heavily, or in a commercial setting, please [contact us](https://github.com/projecthorus/sondehub-infra/wiki#contacts) to discuss options. Heavy use of this API may result in it rate limiting or IP blocks. 
 
@@ -33,31 +33,43 @@ general](http://www.cusf.co.uk/wiki/landing_predictor).
 
 [More detailed API and setup documentation](http://tawhiri.cusf.co.uk/).
 
+## API
+
+Version 2 is described by [docs/openapi.yaml](docs/openapi.yaml), with
+behaviour that the specification cannot express in [docs/api.rst](docs/api.rst).
+A running server also serves interactive documentation at `/api/v2/docs`.
+
 ## Setup
 
-### Predictor
-
-…is written for Python 3 (>3.6, due to the use of f-strings) and needs Cython:
+Needs [uv](https://docs.astral.sh/uv/), Python 3.11 or later and a C compiler.
 
 ```bash
-$ virtualenv venv
-$ source venv/bin/activate
-$ pip install -r requirements.txt
-$ python setup.py build_ext --inplace
+uv sync
+uv run uvicorn --factory tawhiri.api.app:create_app
 ```
 
-The last line (re-)builds the Cython extensions, and needs to be run again
-after modifying any `.pyx` files.
+`uv sync` also rebuilds the Cython extensions after a `.pyx` file changes.
 
-Run with:
+| Environment variable | Default |
+| --- | --- |
+| `TAWHIRI_WIND_DATASET_DIR` | `/srv/tawhiri-datasets` |
+| `TAWHIRI_ELEVATION_DATASET` | `/srv/ruaumoko-dataset` |
+| `TAWHIRI_MAX_WINDOW_DAYS` | `14`, how far ahead a time may be requested |
+
+The elevation dataset is produced by
+[Ruaumoko](https://github.com/cuspaceflight/ruaumoko).
+
+### Development
+
 ```bash
-$ tawhiri-webapp runserver
+uv run pytest
+uv run ruff check .
+uv run python scripts/export_openapi.py
 ```
 
 ### Downloader
 
-The downloader was written before Python had good cooperative concurrency
-support, and so is instead a [separate
+Wind data is fetched by a [separate
 application](https://github.com/cuspaceflight/tawhiri-downloader) in OCaml.
 
 A containerised version of tawhiri-downloader, intended for use within the [SondeHub system](https://github.com/projecthorus/sondehub-infra/wiki) is available here: https://github.com/projecthorus/tawhiri-downloader-container/

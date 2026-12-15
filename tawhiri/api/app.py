@@ -1,0 +1,143 @@
+from datetime import timedelta
+from typing import Annotated
+
+from fastapi import FastAPI, Query
+from fastapi.openapi.utils import get_openapi
+
+from tawhiri import __version__
+from tawhiri.api import problems
+from tawhiri.api.handlers import PredictionHandler
+from tawhiri.api.query import ElevationQuery, PredictionQuery
+from tawhiri.api.renderers import RENDERERS
+from tawhiri.api.schemas import (
+    DatasetResponse,
+    ElevationResponse,
+    PredictionResponse,
+    Problem,
+)
+from tawhiri.config import Settings
+from tawhiri.elevation import ElevationDataset
+from tawhiri.timestamps import format_datetime, format_timestamp
+from tawhiri.wind import COMBINED, NoaaProvider, ProviderRegistry
+
+_PREFIX = "/api/v2"
+_PROBLEMS = {
+    400: "Invalid parameters",
+    404: "Dataset not found",
+    503: "Required data is unavailable",
+}
+
+
+def _problem_responses(*statuses):
+    return {
+        status: {
+            "description": _PROBLEMS[status],
+            "content": {
+                problems.MEDIA_TYPE: {"schema": {"$ref": "#/components/schemas/Problem"}}
+            },
+        }
+        for status in statuses
+    }
+
+
+def create_app(settings=None, *, providers=None, elevation=None, **handler_options):
+    settings = settings or Settings.from_environment()
+    providers = providers or ProviderRegistry([NoaaProvider(settings.wind_dataset_dir)])
+    elevation = elevation or ElevationDataset(settings.elevation_dataset)
+    handler = PredictionHandler(
+        providers,
+        elevation,
+        timedelta(days=settings.max_window_days),
+        **handler_options,
+    )
+
+    app = FastAPI(
+        title="Tawhiri",
+        version=__version__,
+        description="High altitude balloon flight path prediction. No authentication "
+        "is required.",
+        license_info={"name": "GPL-3.0-or-later", "identifier": "GPL-3.0-or-later"},
+        openapi_url=f"{_PREFIX}/openapi.json",
+        docs_url=f"{_PREFIX}/docs",
+        redoc_url=None,
+    )
+    problems.register(app)
+
+    @app.get(
+        f"{_PREFIX}/predictions",
+        operation_id="getPredictions",
+        summary="Predict flight paths",
+        response_model=PredictionResponse,
+        response_model_exclude_unset=True,
+        responses={
+            200: {
+                "content": {
+                    "text/csv": {"schema": {"type": "string"}},
+                    "application/vnd.google-earth.kml+xml": {
+                        "schema": {"type": "string"}
+                    },
+                }
+            },
+            **_problem_responses(400, 404, 503),
+        },
+    )
+    def get_predictions(query: Annotated[PredictionQuery, Query()]):
+        predictions, parameters = handler.handle(query)
+        return RENDERERS[query.format](predictions, parameters)
+
+    @app.get(
+        f"{_PREFIX}/elevation",
+        operation_id="getElevation",
+        summary="Ground elevation at a location",
+        response_model=ElevationResponse,
+        responses=_problem_responses(400, 503),
+    )
+    def get_elevation(query: Annotated[ElevationQuery, Query()]):
+        return ElevationResponse(
+            latitude=query.latitude,
+            longitude=query.longitude,
+            altitude=elevation.get(query.latitude, query.longitude % 360),
+        )
+
+    @app.get(
+        f"{_PREFIX}/datasets/latest",
+        operation_id="getLatestDataset",
+        summary="The forecast used by default",
+        response_model=DatasetResponse,
+        responses=_problem_responses(503),
+    )
+    def get_latest_dataset():
+        forecast = providers.select([COMBINED]).open()
+        return DatasetResponse(
+            provider=forecast.provider,
+            dataset=format_datetime(forecast.run_time),
+            forecast_start=format_timestamp(forecast.start),
+            forecast_end=format_timestamp(forecast.end),
+        )
+
+    app.openapi = lambda: _openapi(app)
+    return app
+
+
+def _openapi(app):
+    if app.openapi_schema is None:
+        schema = get_openapi(
+            title=app.title,
+            version=app.version,
+            description=app.description,
+            license_info=app.license_info,
+            routes=app.routes,
+        )
+        for path in schema["paths"].values():
+            for operation in path.values():
+                operation["responses"].pop("422", None)
+        components = schema["components"]["schemas"]
+        for name in ("HTTPValidationError", "ValidationError"):
+            components.pop(name, None)
+        problem_schema = Problem.model_json_schema(
+            ref_template="#/components/schemas/{model}"
+        )
+        components.update(problem_schema.pop("$defs"))
+        components["Problem"] = problem_schema
+        app.openapi_schema = schema
+    return app.openapi_schema
