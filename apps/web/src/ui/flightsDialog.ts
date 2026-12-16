@@ -3,8 +3,9 @@ import type { SavedFlights } from "../flights/savedFlights.ts";
 import { settingsFromLink } from "../prediction/permalink.ts";
 import type { Prediction } from "../prediction/prediction.ts";
 import { StorageFull } from "../storage/storedList.ts";
+import type { TimeZone } from "../time/timeZone.ts";
 import { byId, create } from "./dom.ts";
-import { formatPosition, formatTime } from "./format.ts";
+import { formatPosition } from "./format.ts";
 import { providerLabel } from "./providerPicker.ts";
 
 export interface FlightActions {
@@ -22,6 +23,7 @@ export class FlightsDialog {
 	constructor(
 		private readonly flights: SavedFlights,
 		private readonly actions: FlightActions,
+		private readonly zone: TimeZone,
 	) {
 		byId("open-flights").addEventListener("click", () => {
 			this.save.disabled = !actions.current();
@@ -76,19 +78,19 @@ export class FlightsDialog {
 		return create("li", {}, [
 			create("span", {}, [
 				create("strong", { textContent: flight.name }),
-				create("small", { textContent: describe(flight) }),
+				create("small", { textContent: this.describe(flight) }),
 			]),
 			run,
 			remove,
 		]);
 	}
-}
 
-function describe({ link }: SavedFlight): string {
-	const settings = settingsFromLink(link);
-	return [
-		settings.time ? formatTime(settings.time) : "Launches now",
-		formatPosition(settings),
-		settings.providers.map(providerLabel).join(", ") || "Combined",
-	].join(" · ");
+	private describe({ link }: SavedFlight): string {
+		const settings = settingsFromLink(link);
+		return [
+			settings.time ? this.zone.format(settings.time) : "Launches now",
+			formatPosition(settings),
+			settings.providers.map(providerLabel).join(", ") || "Combined",
+		].join(" · ");
+	}
 }

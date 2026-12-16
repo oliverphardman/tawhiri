@@ -1,8 +1,10 @@
 import type { Flight } from "../prediction/flight.ts";
 import { PLAYBACK_SPEEDS } from "../preferences/preferences.ts";
 import type { Direction, PlaybackState } from "../playback/playback.ts";
+import { distanceKm } from "../prediction/geography.ts";
+import type { TimeZone } from "../time/timeZone.ts";
 import { byId, create } from "./dom.ts";
-import { formatTime } from "./format.ts";
+import { formatDuration } from "./format.ts";
 import { fractionOf, nearestIndex, timeAt, type Span } from "./timeline.ts";
 
 export interface NavigatorActions {
@@ -33,6 +35,7 @@ export class TimeNavigator {
 
 	constructor(
 		private readonly actions: NavigatorActions,
+		private readonly zone: TimeZone,
 		speed: number,
 	) {
 		const speeds = byId<HTMLSelectElement>("speed");
@@ -71,8 +74,12 @@ export class TimeNavigator {
 		);
 		// One launch time leaves nothing to choose between.
 		this.windowTrack.hidden = flights.length < 2;
-		byId("window-start").textContent = formatTime(new Date(this.window.start));
-		byId("window-end").textContent = formatTime(new Date(this.window.end));
+		byId("window-start").textContent = this.zone.format(
+			new Date(this.window.start),
+		);
+		byId("window-end").textContent = this.zone.format(
+			new Date(this.window.end),
+		);
 		byId("window-range").hidden = this.windowTrack.hidden;
 	}
 
@@ -84,9 +91,13 @@ export class TimeNavigator {
 		place(this.journey, start, end - start);
 		place(byId("start-handle"), start);
 		place(byId("finish-handle"), end);
-		const launch = formatTime(flight.start.time);
-		byId("start-label").textContent = `Start ${launch}`;
-		byId("finish-label").textContent = `Finish ${formatTime(flight.end.time)}`;
+		const launch = this.zone.format(flight.start.time);
+		byId("flight-start").textContent = `Start ${launch}`;
+		byId("flight-finish").textContent =
+			`Finish ${this.zone.format(flight.end.time)}`;
+		byId("flight-stats").textContent =
+			`${formatDuration(flight.durationSeconds)} · ` +
+			`${distanceKm(flight.start, flight.end).toFixed(1)} km`;
 		describeSlider(this.windowTrack, index, this.starts.length - 1, launch);
 
 		const event = byId("event-marker");
@@ -96,7 +107,7 @@ export class TimeNavigator {
 			const name = flight.profile === "float" ? "Float" : "Burst";
 			place(event, fractionOf(spanOf(flight), turning.time.getTime()));
 			event.textContent = name;
-			event.title = `${name} ${formatTime(turning.time)}`;
+			event.title = `${name} ${this.zone.format(turning.time)}`;
 		}
 	}
 
@@ -114,7 +125,10 @@ export class TimeNavigator {
 		place(byId("window-playhead"), fractionOf(this.window, time));
 		place(byId("flight-playhead"), progress);
 		const { altitude } = flight.positionAt(time);
-		const clock = `${formatTime(new Date(time))} · ${altitude.toFixed(0)} m`;
+		const instant = new Date(time);
+		const clock =
+			`${this.zone.format(instant)} ${this.zone.abbreviation(instant)} · ` +
+			`${altitude.toFixed(0)} m`;
 		byId("clock").textContent = clock;
 		describeSlider(this.flightTrack, Math.round(progress * 100), 100, clock);
 	}

@@ -89,6 +89,7 @@ resource "aws_cloudfront_response_headers_policy" "this" {
         "default-src 'none'",
         "script-src 'self'",
         "style-src 'self'",
+        "font-src 'self'",
         # data: covers the blank image Leaflet swaps in for tiles it discards.
         "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com",
         "connect-src ${var.api_origin}",

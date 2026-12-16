@@ -7,7 +7,7 @@ import { PreferenceStore } from "../src/preferences/preferences.ts";
 import { byId } from "../src/ui/dom.ts";
 import { entry, NOW, predictions, settings } from "./fixtures.ts";
 import { FakeFrames } from "./frames.ts";
-import { input, loadPage, type } from "./page.ts";
+import { input, loadPage, type, utc } from "./page.ts";
 
 const HOUR = 3_600_000;
 
@@ -41,13 +41,12 @@ function setUp(...hours: number[]) {
 		map as unknown as PredictionMap,
 		preferences,
 		frames,
+		utc,
 	);
-	const selected = vi.fn();
-	viewer.onSelect(selected);
 	viewer.show(
 		Prediction.fromResponse(predictions(...hours.map(flight)), settings()),
 	);
-	return { viewer, map, frames, preferences, selected };
+	return { viewer, map, frames, preferences };
 }
 
 const key = (id: string, name: string) =>
@@ -69,14 +68,16 @@ beforeEach(() => {
 
 describe("FlightViewer", () => {
 	it("starts on the first launch, with its credits", () => {
-		const { viewer, map, selected } = setUp(0, 6);
+		const { viewer, map } = setUp(0, 6);
 		expect(byId("dock").hidden).toBe(false);
 		expect(byId("data-credits").textContent).toBe("Data from NOAA.");
 		expect(viewer.selected?.start.time).toEqual(NOW);
 		expect(map.select).toHaveBeenLastCalledWith(0, true);
-		expect(selected).toHaveBeenCalled();
-		expect(byId("start-label").textContent).toContain("Start 2026-05-01 10:15");
-		expect(byId("finish-label").textContent).toContain("12:15");
+		expect(byId("flight-start").textContent).toBe("Start 1 May, 10:15");
+		expect(byId("flight-finish").textContent).toBe("Finish 1 May, 12:15");
+		expect(byId("flight-stats").textContent).toMatch(
+			/^2 h 00 min · [\d.]+ km$/,
+		);
 		expect(byId("event-marker").textContent).toBe("Burst");
 		expect(byId("event-marker").style.left).toBe("50%");
 		expect(byId("window-ticks").children).toHaveLength(2);
@@ -147,6 +148,16 @@ describe("FlightViewer", () => {
 		expect(byId("flight-playhead").style.left).toBe("26%");
 		key("flight-track", "Home");
 		expect(byId("flight-playhead").style.left).toBe("0%");
+	});
+
+	it("writes the times out again without losing its place", () => {
+		const { viewer, map } = setUp(0, 6);
+		key("window-track", "End");
+		key("flight-track", "ArrowRight");
+		viewer.refresh();
+		expect(byId("window-track").getAttribute("aria-valuenow")).toBe("1");
+		expect(byId("flight-playhead").style.left).toBe("1%");
+		expect(map.select).toHaveBeenLastCalledWith(1, false);
 	});
 
 	it("puts everything away", () => {

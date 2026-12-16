@@ -13,12 +13,43 @@
 	<body>
 		<div id="map"></div>
 
+		<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+			<symbol id="icon-sliders" viewBox="0 0 24 24">
+				<path d="M4 7h9m4 0h3M4 17h3m4 0h9" />
+				<circle cx="15" cy="7" r="2" />
+				<circle cx="9" cy="17" r="2" />
+			</symbol>
+			<symbol id="icon-chevron" viewBox="0 0 24 24">
+				<path d="m6 15 6-6 6 6" />
+			</symbol>
+			<symbol id="icon-target" viewBox="0 0 24 24">
+				<circle cx="12" cy="12" r="6" />
+				<path d="M12 2v5m0 10v5M2 12h5m10 0h5" />
+			</symbol>
+			<symbol id="icon-list" viewBox="0 0 24 24">
+				<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+			</symbol>
+		</svg>
+
 		<main id="panel">
 			<header id="panel-handle">
 				<h1>Tawhiri Predictor</h1>
-				<button type="button" id="open-options">Advanced</button>
-				<button type="button" id="toggle-panel" aria-controls="panel-body">
-					Hide
+				<button
+					type="button"
+					id="open-options"
+					class="icon"
+					aria-label="Advanced options"
+					title="Advanced options"
+				>
+					<svg aria-hidden="true"><use href="#icon-sliders" /></svg>
+				</button>
+				<button
+					type="button"
+					id="toggle-panel"
+					class="icon"
+					aria-controls="panel-body panel-actions"
+				>
+					<svg aria-hidden="true"><use href="#icon-chevron" /></svg>
 				</button>
 			</header>
 
@@ -26,80 +57,95 @@
 				<form id="launch-form" novalidate>
 					<fieldset>
 						<legend>Launch</legend>
-						<label class="wide">
-							Launch site
-							<span class="row">
+						<div class="wide field-row">
+							<label>
+								Site
 								<select id="site"></select>
-								<button type="button" id="edit-sites">My sites</button>
-							</span>
-						</label>
+							</label>
+							<button
+								type="button"
+								id="edit-sites"
+								class="icon"
+								aria-label="My sites"
+								title="My sites"
+							>
+								<svg aria-hidden="true"><use href="#icon-list" /></svg>
+							</button>
+						</div>
+						<div class="wide field-row">
+							<label>
+								Latitude
+								<input id="latitude" type="number" step="any" />
+							</label>
+							<label>
+								Longitude
+								<input id="longitude" type="number" step="any" />
+							</label>
+							<button
+								type="button"
+								id="pick-position"
+								class="icon"
+								aria-label="Choose the launch site on the map"
+								title="Choose on the map"
+							>
+								<svg aria-hidden="true"><use href="#icon-target" /></svg>
+							</button>
+						</div>
 						<label>
-							Latitude
-							<input id="latitude" type="number" step="any" />
-						</label>
-						<label>
-							Longitude
-							<input id="longitude" type="number" step="any" />
-						</label>
-						<button type="button" id="pick-position" class="wide">
-							Choose on the map
-						</button>
-						<label class="wide">
-							Launch altitude (m)
-							<input id="altitude" type="number" step="any" />
-						</label>
-						<label>
-							Date (UTC)
+							Date
 							<input id="date" type="date" />
 						</label>
 						<label>
-							Time (UTC)
-							<span class="row">
-								<input id="time" type="time" />
-								<button type="button" id="launch-now">Now</button>
-							</span>
+							<span>Time <small id="time-zone-name"></small></span>
+							<input id="time" type="time" />
+						</label>
+						<label>
+							Altitude (m)
+							<input id="altitude" type="number" step="any" />
+						</label>
+						<label>
+							Predict
+							<select id="repeat">
+								<option value="single">One launch</option>
+								<option value="1_hour">Hourly, 1 week</option>
+								<option value="3_hour">3-hourly, 1 week</option>
+								<option value="6_hour">6-hourly, 1 week</option>
+								<option value="12_hour">12-hourly, 1 week</option>
+								<option value="daily">Daily, 1 week</option>
+							</select>
 						</label>
 					</fieldset>
 
 					<fieldset>
 						<legend>Flight</legend>
 						<label>
-							Flight profile
+							Profile
 							<select id="profile">
 								<option value="standard">Standard</option>
 								<option value="float">Float</option>
 								<option value="reverse">Reverse (ascent only)</option>
 							</select>
 						</label>
-						<label>
-							Predict
-							<select id="repeat">
-								<option value="single">One launch</option>
-								<option value="1_hour">Hourly for a week</option>
-								<option value="3_hour">3-hourly for a week</option>
-								<option value="6_hour">6-hourly for a week</option>
-								<option value="12_hour">12-hourly for a week</option>
-								<option value="daily">Daily for a week</option>
-							</select>
-						</label>
-						<label>
-							Ascent rate (m/s)
-							<input id="ascent-rate" type="number" step="any" value="5" />
-						</label>
-						<label id="target-altitude-field">
-							<span id="target-altitude-label">Burst altitude (m)</span>
-							<input
-								id="target-altitude"
-								type="number"
-								step="any"
-								value="30000"
-							/>
-						</label>
-						<label id="descent-rate-field">
-							Descent rate at sea level (m/s)
-							<input id="descent-rate" type="number" step="any" value="5" />
-						</label>
 						<button type="button" id="open-burst">Burst calculator</button>
+						<div class="wide rates">
+							<label>
+								Ascent (m/s)
+								<input id="ascent-rate" type="number" step="any" value="5" />
+							</label>
+							<label id="target-altitude-field">
+								<span id="target-altitude-label">Burst (m)</span>
+								<input
+									id="target-altitude"
+									type="number"
+									step="any"
+									value="30000"
+								/>
+							</label>
+							<label id="descent-rate-field" title="At sea level">
+								Descent (m/s)
+								<input id="descent-rate" type="number" step="any" value="5" />
+							</label>
+						</div>
 					</fieldset>
 
 					<fieldset>
@@ -115,23 +161,7 @@
 							aria-label="Providers"
 						></div>
 					</fieldset>
-
-					<button type="submit" id="run" class="primary">Run prediction</button>
 				</form>
-
-				<div class="row toolbar">
-					<button type="button" id="open-flights">Saved flights</button>
-					<button type="button" id="share">Share URL</button>
-				</div>
-
-				<section aria-live="polite">
-					<p id="error" role="alert" hidden></p>
-					<p id="notice" hidden></p>
-					<p id="count"></p>
-					<div id="exports" class="row" hidden><span>Export</span></div>
-					<div id="summary"></div>
-					<ul id="warnings"></ul>
-				</section>
 
 				<details>
 					<summary>Forecasts available</summary>
@@ -141,8 +171,27 @@
 				<footer>
 					Originally by Cambridge University Spaceflight. With thanks to the
 					SondeHub and Project Horus contributors.
-					<button type="button" id="about-button">About</button>
+					<button type="button" id="about-button" class="link">About</button>
 				</footer>
+			</div>
+
+			<div id="panel-actions">
+				<div id="messages" aria-live="polite">
+					<p id="error" class="problem" role="alert" hidden></p>
+					<p id="notice" hidden></p>
+					<details id="warnings" hidden>
+						<summary id="warning-count"></summary>
+						<ul id="warning-list"></ul>
+					</details>
+				</div>
+				<button type="submit" form="launch-form" id="run" class="primary">
+					Run prediction
+				</button>
+				<div class="buttons">
+					<button type="button" id="open-flights">Saved</button>
+					<button type="button" id="share">Share URL</button>
+					<button type="button" id="open-export">Export</button>
+				</div>
 			</div>
 		</main>
 
@@ -161,6 +210,7 @@
 					aria-label="Playback speed"
 					title="1x is five minutes of flight a second"
 				></select>
+				<span id="flight-stats" title="Flight time and range"></span>
 				<output id="clock"></output>
 			</div>
 			<div
@@ -173,10 +223,10 @@
 				<div id="window-ticks"></div>
 				<div id="journey"></div>
 				<div id="start-handle" class="handle">
-					<span id="start-label"></span>
+					<span>Start</span>
 				</div>
 				<div id="finish-handle" class="handle">
-					<span id="finish-label"></span>
+					<span>Finish</span>
 				</div>
 				<div id="window-playhead" class="playhead"></div>
 			</div>
@@ -193,7 +243,9 @@
 				<div id="event-marker"></div>
 				<div id="flight-playhead" class="playhead"></div>
 			</div>
-			<p class="ends"><span>Start</span><span>Finish</span></p>
+			<p class="ends">
+				<span id="flight-start"></span><span id="flight-finish"></span>
+			</p>
 			<p id="data-credits"></p>
 		</section>
 
@@ -251,8 +303,19 @@
 			<form method="dialog"><button>Close</button></form>
 		</dialog>
 
+		<dialog id="export-dialog">
+			<h2>Export the prediction</h2>
+			<p>Choose a format. Times in the file are in UTC.</p>
+			<div id="export-formats" class="buttons"></div>
+			<form method="dialog"><button>Cancel</button></form>
+		</dialog>
+
 		<dialog id="options-dialog">
 			<h2>Advanced options</h2>
+			<label>
+				Time zone
+				<select id="time-zone"></select>
+			</label>
 			<label class="check">
 				<input type="checkbox" id="option-animate" />
 				Animate the flight path when it appears

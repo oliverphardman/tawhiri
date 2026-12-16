@@ -1,10 +1,11 @@
-import type { Position } from "../prediction/geography.ts";
+import { isPosition, type Position } from "../prediction/geography.ts";
 import {
 	DuplicateSite,
 	type Site,
 	type SiteRepository,
 } from "../sites/siteRepository.ts";
 import { StorageFull } from "../storage/storedList.ts";
+import { acceptPastedCoordinates } from "./coordinatePaste.ts";
 import { byId, create } from "./dom.ts";
 
 export interface SiteActions {
@@ -28,6 +29,7 @@ export class SitesDialog {
 		private readonly repository: SiteRepository,
 		private readonly actions: SiteActions,
 	) {
+		acceptPastedCoordinates(this.latitude, this.longitude);
 		byId("edit-sites").addEventListener("click", () => {
 			this.edit(null);
 			this.render();
@@ -50,11 +52,7 @@ export class SitesDialog {
 			longitude: this.longitude.valueAsNumber,
 			altitude: this.altitude.value === "" ? null : this.altitude.valueAsNumber,
 		};
-		if (
-			!site.name ||
-			!(Math.abs(site.latitude) <= 90) ||
-			!(site.longitude >= -180 && site.longitude < 360)
-		) {
+		if (!site.name || !isPosition(site)) {
 			this.showError("Give a name, a latitude and a longitude.");
 			return;
 		}

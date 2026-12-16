@@ -7,7 +7,8 @@ import type { FrameScheduler } from "../playback/playback.ts";
 import type { Flight, Point } from "../prediction/flight.ts";
 import { normaliseLongitude } from "../prediction/flight.ts";
 import type { Position } from "../prediction/geography.ts";
-import { formatPosition, formatTime } from "../ui/format.ts";
+import type { TimeZone } from "../time/timeZone.ts";
+import { formatPosition } from "../ui/format.ts";
 import { partialPath } from "./partialPath.ts";
 
 const OSM_ATTRIBUTION =
@@ -40,6 +41,7 @@ export class PredictionMap {
 		element: HTMLElement,
 		private readonly insets: () => Insets,
 		private readonly scheduler: FrameScheduler,
+		private readonly zone: TimeZone,
 	) {
 		const streets = L.tileLayer(
 			"https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -158,7 +160,8 @@ export class PredictionMap {
 					fillColor: `hsl(${240 - (240 * index) / (flights.length - 1)} 90% 50%)`,
 				})
 					.bindTooltip(
-						`Launch ${formatTime(flight.start.time)}, lands ${formatPosition(flight.end)}`,
+						() =>
+							`Launch ${this.zone.format(flight.start.time)}, lands ${formatPosition(flight.end)}`,
 					)
 					.on("click", () => picked(index))
 					.addTo(this.flights);
@@ -191,14 +194,14 @@ export class PredictionMap {
 			toLatLng(flight.start),
 			startIcon,
 			10,
-			describe(reverse ? "Estimated launch" : "Launch", flight.start),
+			this.describe(reverse ? "Estimated launch" : "Launch", flight.start),
 		).addTo(this.events);
 		const later = [
 			marker(
 				toLatLng(flight.end),
 				endIcon,
 				10,
-				describe(reverse ? "Balloon seen" : "Landing", flight.end),
+				this.describe(reverse ? "Balloon seen" : "Landing", flight.end),
 			),
 		];
 		if (flight.turningPoint) {
@@ -208,7 +211,7 @@ export class PredictionMap {
 					toLatLng(flight.turningPoint),
 					burstIcon,
 					16,
-					`${describe(event, flight.turningPoint)}, ${flight.turningPoint.altitude.toFixed(0)} m`,
+					`${this.describe(event, flight.turningPoint)}, ${flight.turningPoint.altitude.toFixed(0)} m`,
 				),
 			);
 		}
@@ -240,6 +243,11 @@ export class PredictionMap {
 		if (follow) {
 			this.map.panTo(latLng, { animate: false });
 		}
+	}
+
+	private describe(event: string, point: Point): string {
+		const time = this.zone.format(point.time);
+		return `${event}: ${formatPosition(point)} at ${time}`;
 	}
 
 	private draw(
@@ -284,10 +292,6 @@ function toLatLng(position: Position): L.LatLng {
 	return L.latLng(position.latitude, position.longitude);
 }
 
-function describe(event: string, point: Point): string {
-	return `${event}: ${formatPosition(point)} at ${formatTime(point.time)}`;
-}
-
 function marker(
 	position: L.LatLng,
 	image: string,
@@ -299,5 +303,6 @@ function marker(
 		iconSize: [size, size],
 		iconAnchor: [size / 2, size / 2],
 	});
-	return L.marker(position, { icon, title, alt: title });
+	// A popup shows the details where there is no pointer to hover with.
+	return L.marker(position, { icon, title, alt: title }).bindPopup(title);
 }
