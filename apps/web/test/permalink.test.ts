@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { fromPermalink, toPermalink } from "../src/prediction/permalink.ts";
+import { settings } from "./fixtures.ts";
+
+describe("permalinks", () => {
+	it.each([
+		settings({ altitude: 10, time: new Date("2026-05-02T09:00:00Z") }),
+		settings({ profile: "float", provider: "noaa" }),
+		settings({ repeat: "6_hour" }),
+	])("round trip", (original) => {
+		const restored = fromPermalink(toPermalink(original));
+		expect({ ...settings(), ...restored }).toEqual({
+			...original,
+			descentRate: original.descentRate,
+		});
+	});
+
+	it("reads a link from the original predictor", () => {
+		const link = new URLSearchParams(
+			"launch_datetime=now&launch_latitude=-34.03&launch_longitude=138.69" +
+				"&profile=standard_profile&prediction_type=single&burst_altitude=25000",
+		);
+		expect(fromPermalink(link)).toEqual({
+			latitude: -34.03,
+			longitude: 138.69,
+			profile: "standard",
+			repeat: "single",
+			targetAltitude: 25_000,
+		});
+	});
+
+	it("ignores what it does not recognise", () => {
+		const link = new URLSearchParams(
+			"launch_latitude=north&profile=loop&prediction_type=toString",
+		);
+		expect(fromPermalink(link)).toEqual({});
+	});
+});
