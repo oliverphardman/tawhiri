@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.5.0...v2.5.1) (2026-12-16)
+
+
+### Fixes
+
+* **web:** correct the Cirencester launch site ([b2cb7a1](https://github.com/oliverphardman/tawhiri-batch/commit/b2cb7a12f8496e12b4a776de22a728d6f9ef5b9b))
+
 ## [2.5.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.4.0...v2.5.0) (2026-12-16)
 
 
