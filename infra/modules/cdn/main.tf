@@ -31,8 +31,48 @@ resource "aws_cloudfront_cache_policy" "this" {
   }
 }
 
-data "aws_cloudfront_response_headers_policy" "this" {
-  name = "Managed-CORS-and-SecurityHeadersPolicy"
+# Any website may call the API. The managed CORS policies allow no request headers, so CloudFront
+# leaves out the CORS header for browsers, which send `priority`.
+resource "aws_cloudfront_response_headers_policy" "this" {
+  name = var.name
+
+  cors_config {
+    access_control_allow_credentials = false
+    origin_override                  = true
+
+    access_control_allow_headers {
+      items = ["*"]
+    }
+
+    access_control_allow_methods {
+      items = ["GET", "HEAD", "OPTIONS"]
+    }
+
+    access_control_allow_origins {
+      items = ["*"]
+    }
+  }
+
+  security_headers_config {
+    content_type_options {
+      override = true
+    }
+
+    frame_options {
+      override     = true
+      frame_option = "SAMEORIGIN"
+    }
+
+    referrer_policy {
+      override        = true
+      referrer_policy = "strict-origin-when-cross-origin"
+    }
+
+    strict_transport_security {
+      override                   = true
+      access_control_max_age_sec = 31536000
+    }
+  }
 }
 
 resource "aws_cloudfront_distribution" "this" {
@@ -63,7 +103,7 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = aws_cloudfront_cache_policy.this.id
-    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.this.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.this.id
   }
 
   restrictions {
