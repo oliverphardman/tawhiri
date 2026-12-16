@@ -1,7 +1,7 @@
 services:
   api:
     build:
-      context: .
+      context: apps/api
       target: api
     ports:
       - "8000:8000"
@@ -11,7 +11,7 @@ services:
 
   ingest:
     build:
-      context: .
+      context: apps/api
       target: ingest
     volumes:
       - data:/srv/tawhiri-data
