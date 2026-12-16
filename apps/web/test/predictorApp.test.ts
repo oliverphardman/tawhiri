@@ -1,20 +1,31 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import page from "../index.html?raw";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type TawhiriClient } from "../src/api/tawhiriClient.ts";
+import type { PredictionResponse } from "../src/api/types.ts";
+import { FlightRepository } from "../src/flights/flightRepository.ts";
+import { SavedFlights } from "../src/flights/savedFlights.ts";
 import type { PredictionMap } from "../src/map/predictionMap.ts";
+import type { FlightViewer } from "../src/player/flightViewer.ts";
 import { PredictorApp } from "../src/predictorApp.ts";
+import type { Flight } from "../src/prediction/flight.ts";
+import type { Prediction } from "../src/prediction/prediction.ts";
 import { byId } from "../src/ui/dom.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { ResultsPanel } from "../src/ui/resultsPanel.ts";
-import { entry } from "./fixtures.ts";
+import { entry, failed, NOW, predictions } from "./fixtures.ts";
+import { click, loadPage } from "./page.ts";
 
-const predictions = (...entries: unknown[]) => ({
-	output: { predictions: entries, attributions: ["Data from NOAA."] },
-});
+const flight = entry(
+	[
+		[0, 0],
+		[1, 30_000],
+		[2, 0],
+	],
+	1,
+);
 
 function setUp() {
 	const client = {
-		predict: vi.fn(),
+		predict: vi.fn(async () => predictions(flight)),
 		latestDatasets: vi.fn(async () => [
 			{
 				provider: "noaa",
@@ -27,76 +38,105 @@ function setUp() {
 	};
 	const map = {
 		setLaunch: vi.fn(),
-		clear: vi.fn(),
-		showFlight: vi.fn(),
-		showSeries: vi.fn(),
 		pickPosition: vi.fn(async () => ({ latitude: 1.23456, longitude: 2 })),
+	};
+	let selected: Flight | null = null;
+	let listener: (flight: Flight) => void = () => {};
+	const viewer = {
+		get selected() {
+			return selected;
+		},
+		onSelect: (callback: (flight: Flight) => void) => (listener = callback),
+		show: vi.fn((prediction: Prediction) => {
+			selected = prediction.flights[0] as Flight;
+			listener(selected);
+		}),
+		clear: vi.fn(() => (selected = null)),
+	};
+	const clipboard = {
+		writeText: vi.fn<Clipboard["writeText"]>(async () => {}),
 	};
 	const form = new LaunchForm();
 	form.setPosition(52, 0, null);
+	const saved = new SavedFlights(
+		new FlightRepository(window.localStorage),
+		client as unknown as TawhiriClient,
+	);
 	const app = new PredictorApp(
 		client as unknown as TawhiriClient,
 		form,
 		new ResultsPanel(),
+		viewer as unknown as FlightViewer,
 		map as unknown as PredictionMap,
-		window.history,
+		saved,
+		{ history: window.history, location: window.location, clipboard },
 	);
-	return { app, client, map, form };
+	app.start();
+	return { app, client, map, form, viewer, clipboard, saved };
 }
 
-const flight = entry(
-	[
-		[0, 0],
-		[1, 30_000],
-		[2, 0],
-	],
-	1,
-);
+const shared = () => new URLSearchParams(window.location.search);
+
+beforeEach(() => {
+	vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+	loadPage();
+	window.history.replaceState(null, "", "/");
+	URL.createObjectURL = vi.fn(() => "blob:file");
+	URL.revokeObjectURL = vi.fn();
+});
+
+afterEach(() => vi.useRealTimers());
 
 describe("PredictorApp", () => {
-	beforeEach(() => {
-		document.documentElement.innerHTML = page;
-		URL.createObjectURL = vi.fn(() => "blob:file");
-		URL.revokeObjectURL = vi.fn();
-	});
-
 	it("lists the available forecasts", async () => {
-		const { app } = setUp();
-		app.start();
+		setUp();
 		await vi.waitFor(() =>
 			expect(byId("datasets").textContent).toContain("out of date"),
 		);
-		expect(byId("provider").textContent).toContain("NOAA GFS");
 	});
 
-	it("shows a flight with its downloads and credits", async () => {
-		const { app, client, map } = setUp();
-		client.predict.mockResolvedValue(predictions(flight));
+	it("shows a flight and pins its launch time in the URL", async () => {
+		const { app, viewer } = setUp();
 		await app.predict();
-		expect(map.showFlight).toHaveBeenCalled();
+		expect(viewer.show).toHaveBeenCalled();
 		expect(byId("summary").textContent).toContain("2 h 00 min");
-		expect(byId("downloads").querySelectorAll("a")).toHaveLength(2);
-		expect(byId("attributions").textContent).toBe("Data from NOAA.");
-		expect(window.location.search).toContain("launch_datetime=now");
+		expect(byId("exports").hidden).toBe(false);
+		expect(shared().get("launch_datetime")).toBe(NOW.toISOString());
 		expect(app.describeCursor({ latitude: 52, longitude: 0 })).toContain(
 			"0.0 km from launch",
 		);
 	});
 
-	it("shows a series", async () => {
-		const { app, client, map } = setUp();
-		const failed = { commence_datetime: "", warnings: [] };
+	it("downloads each format", async () => {
+		const { app } = setUp();
+		await app.predict();
+		const names: string[] = [];
+		const clicked = vi
+			.spyOn(HTMLAnchorElement.prototype, "click")
+			.mockImplementation(function (this: HTMLAnchorElement) {
+				names.push(this.download);
+			});
+		for (const label of ["JSON", "CSV", "KML"]) {
+			click("exports", label);
+		}
+		clicked.mockRestore();
+		expect(names).toEqual([
+			"tawhiri_2026-05-01T1015.json",
+			"tawhiri_2026-05-01T1015.csv",
+			"tawhiri_2026-05-01T1015.kml",
+		]);
+	});
+
+	it("counts a series", async () => {
+		const { app, client } = setUp();
 		client.predict.mockResolvedValue(predictions(flight, failed));
 		await app.predict();
-		expect(map.showSeries).toHaveBeenCalled();
-		expect(byId("summary").textContent).toContain("1 of 2 flights");
+		expect(byId("count").textContent).toContain("1 of 2 flights");
 	});
 
 	it("explains why nothing was predicted", async () => {
 		const { app, client } = setUp();
-		client.predict.mockResolvedValue(
-			predictions({ error: { title: "", detail: "Outside the forecast." } }),
-		);
+		client.predict.mockResolvedValue(predictions(failed));
 		await app.predict();
 		expect(byId("error").textContent).toBe("Outside the forecast.");
 	});
@@ -119,7 +159,7 @@ describe("PredictorApp", () => {
 
 	it("shows only the newest request's answer", async () => {
 		const { app, client } = setUp();
-		let answer: (value: unknown) => void = () => {};
+		let answer: (value: PredictionResponse) => void = () => {};
 		client.predict
 			.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
 			.mockRejectedValueOnce(new ApiError("Newer."));
@@ -136,5 +176,80 @@ describe("PredictorApp", () => {
 		await app.pickLaunchSite();
 		expect(form.read().latitude).toBe(1.2346);
 		expect(map.setLaunch).toHaveBeenCalled();
+	});
+
+	it("copies a link to the flight on show", async () => {
+		const { app, clipboard } = setUp();
+		await app.predict();
+		await app.share();
+		const copied = new URL(clipboard.writeText.mock.calls[0]?.[0] ?? "");
+		expect(copied.searchParams.get("launch_datetime")).toBe(NOW.toISOString());
+		expect(byId("notice").textContent).toContain("copied");
+	});
+
+	it("shows the link when it cannot be copied", async () => {
+		const { app, clipboard } = setUp();
+		clipboard.writeText.mockRejectedValue(new Error("denied"));
+		await app.share();
+		expect(byId("notice").textContent).toContain("launch_latitude=52");
+	});
+
+	it("runs a shared link", async () => {
+		const { app, client, form } = setUp();
+		await app.openLink(
+			new URLSearchParams(
+				"launch_datetime=2026-05-02T09:00:00Z&launch_latitude=1&launch_longitude=2&dataset_providers=noaa",
+			),
+		);
+		expect(client.predict).toHaveBeenCalled();
+		expect(form.read()).toMatchObject({ latitude: 1, providers: ["noaa"] });
+		expect(byId("notice").hidden).toBe(true);
+	});
+
+	it("launches now when a shared time has passed", async () => {
+		const { app, form } = setUp();
+		await app.openLink(
+			new URLSearchParams("launch_datetime=2020-01-01T00:00:00Z"),
+		);
+		expect(form.read().time).toBeNull();
+		expect(byId("notice").textContent).toContain("has passed");
+	});
+
+	it("only fills in a link that names no launch", async () => {
+		const { app, client, form } = setUp();
+		await app.openLink(new URLSearchParams("launch_latitude=3"));
+		expect(client.predict).not.toHaveBeenCalled();
+		expect(form.read().latitude).toBe(3);
+	});
+
+	it("re-runs a saved flight from storage until the forecast changes", async () => {
+		const { app, client, saved } = setUp();
+		await app.predict();
+		saved.save("Test", app.current as Prediction);
+		const [stored] = saved.list();
+		if (!stored) {
+			throw new Error("Nothing was saved.");
+		}
+		await app.runSaved(stored);
+		expect(client.predict).toHaveBeenCalledTimes(1);
+		expect(byId("notice").textContent).toContain("saved prediction");
+
+		client.latestDatasets.mockResolvedValue([
+			{
+				provider: "noaa",
+				dataset: "2026-05-01T12:00:00Z",
+				forecast_start: "",
+				forecast_end: "",
+				stale: false,
+			},
+		]);
+		client.predict.mockResolvedValue({
+			...predictions(flight),
+			params: { datasets: { noaa: "2026-05-01T12:00:00Z" } },
+		});
+		await app.runSaved(stored);
+		expect(client.predict).toHaveBeenCalledTimes(2);
+		expect(byId("notice").textContent).toContain("newer forecast");
+		expect(saved.list()[0]?.datasets.noaa).toBe("2026-05-01T12:00:00Z");
 	});
 });

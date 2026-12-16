@@ -12,128 +12,277 @@
 	</head>
 	<body>
 		<div id="map"></div>
-		<output id="cursor" aria-label="Pointer position"></output>
 
 		<main id="panel">
-			<header>
+			<header id="panel-handle">
 				<h1>Tawhiri Predictor</h1>
-				<button type="button" id="about-button">About</button>
-				<button type="button" id="toggle-panel">Hide</button>
+				<button type="button" id="open-options">Advanced</button>
+				<button type="button" id="toggle-panel" aria-controls="panel-body">
+					Hide
+				</button>
 			</header>
 
-			<form id="launch-form" novalidate>
+			<div id="panel-body">
+				<form id="launch-form" novalidate>
+					<fieldset>
+						<legend>Launch</legend>
+						<label class="wide">
+							Launch site
+							<span class="row">
+								<select id="site"></select>
+								<button type="button" id="edit-sites">My sites</button>
+							</span>
+						</label>
+						<label>
+							Latitude
+							<input id="latitude" type="number" step="any" />
+						</label>
+						<label>
+							Longitude
+							<input id="longitude" type="number" step="any" />
+						</label>
+						<button type="button" id="pick-position" class="wide">
+							Choose on the map
+						</button>
+						<label class="wide">
+							Launch altitude (m)
+							<input id="altitude" type="number" step="any" />
+						</label>
+						<label>
+							Date (UTC)
+							<input id="date" type="date" />
+						</label>
+						<label>
+							Time (UTC)
+							<span class="row">
+								<input id="time" type="time" />
+								<button type="button" id="launch-now">Now</button>
+							</span>
+						</label>
+					</fieldset>
+
+					<fieldset>
+						<legend>Flight</legend>
+						<label>
+							Flight profile
+							<select id="profile">
+								<option value="standard">Standard</option>
+								<option value="float">Float</option>
+								<option value="reverse">Reverse (ascent only)</option>
+							</select>
+						</label>
+						<label>
+							Predict
+							<select id="repeat">
+								<option value="single">One launch</option>
+								<option value="1_hour">Hourly for a week</option>
+								<option value="3_hour">3-hourly for a week</option>
+								<option value="6_hour">6-hourly for a week</option>
+								<option value="12_hour">12-hourly for a week</option>
+								<option value="daily">Daily for a week</option>
+							</select>
+						</label>
+						<label>
+							Ascent rate (m/s)
+							<input id="ascent-rate" type="number" step="any" value="5" />
+						</label>
+						<label id="target-altitude-field">
+							<span id="target-altitude-label">Burst altitude (m)</span>
+							<input
+								id="target-altitude"
+								type="number"
+								step="any"
+								value="30000"
+							/>
+						</label>
+						<label id="descent-rate-field">
+							Descent rate at sea level (m/s)
+							<input id="descent-rate" type="number" step="any" value="5" />
+						</label>
+						<button type="button" id="open-burst">Burst calculator</button>
+					</fieldset>
+
+					<fieldset>
+						<legend>Forecast</legend>
+						<label class="check wide">
+							<input type="radio" id="combined" checked />
+							Combined (all providers)
+						</label>
+						<div
+							id="providers"
+							class="wide"
+							role="group"
+							aria-label="Providers"
+						></div>
+					</fieldset>
+
+					<button type="submit" id="run" class="primary">Run prediction</button>
+				</form>
+
+				<div class="row toolbar">
+					<button type="button" id="open-flights">Saved flights</button>
+					<button type="button" id="share">Share URL</button>
+				</div>
+
+				<section aria-live="polite">
+					<p id="error" role="alert" hidden></p>
+					<p id="notice" hidden></p>
+					<p id="count"></p>
+					<div id="exports" class="row" hidden><span>Export</span></div>
+					<div id="summary"></div>
+					<ul id="warnings"></ul>
+				</section>
+
+				<details>
+					<summary>Forecasts available</summary>
+					<ul id="datasets"></ul>
+				</details>
+
+				<footer>
+					Originally by Cambridge University Spaceflight. With thanks to the
+					SondeHub and Project Horus contributors.
+					<button type="button" id="about-button">About</button>
+				</footer>
+			</div>
+		</main>
+
+		<section id="dock" aria-label="Flight timeline" hidden>
+			<div class="controls">
+				<button
+					type="button"
+					id="reverse"
+					aria-label="Play in reverse"
+					aria-pressed="false"
+					title="Play in reverse"
+				></button>
+				<button type="button" id="play" aria-label="Play" title="Play"></button>
+				<select
+					id="speed"
+					aria-label="Playback speed"
+					title="1x is five minutes of flight a second"
+				></select>
+				<output id="clock"></output>
+			</div>
+			<div
+				id="window-track"
+				class="track"
+				role="slider"
+				tabindex="0"
+				aria-label="Launch time"
+			>
+				<div id="window-ticks"></div>
+				<div id="journey"></div>
+				<div id="start-handle" class="handle">
+					<span id="start-label"></span>
+				</div>
+				<div id="finish-handle" class="handle">
+					<span id="finish-label"></span>
+				</div>
+				<div id="window-playhead" class="playhead"></div>
+			</div>
+			<p id="window-range">
+				<span id="window-start"></span><span id="window-end"></span>
+			</p>
+			<div
+				id="flight-track"
+				class="track"
+				role="slider"
+				tabindex="0"
+				aria-label="Playback position"
+			>
+				<div id="event-marker"></div>
+				<div id="flight-playhead" class="playhead"></div>
+			</div>
+			<p class="ends"><span>Start</span><span>Finish</span></p>
+			<p id="data-credits"></p>
+		</section>
+
+		<output id="cursor" aria-label="Pointer position"></output>
+
+		<dialog id="sites-dialog">
+			<h2>My launch sites</h2>
+			<p>Sites are stored in this browser only.</p>
+			<ul id="saved-sites" class="saved"></ul>
+			<form id="site-form" class="grid" novalidate>
 				<label class="wide">
-					Launch site
-					<span class="row">
-						<select id="site"></select>
-						<button type="button" id="edit-sites">Saved sites</button>
-					</span>
+					Name
+					<input id="site-name" maxlength="40" />
 				</label>
 				<label>
 					Latitude
-					<input id="latitude" type="number" step="any" />
+					<input id="site-latitude" type="number" step="any" />
 				</label>
 				<label>
 					Longitude
-					<input id="longitude" type="number" step="any" />
-				</label>
-				<button type="button" id="pick-position" class="wide">
-					Choose on the map
-				</button>
-				<label class="wide">
-					Launch altitude (m)
-					<input id="altitude" type="number" step="any" />
-				</label>
-				<label>
-					Date (UTC)
-					<input id="date" type="date" />
-				</label>
-				<label>
-					Time (UTC)
-					<span class="row">
-						<input id="time" type="time" />
-						<button type="button" id="launch-now">Now</button>
-					</span>
-				</label>
-				<label>
-					Ascent rate (m/s)
-					<input id="ascent-rate" type="number" step="any" value="5" />
-				</label>
-				<label id="target-altitude-field">
-					<span id="target-altitude-label">Burst altitude (m)</span>
-					<input id="target-altitude" type="number" step="any" value="30000" />
-				</label>
-				<label id="descent-rate-field">
-					Descent rate at sea level (m/s)
-					<input id="descent-rate" type="number" step="any" value="5" />
-				</label>
-				<button type="button" id="open-burst" class="wide">
-					Burst calculator
-				</button>
-				<label>
-					Flight profile
-					<select id="profile">
-						<option value="standard">Standard</option>
-						<option value="float">Float</option>
-						<option value="reverse">Reverse (ascent only)</option>
-					</select>
-				</label>
-				<label>
-					Predict
-					<select id="repeat">
-						<option value="single">One launch</option>
-						<option value="1_hour">Hourly for a week</option>
-						<option value="3_hour">3-hourly for a week</option>
-						<option value="6_hour">6-hourly for a week</option>
-						<option value="12_hour">12-hourly for a week</option>
-						<option value="daily">Daily for a week</option>
-					</select>
+					<input id="site-longitude" type="number" step="any" />
 				</label>
 				<label class="wide">
-					Forecast
-					<select id="provider">
-						<option value="combined">All combined</option>
-					</select>
+					Altitude (m, blank for ground level)
+					<input id="site-altitude" type="number" step="any" />
 				</label>
-				<button type="submit" id="run" class="wide primary">
-					Run prediction
+				<button type="button" id="copy-position">Copy current position</button>
+				<button type="submit" id="save-site" class="primary">Add site</button>
+				<button type="button" id="cancel-site" class="wide" hidden>
+					Cancel editing
 				</button>
 			</form>
+			<p id="site-error" class="problem" role="alert" hidden></p>
+			<form method="dialog"><button>Close</button></form>
+		</dialog>
 
-			<section aria-live="polite">
-				<p id="error" role="alert" hidden></p>
-				<div id="summary"></div>
-				<ul id="warnings"></ul>
-				<p id="downloads"></p>
-				<div id="attributions"></div>
-			</section>
-
-			<details>
-				<summary>Forecasts available</summary>
-				<ul id="datasets"></ul>
-			</details>
-		</main>
-
-		<dialog id="sites-dialog">
-			<h2>Saved launch sites</h2>
-			<p>Sites are stored in this browser only.</p>
-			<ul id="saved-sites"></ul>
-			<form id="save-site-form" class="row">
+		<dialog id="flights-dialog">
+			<h2>Saved flights</h2>
+			<p>
+				Flights and their predictions are stored in this browser only. Running
+				one uses the stored prediction unless a newer forecast is out.
+			</p>
+			<ul id="saved-flights" class="saved"></ul>
+			<form id="flight-form" class="row">
 				<input
-					id="site-name"
+					id="flight-name"
 					maxlength="40"
 					placeholder="Name"
-					aria-label="Name of the current launch position"
+					aria-label="Name of the flight on show"
 					required
 				/>
-				<button type="submit">Save current position</button>
+				<button type="submit" id="save-flight">Save flight on show</button>
 			</form>
+			<p id="flight-error" class="problem" role="alert" hidden></p>
+			<form method="dialog"><button>Close</button></form>
+		</dialog>
+
+		<dialog id="options-dialog">
+			<h2>Advanced options</h2>
+			<label class="check">
+				<input type="checkbox" id="option-animate" />
+				Animate the flight path when it appears
+			</label>
+			<label class="check">
+				<input type="checkbox" id="option-follow" />
+				Keep the balloon centred during playback
+			</label>
+			<label class="check">
+				<input type="checkbox" id="option-readout" />
+				Show the pointer's position
+			</label>
+			<label>
+				Seconds between trajectory points (5 to 3600)
+				<input
+					id="point-seconds"
+					type="number"
+					min="5"
+					max="3600"
+					step="1"
+					value="60"
+				/>
+			</label>
+			<button type="button" id="reset-panel">Reset panel position</button>
 			<form method="dialog"><button>Close</button></form>
 		</dialog>
 
 		<dialog id="burst-dialog">
 			<h2>Burst calculator</h2>
-			<form id="burst-form">
+			<form id="burst-form" class="grid">
 				<label>
 					Payload mass (g)
 					<input id="payload" type="number" value="1500" />
@@ -206,7 +355,8 @@
 				by Mark Jessop, itself based on the Cambridge University Spaceflight
 				predictor by Jon Sowman, Adam Greig, Daniel Richman, Rich Wareham, Rob
 				Anderson, Fergus Noble and Ed Moore. The burst calculator was written by
-				Adam Greig, with maths from Steve Randall.
+				Adam Greig, with maths from Steve Randall. With thanks to all the
+				SondeHub and Project Horus contributors.
 			</p>
 			<p>
 				Free software under the

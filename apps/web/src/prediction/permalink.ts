@@ -1,4 +1,10 @@
-import { PROFILES, REPEAT_HOURS, type LaunchSettings } from "./settings.ts";
+import {
+	DEFAULT_POINT_SECONDS,
+	DEFAULT_SETTINGS,
+	PROFILES,
+	REPEAT_HOURS,
+	type LaunchSettings,
+} from "./settings.ts";
 
 // The parameter names and values of the original predictor, so its links still work.
 export function toPermalink(settings: LaunchSettings): URLSearchParams {
@@ -19,10 +25,17 @@ export function toPermalink(settings: LaunchSettings): URLSearchParams {
 	} else if (settings.profile === "float") {
 		link.set("float_altitude", String(settings.targetAltitude));
 	}
-	if (settings.provider !== "combined") {
-		link.set("dataset_providers", settings.provider);
+	if (settings.providers.length > 0) {
+		link.set("dataset_providers", settings.providers.join(","));
+	}
+	if (settings.pointSeconds !== DEFAULT_POINT_SECONDS) {
+		link.set("trajectory_prediction_interval", String(settings.pointSeconds));
 	}
 	return link;
+}
+
+export function settingsFromLink(link: string): LaunchSettings {
+	return { ...DEFAULT_SETTINGS, ...fromPermalink(new URLSearchParams(link)) };
 }
 
 /** The settings a link overrides, ignoring anything unrecognised. */
@@ -36,6 +49,7 @@ export function fromPermalink(link: URLSearchParams): Partial<LaunchSettings> {
 		["burst_altitude", "targetAltitude"],
 		["float_altitude", "targetAltitude"],
 		["descent_rate", "descentRate"],
+		["trajectory_prediction_interval", "pointSeconds"],
 	] as const;
 	for (const [parameter, key] of numbers) {
 		const value = Number.parseFloat(link.get(parameter) ?? "");
@@ -57,9 +71,11 @@ export function fromPermalink(link: URLSearchParams): Partial<LaunchSettings> {
 	if (repeat && Object.hasOwn(REPEAT_HOURS, repeat)) {
 		settings.repeat = repeat as LaunchSettings["repeat"];
 	}
-	const provider = link.get("dataset_providers");
-	if (provider) {
-		settings.provider = provider;
+	const providers = link.get("dataset_providers");
+	if (providers) {
+		settings.providers = providers
+			.split(",")
+			.filter((name) => /^[a-z]+$/.test(name) && name !== "combined");
 	}
 	return settings;
 }

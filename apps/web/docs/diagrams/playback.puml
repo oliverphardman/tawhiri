@@ -1,0 +1,25 @@
+@startuml
+title Choosing and playing a flight
+
+actor User
+participant TimeNavigator as Timeline
+participant FlightViewer as Viewer
+participant Playback
+participant PredictionMap as Map
+
+User -> Timeline : drag the journey, or pick a path
+Timeline -> Viewer : select(index)
+Viewer -> Map : select(index, animate)
+note right: the others are faded
+Viewer -> Timeline : select(flight, index)
+Viewer -> Playback : load(start, finish)
+
+User -> Timeline : Play or Reverse
+Timeline -> Viewer : play(direction)
+Viewer -> Playback : play(direction)
+loop each animation frame, until the far end
+  Playback -> Viewer : time, direction
+  Viewer -> Timeline : move the playhead
+  Viewer -> Map : move the balloon or parachute
+end
+@enduml

@@ -8,12 +8,12 @@ participant "predictionQuery()" as Query
 participant TawhiriClient as Client
 participant "Tawhiri API" as API
 participant ResultsPanel as Results
-participant PredictionMap as Map
+participant FlightViewer as Viewer
 
 User -> Form : Run prediction
 Form -> App : predict()
 App -> Form : read()
-App -> Map : clear()
+App -> Viewer : clear()
 App -> Results : clear()
 App -> Query : settings, now
 alt a value is missing or in the past
@@ -32,13 +32,11 @@ else
     API --> Client : predictions, attributions
     Client --> App : response
     note right of App: ignored if a newer request was made
-    App -> App : Flight.fromEntry() for each
-    App -> Results : show(flights, requested, attributions)
-    alt one launch
-      App -> Map : showFlight(flight)
-    else
-      App -> Map : showSeries(flights)
-    end
+    App -> App : Prediction.fromResponse()
+    App -> Results : show(prediction)
+    App -> Viewer : show(prediction)
+    Viewer -> Viewer : draw the flights, select the first
+    App -> App : pin the launch time in the page address
   end
 end
 @enduml

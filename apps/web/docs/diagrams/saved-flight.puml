@@ -1,0 +1,28 @@
+@startuml
+title Re-running a saved flight
+
+actor User
+participant FlightsDialog as Dialog
+participant PredictorApp as App
+participant SavedFlights as Saved
+participant TawhiriClient as Client
+participant FlightViewer as Viewer
+
+User -> Dialog : Run
+Dialog -> App : runSaved(flight)
+App -> Saved : recall(flight, now)
+Saved -> Client : latestDatasets()
+alt the forecasts cannot be checked
+  Saved --> App : saved prediction
+else no selected provider has a newer run
+  Saved --> App : saved prediction
+else newer, but the launch time has passed
+  Saved --> App : saved prediction
+else newer
+  Saved --> App : no prediction
+  App -> App : predict(settings)
+  App -> Saved : save(name, prediction)
+end
+App -> Viewer : show(prediction)
+App -> App : explain which prediction this is
+@enduml

@@ -1,63 +1,119 @@
 import { TawhiriClient } from "./api/tawhiriClient.ts";
+import { FlightRepository } from "./flights/flightRepository.ts";
+import { SavedFlights } from "./flights/savedFlights.ts";
 import { PredictionMap } from "./map/predictionMap.ts";
+import type { FrameScheduler } from "./playback/playback.ts";
+import { FlightViewer } from "./player/flightViewer.ts";
 import { PredictorApp } from "./predictorApp.ts";
-import { fromPermalink } from "./prediction/permalink.ts";
+import { PreferenceStore } from "./preferences/preferences.ts";
 import presets from "./sites/presets.json";
 import { SiteRepository } from "./sites/siteRepository.ts";
 import "./styles.css";
 import { BurstDialog } from "./ui/burstDialog.ts";
 import { byId } from "./ui/dom.ts";
+import { FloatingPanel, NARROW_SCREEN } from "./ui/floatingPanel.ts";
+import { FlightsDialog } from "./ui/flightsDialog.ts";
 import { LaunchForm } from "./ui/launchForm.ts";
+import { mapInsets } from "./ui/layout.ts";
+import { bindOptionsDialog } from "./ui/optionsDialog.ts";
 import { ResultsPanel } from "./ui/resultsPanel.ts";
 import { SitesDialog } from "./ui/sitesDialog.ts";
 
+const scheduler: FrameScheduler = {
+	request: (frame) => window.requestAnimationFrame(frame),
+	cancel: (handle) => window.cancelAnimationFrame(handle),
+};
+const preferences = new PreferenceStore(
+	window.localStorage,
+	window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+);
+new FloatingPanel(preferences, window.matchMedia(NARROW_SCREEN));
+
+// The stylesheet moves the map's controls below the timeline on narrow screens.
+const dock = byId("dock");
+new ResizeObserver(() => {
+	document.documentElement.style.setProperty(
+		"--dock-height",
+		`${dock.offsetHeight}px`,
+	);
+}).observe(dock);
+
+const mapElement = byId("map");
+const map = new PredictionMap(
+	mapElement,
+	() =>
+		mapInsets(
+			mapElement.getBoundingClientRect(),
+			byId("panel").getBoundingClientRect(),
+			dock.getBoundingClientRect(),
+		),
+	scheduler,
+);
 const client = new TawhiriClient(
 	import.meta.env.VITE_API_URL ?? "/api/v2",
 	window.fetch.bind(window),
 );
 const form = new LaunchForm();
-const map = new PredictionMap(byId("map"), byId("panel"));
+const saved = new SavedFlights(
+	new FlightRepository(window.localStorage),
+	client,
+);
 const app = new PredictorApp(
 	client,
 	form,
 	new ResultsPanel(),
+	new FlightViewer(map, preferences, scheduler),
 	map,
-	window.history,
+	saved,
+	{
+		history: window.history,
+		location: window.location,
+		clipboard: window.navigator.clipboard,
+	},
 );
+
 const sites = new SiteRepository(window.localStorage);
 const listSites = () => form.setSites([...presets, ...sites.list()]);
-
 const [home] = presets;
 if (home) {
 	form.setPosition(home.latitude, home.longitude, null);
 }
-const link = new URLSearchParams(window.location.search);
-form.apply(fromPermalink(link));
 listSites();
 
-new SitesDialog(sites, () => form.read(), listSites);
+new SitesDialog(sites, {
+	current: () => form.read(),
+	use: ({ latitude, longitude, altitude }) => {
+		form.setPosition(latitude, longitude, altitude);
+		listSites();
+		app.showLaunchSite();
+	},
+	changed: listSites,
+});
+new FlightsDialog(saved, {
+	current: () => app.current,
+	run: (flight) => void app.runSaved(flight),
+});
 new BurstDialog((ascentRate, burstAltitude) =>
 	form.setFlight(ascentRate, burstAltitude),
 );
+const cursor = byId("cursor");
+const showReadout = () => {
+	cursor.hidden = !preferences.get("pointerReadout");
+};
+showReadout();
+bindOptionsDialog(preferences, showReadout);
+map.onPointerMove((position) => {
+	cursor.textContent = app.describeCursor(position);
+});
 byId("pick-position").addEventListener("click", () => {
 	void app.pickLaunchSite();
+});
+byId("share").addEventListener("click", () => {
+	void app.share();
 });
 byId("about-button").addEventListener("click", () => {
 	byId<HTMLDialogElement>("about-dialog").showModal();
 });
-byId("toggle-panel").addEventListener("click", (event) => {
-	const collapsed = byId("panel").classList.toggle("collapsed");
-	(event.currentTarget as HTMLButtonElement).textContent = collapsed
-		? "Show"
-		: "Hide";
-});
-const cursor = byId("cursor");
-map.onPointerMove((position) => {
-	cursor.textContent = app.describeCursor(position);
-});
 
 app.start();
-// A shared link to a launch runs it straight away.
-if (link.has("launch_datetime")) {
-	void app.predict();
-}
+void app.openLink(new URLSearchParams(window.location.search));

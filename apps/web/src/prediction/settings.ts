@@ -11,7 +11,8 @@ export const REPEAT_HOURS = {
 } as const;
 export type Repeat = keyof typeof REPEAT_HOURS;
 
-export const COMBINED = "combined";
+export const DEFAULT_POINT_SECONDS = 60;
+export const POINT_SECONDS_RANGE = { min: 5, max: 3600 } as const;
 
 export interface LaunchSettings {
 	latitude: number;
@@ -26,8 +27,25 @@ export interface LaunchSettings {
 	descentRate: number;
 	profile: Profile;
 	repeat: Repeat;
-	provider: string;
+	/** Empty combines every provider. */
+	providers: readonly string[];
+	/** Seconds between trajectory points. */
+	pointSeconds: number;
 }
+
+export const DEFAULT_SETTINGS: LaunchSettings = {
+	latitude: Number.NaN,
+	longitude: Number.NaN,
+	altitude: null,
+	time: null,
+	ascentRate: 5,
+	targetAltitude: 30_000,
+	descentRate: 5,
+	profile: "standard",
+	repeat: "single",
+	providers: [],
+	pointSeconds: DEFAULT_POINT_SECONDS,
+};
 
 export class InvalidSettings extends Error {
 	override name = "InvalidSettings";

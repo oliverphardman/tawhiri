@@ -3,7 +3,10 @@ title Web client classes
 
 class PredictorApp {
   start()
-  predict()
+  openLink(link)
+  predict(settings)
+  runSaved(flight)
+  share()
   pickLaunchSite()
   describeCursor(position)
 }
@@ -19,59 +22,107 @@ package api {
 package prediction {
   interface LaunchSettings
   class "predictionQuery()" as Query <<function>>
+  class Prediction {
+    {static} fromResponse(response, settings)
+    flights
+    attributions
+    pinnedSettings
+  }
   class Flight {
-    {static} fromEntry(entry, profile, floatAltitude)
     start
     turningPoint
     end
-    durationSeconds
+    positionAt(time)
   }
-  class "toCsv(), toKml()" as Export <<function>>
+  interface ExportFormat {
+    serialise(prediction)
+  }
   class "permalinks" as Permalink <<function>>
 }
 
+package flights {
+  class SavedFlights {
+    save(name, prediction)
+    recall(flight, now)
+    remove(name)
+  }
+  class FlightRepository
+  class "hasNewerForecast()" as Freshness <<function>>
+  class "compact(), expand()" as Codec <<function>>
+}
+
+package storage {
+  class "StoredList<Item>" as StoredList
+  class SiteRepository
+}
+
+package playback {
+  class FlightViewer {
+    show(prediction)
+    clear()
+    selected
+  }
+  class Playback {
+    load(start, end)
+    play(direction)
+    pause()
+    seek(time)
+  }
+  interface FrameScheduler
+  class PreferenceStore
+}
+
 package ui {
-  class LaunchForm {
-    read()
-    apply(settings)
-    setSites(sites)
-    setDatasets(datasets)
+  class LaunchForm
+  class ProviderPicker
+  class ResultsPanel
+  class TimeNavigator {
+    show(flights)
+    select(flight, index)
+    showPlayback(state)
   }
-  class ResultsPanel {
-    show(flights, requested, attributions)
-    showDatasets(datasets)
-    showError(message)
-  }
-  class BurstDialog
+  interface NavigatorActions
+  class FloatingPanel
   class SitesDialog
+  class FlightsDialog
+  class BurstDialog
 }
 
 class PredictionMap {
-  setLaunch(position)
-  pickPosition()
-  showFlight(flight)
-  showSeries(flights)
+  showFlights(flights, picked)
+  select(index, animate)
+  showPayload(position, descending, follow)
 }
-class SiteRepository {
-  list()
-  save(site)
-  remove(name)
-}
-class "calculateBurst()" as Calculator <<function>>
 
 PredictorApp --> TawhiriClient
 PredictorApp --> LaunchForm
 PredictorApp --> ResultsPanel
+PredictorApp --> FlightViewer
 PredictorApp --> PredictionMap
+PredictorApp --> SavedFlights
 PredictorApp ..> Query
 PredictorApp ..> Permalink
-PredictorApp ..> Flight : creates
+PredictorApp ..> Prediction : creates
 TawhiriClient ..> ApiError : throws
 Query ..> LaunchSettings
-LaunchForm ..> LaunchSettings : reads
-ResultsPanel ..> Export
-ResultsPanel ..> Flight
-PredictionMap ..> Flight
-BurstDialog ..> Calculator
+Prediction *-- Flight
+LaunchForm *-- ProviderPicker
+ResultsPanel ..> ExportFormat
+SavedFlights --> FlightRepository
+SavedFlights --> TawhiriClient
+SavedFlights ..> Freshness
+SavedFlights ..> Codec
+FlightRepository --> StoredList
+SiteRepository --> StoredList
+FlightViewer --> PredictionMap
+FlightViewer --> Playback
+FlightViewer --> TimeNavigator
+FlightViewer --> PreferenceStore
+Playback --> FrameScheduler
+PredictionMap --> FrameScheduler
+FlightViewer ..|> NavigatorActions
+TimeNavigator --> NavigatorActions
+FloatingPanel --> PreferenceStore
 SitesDialog --> SiteRepository
+FlightsDialog --> SavedFlights
 @enduml

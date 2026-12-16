@@ -13,6 +13,11 @@ export interface PredictionEntry {
 }
 
 export interface PredictionResponse {
+	/** Present when the query sets include_params. */
+	params?: {
+		/** The forecast run used from each provider. */
+		datasets?: Record<string, string>;
+	};
 	output: {
 		predictions: PredictionEntry[];
 		attributions: string[];

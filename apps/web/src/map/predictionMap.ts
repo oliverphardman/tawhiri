@@ -3,24 +3,43 @@ import "leaflet/dist/leaflet.css";
 import burstIcon from "../assets/pop-marker.png";
 import endIcon from "../assets/target-8-sm.png";
 import startIcon from "../assets/target-1-sm.png";
+import type { FrameScheduler } from "../playback/playback.ts";
 import type { Flight, Point } from "../prediction/flight.ts";
 import { normaliseLongitude } from "../prediction/flight.ts";
 import type { Position } from "../prediction/geography.ts";
-import { create } from "../ui/dom.ts";
 import { formatPosition, formatTime } from "../ui/format.ts";
+import { partialPath } from "./partialPath.ts";
 
 const OSM_ATTRIBUTION =
 	'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const DRAW_MILLISECONDS = 1400;
+const SELECTED: L.PathOptions = { color: "#e8590c", weight: 4, opacity: 1 };
+const FADED: L.PathOptions = { color: "#3b5b7a", weight: 2, opacity: 0.25 };
+
+/** Pixels of the map hidden behind other parts of the page. */
+export interface Insets {
+	top: number;
+	right: number;
+	bottom: number;
+	left: number;
+}
 
 export class PredictionMap {
 	private readonly map: L.Map;
 	private readonly flights = L.layerGroup();
+	private readonly events = L.layerGroup();
+	private paths: L.Polyline[] = [];
+	private shown: readonly Flight[] = [];
 	private launch: L.Marker | null = null;
+	private payload: L.Marker | null = null;
+	private drawing: number | null = null;
+	private selected = -1;
 	private stopPicking = () => {};
 
 	constructor(
 		element: HTMLElement,
-		private readonly panel: HTMLElement,
+		private readonly insets: () => Insets,
+		private readonly scheduler: FrameScheduler,
 	) {
 		const streets = L.tileLayer(
 			"https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -42,8 +61,9 @@ export class PredictionMap {
 			},
 		);
 		this.map = L.map(element, {
-			layers: [streets, this.flights],
+			layers: [streets, this.flights, this.events],
 			zoomControl: false,
+			preferCanvas: true,
 		}).setView([52.2, 0.1], 8);
 		L.control.zoom({ position: "topright" }).addTo(this.map);
 		L.control
@@ -53,7 +73,7 @@ export class PredictionMap {
 				{ position: "topright" },
 			)
 			.addTo(this.map);
-		L.control.scale({ imperial: false }).addTo(this.map);
+		L.control.scale({ imperial: false, position: "topright" }).addTo(this.map);
 	}
 
 	setLaunch(position: Position): void {
@@ -95,68 +115,85 @@ export class PredictionMap {
 	}
 
 	clear(): void {
+		this.stopDrawing();
 		this.flights.clearLayers();
+		this.events.clearLayers();
+		this.payload?.remove();
+		this.payload = null;
+		this.paths = [];
+		this.shown = [];
+		this.selected = -1;
 	}
 
-	showFlight(flight: Flight): void {
+	showFlights(
+		flights: readonly Flight[],
+		picked: (index: number) => void,
+	): void {
 		this.clear();
-		this.path(flight).addTo(this.flights);
-		this.fit(flight.points.map(toLatLng), 10);
-	}
-
-	/** Shows where each flight lands, and its path when selected. */
-	showSeries(flights: readonly Flight[]): void {
-		this.clear();
-		const landings = flights.map((flight) => toLatLng(flight.end));
-		L.polyline(landings, { color: "#000", weight: 1 }).addTo(this.flights);
-		flights.forEach((flight, index) => {
-			const path = this.path(flight);
-			const landing = L.circleMarker(toLatLng(flight.end), {
-				radius: 6,
-				color: "#000",
-				weight: 1,
-				fillOpacity: 1,
-				// Blue for the earliest launch through to red for the latest.
-				fillColor: `hsl(${240 - (240 * index) / Math.max(flights.length - 1, 1)} 90% 50%)`,
+		this.shown = flights;
+		const series = flights.length > 1;
+		if (series) {
+			L.polyline(
+				flights.map((flight) => toLatLng(flight.end)),
+				{
+					color: "#000",
+					weight: 1,
+					opacity: 0.4,
+				},
+			).addTo(this.flights);
+		}
+		this.paths = flights.map((flight, index) => {
+			const path = L.polyline(flight.points.map(toLatLng), FADED);
+			path.on("click", () => picked(index));
+			return path.addTo(this.flights);
+		});
+		if (series) {
+			flights.forEach((flight, index) => {
+				L.circleMarker(toLatLng(flight.end), {
+					radius: 6,
+					color: "#000",
+					weight: 1,
+					fillOpacity: 1,
+					// Blue for the earliest launch through to red for the latest.
+					fillColor: `hsl(${240 - (240 * index) / (flights.length - 1)} 90% 50%)`,
+				})
+					.bindTooltip(
+						`Launch ${formatTime(flight.start.time)}, lands ${formatPosition(flight.end)}`,
+					)
+					.on("click", () => picked(index))
+					.addTo(this.flights);
 			});
-			landing.bindPopup(
-				create("div", {}, [
-					create("strong", {
-						textContent: `Launch ${formatTime(flight.start.time)}`,
-					}),
-					create("br"),
-					`Lands ${formatPosition(flight.end)} at ${formatTime(flight.end.time)}`,
-				]),
-			);
-			landing.on("popupopen", () => path.addTo(this.flights));
-			landing.on("popupclose", () => path.remove());
-			landing.addTo(this.flights);
-		});
-		this.fit(landings, 9);
+		}
+		this.fit(
+			flights.flatMap((flight) => flight.points.map(toLatLng)),
+			10,
+		);
 	}
 
-	/** Shows the positions in the part of the map the panel leaves clear. */
-	private fit(positions: L.LatLng[], maxZoom: number): void {
-		const map = this.map.getContainer().getBoundingClientRect();
-		const panel = this.panel.getBoundingClientRect();
-		const beside = panel.width < map.width / 2;
-		this.map.fitBounds(L.latLngBounds(positions), {
-			paddingTopLeft: [beside ? panel.right + 30 : 30, 30],
-			paddingBottomRight: [30, beside ? 30 : panel.height + 30],
-			maxZoom,
-		});
-	}
-
-	private path(flight: Flight): L.LayerGroup {
+	select(index: number, animate: boolean): void {
+		const flight = this.shown[index];
+		const path = this.paths[index];
+		if (!flight || !path) {
+			return;
+		}
+		this.stopDrawing();
+		const previous = this.shown[this.selected];
+		if (previous) {
+			this.paths[this.selected]
+				?.setLatLngs(previous.points.map(toLatLng))
+				.setStyle(FADED);
+		}
+		this.selected = index;
+		path.setStyle(SELECTED).bringToFront();
+		this.events.clearLayers();
 		const reverse = flight.profile === "reverse";
-		const layers: L.Layer[] = [
-			L.polyline(flight.points.map(toLatLng), { color: "#000", weight: 3 }),
-			marker(
-				toLatLng(flight.start),
-				startIcon,
-				10,
-				describe(reverse ? "Estimated launch" : "Launch", flight.start),
-			),
+		marker(
+			toLatLng(flight.start),
+			startIcon,
+			10,
+			describe(reverse ? "Estimated launch" : "Launch", flight.start),
+		).addTo(this.events);
+		const later = [
 			marker(
 				toLatLng(flight.end),
 				endIcon,
@@ -166,7 +203,7 @@ export class PredictionMap {
 		];
 		if (flight.turningPoint) {
 			const event = flight.profile === "float" ? "Float" : "Burst";
-			layers.push(
+			later.push(
 				marker(
 					toLatLng(flight.turningPoint),
 					burstIcon,
@@ -175,7 +212,71 @@ export class PredictionMap {
 				),
 			);
 		}
-		return L.layerGroup(layers);
+		const finish = () => later.forEach((item) => item.addTo(this.events));
+		if (animate) {
+			this.draw(path, flight.points, finish);
+		} else {
+			finish();
+		}
+	}
+
+	showPayload(
+		position: Position | null,
+		descending: boolean,
+		follow: boolean,
+	): void {
+		if (!position) {
+			this.payload?.remove();
+			return;
+		}
+		const latLng = toLatLng(position);
+		this.payload ??= L.marker(latLng, {
+			icon: L.divIcon({ className: "payload", iconSize: [22, 22] }),
+			interactive: false,
+			zIndexOffset: 1000,
+		});
+		this.payload.setLatLng(latLng).addTo(this.map);
+		this.payload.getElement()?.classList.toggle("descending", descending);
+		if (follow) {
+			this.map.panTo(latLng, { animate: false });
+		}
+	}
+
+	private draw(
+		path: L.Polyline,
+		points: readonly Point[],
+		done: () => void,
+	): void {
+		let started: number | null = null;
+		path.setLatLngs([]);
+		const frame = (now: number) => {
+			started ??= now;
+			const fraction = (now - started) / DRAW_MILLISECONDS;
+			path.setLatLngs(partialPath(points, fraction).map(toLatLng));
+			if (fraction < 1) {
+				this.drawing = this.scheduler.request(frame);
+			} else {
+				this.drawing = null;
+				done();
+			}
+		};
+		this.drawing = this.scheduler.request(frame);
+	}
+
+	private stopDrawing(): void {
+		if (this.drawing !== null) {
+			this.scheduler.cancel(this.drawing);
+			this.drawing = null;
+		}
+	}
+
+	private fit(positions: L.LatLng[], maxZoom: number): void {
+		const { top, right, bottom, left } = this.insets();
+		this.map.fitBounds(L.latLngBounds(positions), {
+			paddingTopLeft: [left + 30, top + 30],
+			paddingBottomRight: [right + 30, bottom + 30],
+			maxZoom,
+		});
 	}
 }
 

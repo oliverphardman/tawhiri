@@ -28,23 +28,42 @@ pnpm test
 pnpm run build
 ```
 
+## Features
+
+- Single launches or a week of repeated launches, from any mix of forecast
+  providers, with the credit each provider's licence requires shown beside the
+  data.
+- A timeline: drag the journey between launch times, scrub or play a flight
+  forwards and backwards at 0.5x to 8x (1x is five minutes of flight a second).
+- Launch sites and flights saved in the browser. A saved flight re-uses its saved
+  prediction until a selected provider publishes a newer forecast.
+- JSON, CSV and KML downloads, made in the browser.
+
+Everything the user saves stays in `localStorage`.
+
 ## Layout
 
-| Directory             | Holds                                                       |
-| --------------------- | ----------------------------------------------------------- |
-| `src/api/`            | The API client                                              |
-| `src/prediction/`     | Requests, flights, links and exports, without any page code |
-| `src/calc/`           | The burst calculator                                        |
-| `src/map/`, `src/ui/` | The map and the panels                                      |
-| `src/sites/`          | Preset and saved launch sites                               |
+| Directory                          | Holds                                                         |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `src/api/`                         | The API client                                                |
+| `src/prediction/`                  | Requests, flights, links and exports, without any page code   |
+| `src/playback/`, `src/player/`     | The playback clock, and what joins it to the map and timeline |
+| `src/flights/`, `src/sites/`       | Saved flights, and preset and saved launch sites              |
+| `src/preferences/`, `src/storage/` | Interface choices, and keeping lists in the browser           |
+| `src/calc/`                        | The burst calculator                                          |
+| `src/map/`, `src/ui/`              | The map, the panels and the timeline                          |
 
-See the [class](docs/diagrams/classes.puml) and
-[request](docs/diagrams/prediction.puml) diagrams.
+See the [class](docs/diagrams/classes.puml),
+[request](docs/diagrams/prediction.puml),
+[saved flight](docs/diagrams/saved-flight.puml) and
+[playback](docs/diagrams/playback.puml) diagrams.
 
 ## Links
 
-A prediction can be shared by copying the page's address. The parameters are
-those of the original predictor, so its links work here too.
+A prediction can be shared with the Share URL button, or by copying the page's
+address. Both record the launch time that was predicted; a link opened after that
+time has passed launches now, and says so. The parameters are those of the
+original predictor, so its links work here too.
 
 ## Credits
 

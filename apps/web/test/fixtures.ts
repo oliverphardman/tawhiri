@@ -1,4 +1,4 @@
-import type { PredictionEntry } from "../src/api/types.ts";
+import type { PredictionEntry, PredictionResponse } from "../src/api/types.ts";
 import type { LaunchSettings } from "../src/prediction/settings.ts";
 
 export const NOW = new Date("2026-05-01T10:15:30Z");
@@ -16,10 +16,24 @@ export function settings(
 		descentRate: 6,
 		profile: "standard",
 		repeat: "single",
-		provider: "combined",
+		providers: [],
+		pointSeconds: 60,
 		...overrides,
 	};
 }
+
+export function predictions(...entries: PredictionEntry[]): PredictionResponse {
+	return {
+		params: { datasets: { noaa: "2026-05-01T06:00:00Z" } },
+		output: { predictions: entries, attributions: ["Data from NOAA."] },
+	};
+}
+
+export const failed: PredictionEntry = {
+	commence_datetime: NOW.toISOString(),
+	error: { title: "Prediction failed", detail: "Outside the forecast." },
+	warnings: [],
+};
 
 export function entry(
 	positions: [longitude: number, altitude: number][],

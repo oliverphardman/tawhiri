@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { toCsv, toKml } from "../src/prediction/export.ts";
 import { Flight, normaliseLongitude } from "../src/prediction/flight.ts";
 import { distanceKm } from "../src/prediction/geography.ts";
 import { entry } from "./fixtures.ts";
@@ -31,6 +30,18 @@ describe("Flight", () => {
 		expect(flight?.turningPoint).toBeNull();
 	});
 
+	it("places the balloon between its points", () => {
+		const flight = Flight.fromEntry(entry(path, 2), "standard", 0) as Flight;
+		const start = flight.start.time.getTime();
+		expect(flight.positionAt(start + 1_800_000)).toMatchObject({
+			longitude: 0.5,
+			altitude: 10_050,
+		});
+		expect(flight.positionAt(start - 1)).toBe(flight.start);
+		expect(flight.positionAt(start + 3_600_000).longitude).toBe(1);
+		expect(flight.positionAt(Number.MAX_SAFE_INTEGER)).toBe(flight.end);
+	});
+
 	it("keeps a path across the antimeridian continuous", () => {
 		const flight = Flight.fromEntry(
 			entry([
@@ -47,26 +58,6 @@ describe("Flight", () => {
 	it("is absent when the prediction failed", () => {
 		const failed = { commence_datetime: "", warnings: [] };
 		expect(Flight.fromEntry(failed, "standard", 0)).toBeNull();
-	});
-});
-
-describe("exports", () => {
-	const flight = Flight.fromEntry(entry(path, 2), "standard", 0) as Flight;
-
-	it("writes a CSV row for each point", () => {
-		const lines = toCsv([flight]).trim().split("\n");
-		expect(lines).toHaveLength(5);
-		expect(lines[1]).toBe(
-			"2026-05-01T10:15:30.000Z,2026-05-01T10:15:30.000Z,52.000000,0.000000,100.0",
-		);
-	});
-
-	it("writes KML with escaped attributions", () => {
-		const kml = toKml([flight], ["Data & <credit>"]);
-		expect(kml).toContain("Data &amp; &lt;credit>");
-		expect(kml).toContain("<coordinates>0,52,100 1,52,20000");
-		const document = new DOMParser().parseFromString(kml, "application/xml");
-		expect(document.querySelector("parsererror")).toBeNull();
 	});
 });
 
