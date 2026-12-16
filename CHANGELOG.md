@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.4.0...v2.5.0) (2026-12-16)
+
+
+### Features
+
+* **web:** tidy the interface and show times in a chosen zone ([37a1f54](https://github.com/oliverphardman/tawhiri-batch/commit/37a1f54f0a37046b86faba004cefa1218fc5fa6e))
+
 ## [2.4.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.3.0...v2.4.0) (2026-12-16)
 
 
