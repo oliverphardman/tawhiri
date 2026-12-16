@@ -404,6 +404,10 @@ footer {
 	gap: 0.6rem;
 }
 
+#run {
+	flex: 1;
+}
+
 .buttons > button {
 	flex: 1;
 	padding-inline: 0.4rem;

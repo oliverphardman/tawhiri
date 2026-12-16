@@ -23,6 +23,18 @@
 				<circle cx="12" cy="12" r="9" />
 				<path d="M12 11v5m0-8h.01" />
 			</symbol>
+			<symbol id="icon-bookmark" viewBox="0 0 24 24">
+				<path d="M6 4h12v17l-6-4-6 4z" />
+			</symbol>
+			<symbol id="icon-share" viewBox="0 0 24 24">
+				<circle cx="18" cy="5" r="3" />
+				<circle cx="6" cy="12" r="3" />
+				<circle cx="18" cy="19" r="3" />
+				<path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4" />
+			</symbol>
+			<symbol id="icon-download" viewBox="0 0 24 24">
+				<path d="M12 4v11m-5-4 5 5 5-5M5 20h14" />
+			</symbol>
 			<symbol id="icon-chevron" viewBox="0 0 24 24">
 				<path d="m6 15 6-6 6 6" />
 			</symbol>
@@ -189,13 +201,37 @@
 						<ul id="warning-list"></ul>
 					</details>
 				</div>
-				<button type="submit" form="launch-form" id="run" class="primary">
-					Run prediction
-				</button>
-				<div class="buttons">
-					<button type="button" id="open-flights">Saved</button>
-					<button type="button" id="share">Share URL</button>
-					<button type="button" id="open-export">Export</button>
+				<div class="row">
+					<button type="submit" form="launch-form" id="run" class="primary">
+						Run prediction
+					</button>
+					<button
+						type="button"
+						id="open-flights"
+						class="icon"
+						aria-label="Saved flights"
+						title="Saved flights"
+					>
+						<svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
+					</button>
+					<button
+						type="button"
+						id="share"
+						class="icon"
+						aria-label="Share link"
+						title="Share link"
+					>
+						<svg aria-hidden="true"><use href="#icon-share" /></svg>
+					</button>
+					<button
+						type="button"
+						id="open-export"
+						class="icon"
+						aria-label="Export prediction"
+						title="Export prediction"
+					>
+						<svg aria-hidden="true"><use href="#icon-download" /></svg>
+					</button>
 				</div>
 			</div>
 		</main>
