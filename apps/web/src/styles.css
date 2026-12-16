@@ -90,6 +90,74 @@ input[type="radio"] {
 	accent-color: var(--accent);
 }
 
+select {
+	appearance: none;
+	padding-right: 2.1rem;
+	background: var(--field)
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d8590' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+		no-repeat right 0.6rem center / 1rem;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+
+select:hover:not(:disabled) {
+	border-color: var(--accent);
+}
+
+select:disabled {
+	cursor: default;
+	opacity: 0.5;
+}
+
+/* Browsers without this keep their own dropdown list. */
+@supports (appearance: base-select) {
+	select,
+	::picker(select) {
+		appearance: base-select;
+	}
+
+	select {
+		align-items: center;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	select::picker-icon {
+		display: none;
+	}
+
+	::picker(select) {
+		max-height: 20rem;
+		margin-block: 4px;
+		padding: 0.3rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--field);
+		color: var(--text);
+		box-shadow: var(--shadow);
+	}
+
+	option {
+		padding: 0.4rem 0.6rem;
+		border-radius: 5px;
+		cursor: pointer;
+	}
+
+	option::checkmark {
+		display: none;
+	}
+
+	option:hover,
+	option:focus-visible {
+		background: color-mix(in srgb, var(--accent) 15%, transparent);
+	}
+
+	option:checked {
+		color: var(--accent);
+		font-weight: 600;
+	}
+}
+
 button {
 	font-weight: 500;
 	cursor: pointer;
