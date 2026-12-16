@@ -33,11 +33,17 @@ pnpm run build
 - Single launches or a week of repeated launches, from any mix of forecast
   providers, with the credit each provider's licence requires shown beside the
   data.
+- Times in the device's time zone, or any other chosen under Advanced options.
+  Links and downloads stay in UTC.
+- Coordinates pasted as "latitude, longitude", including from a map's address,
+  fill both boxes.
 - A timeline: drag the journey between launch times, scrub or play a flight
   forwards and backwards at 0.5x to 8x (1x is five minutes of flight a second).
 - Launch sites and flights saved in the browser. A saved flight re-uses its saved
   prediction until a selected provider publishes a newer forecast.
-- JSON, CSV and KML downloads, made in the browser.
+- JSON, CSV and KML exports, made in the browser.
+
+Emptying the date or time goes back to launching now.
 
 Everything the user saves stays in `localStorage`.
 
@@ -51,6 +57,7 @@ Everything the user saves stays in `localStorage`.
 | `src/flights/`, `src/sites/`       | Saved flights, and preset and saved launch sites              |
 | `src/preferences/`, `src/storage/` | Interface choices, and keeping lists in the browser           |
 | `src/calc/`                        | The burst calculator                                          |
+| `src/time/`                        | Showing and reading times in the chosen time zone             |
 | `src/map/`, `src/ui/`              | The map, the panels and the timeline                          |
 
 See the [class](docs/diagrams/classes.puml),
@@ -71,4 +78,5 @@ Rewritten from the
 [SondeHub Leaflet predictor](https://github.com/projecthorus/leaflet_predictor)
 by Mark Jessop, itself based on the Cambridge University Spaceflight predictor by
 Jon Sowman, Adam Greig, Daniel Richman and others. Licensed under the
-[GNU GPL 3](../../LICENSE).
+[GNU GPL 3](../../LICENSE). Set in [Inter](https://rsms.me/inter/), under the
+SIL Open Font License.

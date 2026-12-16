@@ -12,7 +12,7 @@ import { byId } from "../src/ui/dom.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { ResultsPanel } from "../src/ui/resultsPanel.ts";
 import { entry, failed, NOW, predictions } from "./fixtures.ts";
-import { click, loadPage } from "./page.ts";
+import { click, loadPage, utc } from "./page.ts";
 
 const flight = entry(
 	[
@@ -41,22 +41,19 @@ function setUp() {
 		pickPosition: vi.fn(async () => ({ latitude: 1.23456, longitude: 2 })),
 	};
 	let selected: Flight | null = null;
-	let listener: (flight: Flight) => void = () => {};
 	const viewer = {
 		get selected() {
 			return selected;
 		},
-		onSelect: (callback: (flight: Flight) => void) => (listener = callback),
 		show: vi.fn((prediction: Prediction) => {
 			selected = prediction.flights[0] as Flight;
-			listener(selected);
 		}),
 		clear: vi.fn(() => (selected = null)),
 	};
 	const clipboard = {
 		writeText: vi.fn<Clipboard["writeText"]>(async () => {}),
 	};
-	const form = new LaunchForm();
+	const form = new LaunchForm(utc);
 	form.setPosition(52, 0, null);
 	const saved = new SavedFlights(
 		new FlightRepository(window.localStorage),
@@ -65,7 +62,7 @@ function setUp() {
 	const app = new PredictorApp(
 		client as unknown as TawhiriClient,
 		form,
-		new ResultsPanel(),
+		new ResultsPanel(utc),
 		viewer as unknown as FlightViewer,
 		map as unknown as PredictionMap,
 		saved,
@@ -99,8 +96,7 @@ describe("PredictorApp", () => {
 		const { app, viewer } = setUp();
 		await app.predict();
 		expect(viewer.show).toHaveBeenCalled();
-		expect(byId("summary").textContent).toContain("2 h 00 min");
-		expect(byId("exports").hidden).toBe(false);
+		expect(byId<HTMLButtonElement>("open-export").disabled).toBe(false);
 		expect(shared().get("launch_datetime")).toBe(NOW.toISOString());
 		expect(app.describeCursor({ latitude: 52, longitude: 0 })).toContain(
 			"0.0 km from launch",
@@ -117,7 +113,7 @@ describe("PredictorApp", () => {
 				names.push(this.download);
 			});
 		for (const label of ["JSON", "CSV", "KML"]) {
-			click("exports", label);
+			click("export-formats", label);
 		}
 		clicked.mockRestore();
 		expect(names).toEqual([
@@ -127,11 +123,14 @@ describe("PredictorApp", () => {
 		]);
 	});
 
-	it("counts a series", async () => {
+	it("says how many launch times failed", async () => {
 		const { app, client } = setUp();
 		client.predict.mockResolvedValue(predictions(flight, failed));
 		await app.predict();
-		expect(byId("count").textContent).toContain("1 of 2 flights");
+		expect(byId("warning-count").textContent).toBe("1 warning");
+		expect(byId("warning-list").textContent).toBe(
+			"1 of 2 launch times could not be predicted.",
+		);
 	});
 
 	it("explains why nothing was predicted", async () => {
@@ -168,7 +167,7 @@ describe("PredictorApp", () => {
 		answer(predictions(flight));
 		await older;
 		expect(byId("error").textContent).toBe("Newer.");
-		expect(byId("summary").textContent).toBe("");
+		expect(byId<HTMLButtonElement>("open-export").disabled).toBe(true);
 	});
 
 	it("uses a position picked on the map", async () => {

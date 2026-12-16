@@ -3,6 +3,7 @@ import { Playback, type FrameScheduler } from "../playback/playback.ts";
 import type { PreferenceStore } from "../preferences/preferences.ts";
 import type { Flight } from "../prediction/flight.ts";
 import type { Prediction } from "../prediction/prediction.ts";
+import type { TimeZone } from "../time/timeZone.ts";
 import { byId, create } from "../ui/dom.ts";
 import { TimeNavigator } from "../ui/timeNavigator.ts";
 
@@ -12,14 +13,16 @@ export class FlightViewer {
 	private readonly dock = byId("dock");
 	private flights: readonly Flight[] = [];
 	private index = 0;
-	private listener: (flight: Flight) => void = () => {};
+	private time = 0;
 
 	constructor(
 		private readonly map: PredictionMap,
 		private readonly preferences: PreferenceStore,
 		scheduler: FrameScheduler,
+		zone: TimeZone,
 	) {
 		this.playback = new Playback(scheduler, ({ time, direction }) => {
+			this.time = time;
 			this.navigator.showPlayback({ time, direction });
 			this.showPayload(time, direction !== null);
 		});
@@ -35,16 +38,13 @@ export class FlightViewer {
 					preferences.set("playbackSpeed", speed);
 				},
 			},
+			zone,
 			this.playback.speed,
 		);
 	}
 
 	get selected(): Flight | null {
 		return this.flights[this.index] ?? null;
-	}
-
-	onSelect(listener: (flight: Flight) => void): void {
-		this.listener = listener;
 	}
 
 	show({ flights, attributions }: Prediction): void {
@@ -56,6 +56,17 @@ export class FlightViewer {
 		this.navigator.show(flights);
 		this.map.showFlights(flights, (index) => this.select(index));
 		this.select(0);
+	}
+
+	/** Writes the times out again, after the time zone changes. */
+	refresh(): void {
+		const flight = this.selected;
+		if (flight) {
+			this.navigator.show(this.flights);
+			this.navigator.select(flight, this.index);
+			this.map.select(this.index, false);
+			this.playback.seek(this.time);
+		}
 	}
 
 	clear(): void {
@@ -75,7 +86,6 @@ export class FlightViewer {
 		this.map.select(index, this.preferences.get("animate"));
 		this.navigator.select(flight, index);
 		this.playback.load(flight.start.time.getTime(), flight.end.time.getTime());
-		this.listener(flight);
 	}
 
 	private showPayload(time: number, playing: boolean): void {

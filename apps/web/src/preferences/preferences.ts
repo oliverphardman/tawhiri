@@ -1,3 +1,5 @@
+import { isTimeZone } from "../time/timeZone.ts";
+
 export interface Preferences {
 	animate: boolean;
 	follow: boolean;
@@ -6,6 +8,8 @@ export interface Preferences {
 	/** Where the panel has been dragged to. Null leaves it in its corner. */
 	panelPosition: { left: number; top: number } | null;
 	playbackSpeed: number;
+	/** Null follows the device's time zone. */
+	timeZone: string | null;
 }
 
 export const PLAYBACK_SPEEDS = [0.5, 1, 1.5, 2, 4, 8] as const;
@@ -26,6 +30,7 @@ export class PreferenceStore {
 			panelCollapsed: false,
 			panelPosition: null,
 			playbackSpeed: 1,
+			timeZone: null,
 			...this.stored(),
 		};
 	}
@@ -49,7 +54,7 @@ export class PreferenceStore {
 	private stored(): Partial<Preferences> {
 		try {
 			const stored: unknown = JSON.parse(this.storage.getItem(KEY) ?? "{}");
-			const { panelPosition, playbackSpeed, ...flags } =
+			const { panelPosition, playbackSpeed, timeZone, ...flags } =
 				stored as Partial<Preferences>;
 			return {
 				...Object.fromEntries(
@@ -62,6 +67,8 @@ export class PreferenceStore {
 				...((PLAYBACK_SPEEDS as readonly unknown[]).includes(playbackSpeed) && {
 					playbackSpeed,
 				}),
+				...(typeof timeZone === "string" &&
+					isTimeZone(timeZone) && { timeZone }),
 			};
 		} catch {
 			return {};

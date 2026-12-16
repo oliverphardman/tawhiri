@@ -31,7 +31,9 @@ export class FloatingPanel {
 		this.preferences.set("panelCollapsed", collapsed);
 		this.panel.classList.toggle("collapsed", collapsed);
 		this.toggle.setAttribute("aria-expanded", String(!collapsed));
-		this.toggle.textContent = collapsed ? "Show" : "Hide";
+		const label = collapsed ? "Show panel" : "Hide panel";
+		this.toggle.setAttribute("aria-label", label);
+		this.toggle.title = label;
 	}
 
 	private enableDragging(): void {

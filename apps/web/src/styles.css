@@ -1,15 +1,20 @@
 :root {
 	color-scheme: light dark;
-	font-family: system-ui, sans-serif;
+	font-family: "Inter Variable", system-ui, sans-serif;
 	font-size: 14px;
+	line-height: 1.45;
 	--accent: light-dark(#0b6e99, #4cc2f0);
 	--accent-text: light-dark(#fff, #06222f);
 	--highlight: #e8590c;
-	--surface: light-dark(rgb(255 255 255 / 94%), rgb(22 27 34 / 94%));
+	--text: light-dark(#1f2328, #e6edf3);
+	--surface: light-dark(rgb(255 255 255 / 96%), rgb(22 27 34 / 96%));
 	--field: light-dark(#fff, #0d1117);
-	--line: light-dark(#d0d7de, #30363d);
-	--muted: light-dark(#57606a, #9da7b3);
-	--shadow: 0 8px 24px rgb(0 0 0 / 28%);
+	--line: light-dark(#d8dee4, #30363d);
+	--muted: light-dark(#59636e, #9da7b3);
+	--shadow: 0 10px 30px rgb(0 0 0 / 18%);
+	--radius: 8px;
+	--control-height: 2.5rem;
+	--panel-width: 25rem;
 	--dock-height: 0px;
 }
 
@@ -24,6 +29,10 @@ body {
 	overflow: hidden;
 }
 
+.leaflet-container {
+	font-family: inherit;
+}
+
 #map.picking {
 	cursor: crosshair;
 }
@@ -32,14 +41,20 @@ body {
 	display: none !important;
 }
 
+.sprite {
+	position: absolute;
+	width: 0;
+	height: 0;
+}
+
 #panel,
 #dock,
 #cursor,
 dialog {
 	box-sizing: border-box;
-	background: var(--surface);
-	color: light-dark(#1f2328, #e6edf3);
 	border: 1px solid var(--line);
+	background: var(--surface);
+	color: var(--text);
 	box-shadow: var(--shadow);
 }
 
@@ -48,123 +63,8 @@ dialog {
 #cursor {
 	position: absolute;
 	z-index: 1000;
-	border-radius: 10px;
+	border-radius: 14px;
 	backdrop-filter: blur(8px);
-}
-
-#panel {
-	--panel-top: 10px;
-
-	top: var(--panel-top);
-	left: 10px;
-	display: flex;
-	flex-direction: column;
-	width: 23rem;
-	max-height: calc(100% - var(--panel-top) - 10px);
-	overflow: hidden;
-}
-
-#panel.collapsed #panel-body {
-	display: none;
-}
-
-#panel-handle {
-	padding: 0.6rem 0.75rem;
-	border-bottom: 1px solid var(--line);
-	cursor: move;
-	touch-action: none;
-	user-select: none;
-}
-
-#panel.collapsed #panel-handle {
-	border-bottom: 0;
-}
-
-#panel-handle > button {
-	flex-shrink: 0;
-	padding: 0.2rem 0.45rem;
-	font-size: 0.85rem;
-}
-
-#panel-body {
-	overflow-y: auto;
-	padding: 0.75rem;
-}
-
-header,
-.row {
-	display: flex;
-	gap: 0.4rem;
-	align-items: center;
-}
-
-h1 {
-	flex: 1;
-	margin: 0;
-	font-size: 1.05rem;
-	white-space: nowrap;
-	letter-spacing: 0.01em;
-}
-
-h2 {
-	margin-top: 0;
-	font-size: 1.1rem;
-}
-
-#launch-form,
-fieldset,
-.grid {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 0.5rem;
-	align-items: end;
-}
-
-#launch-form {
-	grid-template-columns: 1fr;
-}
-
-fieldset {
-	min-width: 0;
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-legend {
-	float: left;
-	grid-column: 1 / -1;
-	width: 100%;
-	padding: 0 0 0.2rem;
-	border-bottom: 1px solid var(--line);
-	color: var(--muted);
-	font-size: 0.75rem;
-	font-weight: 700;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-}
-
-label {
-	display: flex;
-	flex-direction: column;
-	gap: 0.15rem;
-	min-width: 0;
-}
-
-label.check {
-	flex-direction: row;
-	gap: 0.4rem;
-	align-items: center;
-}
-
-#providers {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.3rem 0.9rem;
-}
-
-.wide {
-	grid-column: 1 / -1;
 }
 
 input,
@@ -172,9 +72,10 @@ select,
 button {
 	box-sizing: border-box;
 	min-width: 0;
-	padding: 0.35rem 0.55rem;
+	min-height: var(--control-height);
+	padding: 0 0.75rem;
 	border: 1px solid var(--line);
-	border-radius: 6px;
+	border-radius: var(--radius);
 	background: var(--field);
 	color: inherit;
 	font: inherit;
@@ -184,21 +85,19 @@ input[type="number"],
 input[type="date"],
 input[type="time"],
 #clock,
-dd {
+#flight-stats {
 	font-variant-numeric: tabular-nums;
 }
 
 input[type="checkbox"],
 input[type="radio"] {
+	min-height: 0;
+	margin: 0;
 	accent-color: var(--accent);
 }
 
-.row > input,
-.row > select {
-	flex: 1;
-}
-
 button {
+	font-weight: 500;
 	cursor: pointer;
 	transition:
 		border-color 0.15s,
@@ -220,9 +119,36 @@ button.primary:hover:not(:disabled) {
 	filter: brightness(1.1);
 }
 
+button.icon {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: var(--control-height);
+	padding: 0;
+}
+
+button.icon > svg {
+	width: 1.25rem;
+	height: 1.25rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.8;
+}
+
+button.link {
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent);
+	text-decoration: underline;
+}
+
 button:disabled {
 	cursor: default;
-	opacity: 0.55;
+	opacity: 0.5;
 }
 
 :focus-visible {
@@ -230,58 +156,157 @@ button:disabled {
 	outline-offset: 1px;
 }
 
-.toolbar {
-	margin-top: 0.5rem;
+label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	min-width: 0;
+	font-size: 0.9rem;
+	font-weight: 500;
 }
 
-.toolbar > button {
+label > input,
+label > select {
+	font-size: 1rem;
+	font-weight: 400;
+}
+
+label small {
+	color: var(--muted);
+}
+
+label.check {
+	flex-direction: row;
+	gap: 0.55rem;
+	align-items: center;
+}
+
+h1 {
 	flex: 1;
-}
-
-#error,
-.problem {
-	color: light-dark(#a40e26, #ff8b95);
-}
-
-#notice {
-	padding: 0.4rem 0.6rem;
-	border-left: 3px solid var(--accent);
-	overflow-wrap: anywhere;
-}
-
-#count:empty {
-	display: none;
-}
-
-dl {
-	display: grid;
-	grid-template-columns: auto 1fr;
-	gap: 0.2rem 0.6rem;
-}
-
-dt {
-	font-weight: 600;
-}
-
-dd {
 	margin: 0;
+	font-size: 1.15rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	white-space: nowrap;
 }
 
-#warnings {
-	padding-left: 1.2rem;
-	color: light-dark(#8a5300, #e3b341);
+h2 {
+	margin: 0 0 0.75rem;
+	font-size: 1.15rem;
+	letter-spacing: -0.01em;
 }
 
-#warnings:empty {
+#panel {
+	--panel-top: 12px;
+
+	top: var(--panel-top);
+	left: 12px;
+	display: flex;
+	flex-direction: column;
+	width: var(--panel-width);
+	max-height: calc(100% - var(--panel-top) - 12px);
+	overflow: hidden;
+}
+
+#panel.collapsed :is(#panel-body, #panel-actions) {
 	display: none;
 }
 
-#exports {
-	margin-block: 0.6rem;
+#panel-handle {
+	display: flex;
+	gap: 0.4rem;
+	align-items: center;
+	padding: 0.75rem 0.9rem 0.75rem 1.25rem;
+	border-bottom: 1px solid var(--line);
+	cursor: move;
+	touch-action: none;
+	user-select: none;
 }
 
-#exports > button {
+#panel.collapsed #panel-handle {
+	border-bottom: 0;
+}
+
+#panel-handle > button {
+	border-color: transparent;
+	background: none;
+}
+
+#panel-handle > button:hover {
+	border-color: var(--line);
+}
+
+#panel.collapsed #toggle-panel > svg {
+	rotate: 180deg;
+}
+
+#panel-body {
+	overflow-y: auto;
+	padding: 1rem 1.25rem;
+}
+
+#launch-form {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+
+fieldset {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.75rem;
+	align-items: end;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+/* Floated so that the legend takes part in the grid. */
+legend {
+	float: left;
+	grid-column: 1 / -1;
+	padding: 0;
+	color: var(--muted);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.wide {
+	grid-column: 1 / -1;
+}
+
+.field-row {
+	display: flex;
+	gap: 0.75rem;
+	align-items: flex-end;
+}
+
+.field-row > label {
 	flex: 1;
+}
+
+.rates {
+	display: grid;
+	grid-auto-columns: 1fr;
+	grid-auto-flow: column;
+	gap: 0.75rem;
+}
+
+#providers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1.25rem;
+}
+
+#panel-body > details {
+	margin-top: 1.25rem;
+}
+
+summary {
+	cursor: pointer;
 }
 
 #datasets,
@@ -290,30 +315,99 @@ footer {
 	font-size: 0.85rem;
 }
 
+#datasets {
+	padding-left: 1.2rem;
+}
+
 footer {
-	margin-top: 0.75rem;
+	margin-top: 1rem;
+}
+
+#panel-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	padding: 0.9rem 1.25rem 1.1rem;
+	border-top: 1px solid var(--line);
+}
+
+.buttons {
+	display: flex;
+	gap: 0.6rem;
+}
+
+.buttons > button {
+	flex: 1;
+	padding-inline: 0.4rem;
+}
+
+#messages {
+	max-height: 7rem;
+	overflow-y: auto;
+}
+
+#messages:not(:has(> :not([hidden]))) {
+	display: none;
+}
+
+#messages > * {
+	margin: 0;
+}
+
+.problem {
+	color: light-dark(#a40e26, #ff8b95);
+}
+
+#notice {
+	padding: 0.2rem 0 0.2rem 0.75rem;
+	border-left: 3px solid var(--accent);
+	overflow-wrap: anywhere;
+}
+
+#warnings {
+	color: light-dark(#8a5300, #e3b341);
+}
+
+#warning-list {
+	margin: 0.4rem 0 0;
+	padding-left: 1.2rem;
 }
 
 /* Beside the panel, leaving room below for Leaflet's own attribution. */
 #dock {
-	right: 10px;
-	bottom: 22px;
-	left: calc(23rem + 20px);
-	padding: 0.5rem 1rem;
+	right: 12px;
+	bottom: 24px;
+	left: calc(var(--panel-width) + 24px);
+	padding: 0.9rem 1.25rem;
 }
 
 #dock p {
 	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1rem;
 	justify-content: space-between;
-	margin: 0.1rem 0 0;
+	margin: 0.4rem 0 0;
 	color: var(--muted);
+	font-size: 0.8rem;
+	font-variant-numeric: tabular-nums;
+}
+
+#dock #data-credits {
+	justify-content: flex-start;
+	margin-top: 0.75rem;
 	font-size: 0.75rem;
 }
 
 .controls {
 	display: flex;
-	gap: 0.4rem;
+	flex-wrap: wrap;
+	gap: 0.5rem;
 	align-items: center;
+}
+
+#flight-stats {
+	margin-left: 0.75rem;
+	color: var(--muted);
 }
 
 #clock {
@@ -323,7 +417,8 @@ footer {
 
 #play,
 #reverse {
-	width: 2.4rem;
+	width: var(--control-height);
+	padding: 0;
 }
 
 #play::before {
@@ -354,11 +449,11 @@ footer {
 }
 
 #window-track {
-	margin-top: 1.4rem;
+	margin-top: 1.75rem;
 }
 
 #flight-track {
-	margin-top: 1.1rem;
+	margin-top: 1.5rem;
 }
 
 .tick,
@@ -401,11 +496,11 @@ footer {
 }
 
 /* The labels sit either side of the journey, so that they never overlap. */
-#start-label {
+#start-handle > span {
 	right: 0;
 }
 
-#finish-label {
+#finish-handle > span {
 	left: 0;
 }
 
@@ -419,7 +514,7 @@ footer {
 }
 
 #event-marker {
-	top: -1.05rem;
+	top: -1.2rem;
 	transform: translateX(-50%);
 	font-size: 0.75rem;
 	white-space: nowrap;
@@ -435,22 +530,12 @@ footer {
 	content: "";
 }
 
-#data-credits {
-	flex-wrap: wrap;
-	gap: 0 1rem;
-}
-
-#dock #data-credits {
-	justify-content: flex-start;
-	margin-top: 0.4rem;
-	color: inherit;
-}
-
 #cursor {
-	top: 10px;
+	top: 12px;
 	right: 60px;
-	padding: 0.25rem 0.5rem;
-	border-radius: 6px;
+	padding: 0.35rem 0.75rem;
+	border-radius: var(--radius);
+	font-variant-numeric: tabular-nums;
 }
 
 #cursor:empty {
@@ -472,8 +557,9 @@ footer {
 }
 
 dialog {
-	width: min(28rem, calc(100% - 2rem));
-	border-radius: 10px;
+	width: min(30rem, calc(100% - 2rem));
+	padding: 1.5rem;
+	border-radius: 14px;
 }
 
 dialog::backdrop {
@@ -482,18 +568,46 @@ dialog::backdrop {
 
 dialog > label,
 dialog > button,
+dialog > .buttons,
 dialog details label {
-	margin-bottom: 0.6rem;
+	margin-bottom: 0.9rem;
+}
+
+dialog label.check {
+	font-size: 1rem;
+	font-weight: 400;
+}
+
+dialog > label:not(.check) > select {
+	width: 100%;
+}
+
+dialog > form[method="dialog"] {
+	margin-top: 0.9rem;
 }
 
 .grid {
-	margin-block: 0.75rem;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.75rem;
+	align-items: end;
+	margin-block: 1rem;
 }
 
 #burst-result {
 	display: block;
-	margin-block: 0.75rem;
+	margin-block: 1rem;
 	white-space: pre-line;
+}
+
+.row {
+	display: flex;
+	gap: 0.6rem;
+	align-items: center;
+}
+
+.row > input {
+	flex: 1;
 }
 
 .saved {
@@ -502,9 +616,9 @@ dialog details label {
 
 .saved li {
 	display: flex;
-	gap: 0.4rem;
+	gap: 0.5rem;
 	align-items: center;
-	margin-bottom: 0.4rem;
+	margin-bottom: 0.5rem;
 	list-style: none;
 }
 
@@ -526,25 +640,61 @@ dialog details label {
 		bottom: 0;
 		left: 0;
 		width: auto;
-		max-height: 55%;
-		border-radius: 10px 10px 0 0;
+		max-height: 50%;
+		border-radius: 14px 14px 0 0;
 	}
 
 	#panel-handle {
+		padding-block: 0.4rem;
 		cursor: default;
 		touch-action: auto;
 	}
 
+	#panel-actions {
+		gap: 0.4rem;
+		padding-block: 0.6rem;
+	}
+
 	#dock {
+		--control-height: 2.1rem;
+
 		top: 6px;
 		right: 6px;
 		bottom: auto;
 		left: 6px;
-		padding: 0.4rem 0.6rem;
+		padding: 0.5rem 0.75rem;
+	}
+
+	#window-track {
+		margin-top: 0.75rem;
+	}
+
+	#flight-track {
+		margin-top: 1.2rem;
+	}
+
+	#dock p {
+		margin-top: 0.2rem;
+		font-size: 0.7rem;
+	}
+
+	#dock #data-credits {
+		margin-top: 0.3rem;
+		font-size: 0.65rem;
+	}
+
+	#flight-stats {
+		margin-left: auto;
+	}
+
+	#flight-stats,
+	#clock {
+		font-size: 0.8rem;
 	}
 
 	#clock {
-		font-size: 0.8rem;
+		width: 100%;
+		text-align: right;
 	}
 
 	.leaflet-top {

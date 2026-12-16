@@ -60,6 +60,7 @@ package playback {
   class FlightViewer {
     show(prediction)
     clear()
+    refresh()
     selected
   }
   class Playback {
@@ -76,6 +77,9 @@ package ui {
   class LaunchForm
   class ProviderPicker
   class ResultsPanel
+  class ExportDialog {
+    offer(prediction)
+  }
   class TimeNavigator {
     show(flights)
     select(flight, index)
@@ -86,6 +90,14 @@ package ui {
   class SitesDialog
   class FlightsDialog
   class BurstDialog
+}
+
+package time {
+  class TimeZone {
+    format(instant)
+    wallClock(instant)
+    instant(date, time)
+  }
 }
 
 class PredictionMap {
@@ -107,7 +119,13 @@ TawhiriClient ..> ApiError : throws
 Query ..> LaunchSettings
 Prediction *-- Flight
 LaunchForm *-- ProviderPicker
-ResultsPanel ..> ExportFormat
+ResultsPanel *-- ExportDialog
+ExportDialog ..> ExportFormat
+LaunchForm --> TimeZone
+ResultsPanel --> TimeZone
+TimeNavigator --> TimeZone
+FlightsDialog --> TimeZone
+PredictionMap --> TimeZone
 SavedFlights --> FlightRepository
 SavedFlights --> TawhiriClient
 SavedFlights ..> Freshness

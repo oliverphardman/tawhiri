@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SavedFlights } from "../src/flights/savedFlights.ts";
 import { PreferenceStore } from "../src/preferences/preferences.ts";
 import { SiteRepository } from "../src/sites/siteRepository.ts";
+import { TimeZone } from "../src/time/timeZone.ts";
 import { BurstDialog } from "../src/ui/burstDialog.ts";
 import { byId, create } from "../src/ui/dom.ts";
 import { FloatingPanel } from "../src/ui/floatingPanel.ts";
@@ -10,7 +11,7 @@ import { LaunchForm } from "../src/ui/launchForm.ts";
 import { mapInsets } from "../src/ui/layout.ts";
 import { bindOptionsDialog } from "../src/ui/optionsDialog.ts";
 import { SitesDialog } from "../src/ui/sitesDialog.ts";
-import { click, input, loadPage, type } from "./page.ts";
+import { click, input, loadPage, paste, type, utc } from "./page.ts";
 
 beforeEach(loadPage);
 
@@ -18,18 +19,45 @@ const providerBox = (name: string) =>
 	byId("providers").querySelector<HTMLInputElement>(`[value="${name}"]`);
 
 describe("LaunchForm", () => {
-	it("launches now until a time is typed", () => {
-		const form = new LaunchForm();
+	it("launches now until a time is typed, and again once it is cleared", () => {
+		const form = new LaunchForm(utc);
 		expect(form.read().time).toBeNull();
 		type("date", "2026-05-02");
 		type("time", "09:30");
 		expect(form.read().time?.toISOString()).toBe("2026-05-02T09:30:00.000Z");
-		byId("launch-now").click();
+		input("time").value = "";
+		input("time").dispatchEvent(new Event("blur"));
 		expect(form.read().time).toBeNull();
+		expect(input("time").value).not.toBe("");
+	});
+
+	it("reads and shows times in the chosen zone", () => {
+		let name = "Europe/London";
+		const form = new LaunchForm(new TimeZone(() => name));
+		type("date", "2026-05-02");
+		type("time", "09:30");
+		expect(form.read().time?.toISOString()).toBe("2026-05-02T08:30:00.000Z");
+		name = "Asia/Kolkata";
+		form.showTime();
+		expect(input("time").value).toBe("14:00");
+		expect(form.read().time?.toISOString()).toBe("2026-05-02T08:30:00.000Z");
+	});
+
+	it("splits coordinates pasted into either box", () => {
+		const form = new LaunchForm(utc);
+		const changed = vi.fn();
+		form.onPositionChange(changed);
+		expect(paste("longitude", "@51.4661533,-0.9822075,18.27z")).toBe(false);
+		expect(form.read()).toMatchObject({
+			latitude: 51.4661533,
+			longitude: -0.9822075,
+		});
+		expect(changed).toHaveBeenCalledTimes(1);
+		expect(paste("latitude", "52.5")).toBe(true);
 	});
 
 	it("shows the fields each profile needs", () => {
-		const form = new LaunchForm();
+		const form = new LaunchForm(utc);
 		form.apply({ repeat: "daily" });
 		form.apply({ profile: "reverse" });
 		expect(byId("target-altitude-field").hidden).toBe(true);
@@ -38,7 +66,7 @@ describe("LaunchForm", () => {
 	});
 
 	it("fills in a chosen site", () => {
-		const form = new LaunchForm();
+		const form = new LaunchForm(utc);
 		const changed = vi.fn();
 		form.onPositionChange(changed);
 		form.setSites([{ name: "Field", latitude: 5, longitude: 6, altitude: 70 }]);
@@ -54,14 +82,14 @@ describe("LaunchForm", () => {
 	});
 
 	it("clears what a flight leaves unset", () => {
-		const form = new LaunchForm();
+		const form = new LaunchForm(utc);
 		form.apply({ altitude: 5, providers: ["ecmwf"], pointSeconds: 30 });
 		form.apply({ altitude: null, providers: [], pointSeconds: 60 });
 		expect(form.read()).toMatchObject({ altitude: null, providers: [] });
 	});
 
 	it("switches between combined and chosen providers", () => {
-		const form = new LaunchForm();
+		const form = new LaunchForm(utc);
 		providerBox("noaa")?.click();
 		providerBox("ecmwf")?.click();
 		expect(input("combined").checked).toBe(false);
@@ -74,7 +102,7 @@ describe("LaunchForm", () => {
 	});
 
 	it("keeps a linked forecast choice once the datasets load", () => {
-		const form = new LaunchForm();
+		const form = new LaunchForm(utc);
 		form.apply({ providers: ["gem"] });
 		form.providers.setDatasets([]);
 		expect(form.read().providers).toEqual(["gem"]);
@@ -98,6 +126,13 @@ describe("SitesDialog", () => {
 		input("site-name").value = name;
 		byId<HTMLFormElement>("site-form").requestSubmit();
 	};
+
+	it("splits pasted coordinates", () => {
+		setUp();
+		paste("site-latitude", "51.5, -1.25");
+		expect(input("site-latitude").value).toBe("51.5");
+		expect(input("site-longitude").value).toBe("-1.25");
+	});
 
 	it("creates, uses, edits and deletes sites", () => {
 		const { repository, actions } = setUp();
@@ -141,7 +176,7 @@ describe("FlightsDialog", () => {
 			remove: vi.fn(() => stored.pop()),
 		};
 		const actions = { current: vi.fn(() => ({}) as never), run: vi.fn() };
-		new FlightsDialog(flights as unknown as SavedFlights, actions);
+		new FlightsDialog(flights as unknown as SavedFlights, actions, utc);
 		byId("open-flights").click();
 		expect(byId("saved-flights").textContent).toContain("NOAA GFS");
 		input("flight-name").value = "New";
@@ -195,7 +230,11 @@ describe("options and panel", () => {
 		bindOptionsDialog(preferences, changed);
 		input("option-follow").click();
 		expect(preferences.get("follow")).toBe(true);
-		expect(changed).toHaveBeenCalled();
+		type("time-zone", "Asia/Tokyo", "change");
+		expect(preferences.get("timeZone")).toBe("Asia/Tokyo");
+		type("time-zone", "", "change");
+		expect(preferences.get("timeZone")).toBeNull();
+		expect(changed).toHaveBeenCalledTimes(3);
 	});
 
 	it("collapses, drags and returns to its corner", () => {

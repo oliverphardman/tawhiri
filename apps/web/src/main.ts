@@ -8,7 +8,9 @@ import { PredictorApp } from "./predictorApp.ts";
 import { PreferenceStore } from "./preferences/preferences.ts";
 import presets from "./sites/presets.json";
 import { SiteRepository } from "./sites/siteRepository.ts";
+import "@fontsource-variable/inter";
 import "./styles.css";
+import { deviceTimeZone, TimeZone } from "./time/timeZone.ts";
 import { BurstDialog } from "./ui/burstDialog.ts";
 import { byId } from "./ui/dom.ts";
 import { FloatingPanel, NARROW_SCREEN } from "./ui/floatingPanel.ts";
@@ -28,6 +30,9 @@ const preferences = new PreferenceStore(
 	window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 );
 new FloatingPanel(preferences, window.matchMedia(NARROW_SCREEN));
+const zone = new TimeZone(
+	() => preferences.get("timeZone") ?? deviceTimeZone(),
+);
 
 // The stylesheet moves the map's controls below the timeline on narrow screens.
 const dock = byId("dock");
@@ -48,35 +53,30 @@ const map = new PredictionMap(
 			dock.getBoundingClientRect(),
 		),
 	scheduler,
+	zone,
 );
 const client = new TawhiriClient(
 	import.meta.env.VITE_API_URL ?? "/api/v2",
 	window.fetch.bind(window),
 );
-const form = new LaunchForm();
+const form = new LaunchForm(zone);
 const saved = new SavedFlights(
 	new FlightRepository(window.localStorage),
 	client,
 );
-const app = new PredictorApp(
-	client,
-	form,
-	new ResultsPanel(),
-	new FlightViewer(map, preferences, scheduler),
-	map,
-	saved,
-	{
-		history: window.history,
-		location: window.location,
-		clipboard: window.navigator.clipboard,
-	},
-);
+const results = new ResultsPanel(zone);
+const viewer = new FlightViewer(map, preferences, scheduler, zone);
+const app = new PredictorApp(client, form, results, viewer, map, saved, {
+	history: window.history,
+	location: window.location,
+	clipboard: window.navigator.clipboard,
+});
 
 const sites = new SiteRepository(window.localStorage);
 const listSites = () => form.setSites([...presets, ...sites.list()]);
 const [home] = presets;
 if (home) {
-	form.setPosition(home.latitude, home.longitude, null);
+	form.setPosition(home.latitude, home.longitude, home.altitude);
 }
 listSites();
 
@@ -89,10 +89,14 @@ new SitesDialog(sites, {
 	},
 	changed: listSites,
 });
-new FlightsDialog(saved, {
-	current: () => app.current,
-	run: (flight) => void app.runSaved(flight),
-});
+new FlightsDialog(
+	saved,
+	{
+		current: () => app.current,
+		run: (flight) => void app.runSaved(flight),
+	},
+	zone,
+);
 new BurstDialog((ascentRate, burstAltitude) =>
 	form.setFlight(ascentRate, burstAltitude),
 );
@@ -101,7 +105,12 @@ const showReadout = () => {
 	cursor.hidden = !preferences.get("pointerReadout");
 };
 showReadout();
-bindOptionsDialog(preferences, showReadout);
+bindOptionsDialog(preferences, () => {
+	showReadout();
+	form.showTime();
+	viewer.refresh();
+	results.showDatasets();
+});
 map.onPointerMove((position) => {
 	cursor.textContent = app.describeCursor(position);
 });

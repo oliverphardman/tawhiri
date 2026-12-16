@@ -1,10 +1,11 @@
-import { utcDate, utcTime } from "../prediction/query.ts";
 import {
 	type LaunchSettings,
 	type Profile,
 	type Repeat,
 } from "../prediction/settings.ts";
 import type { Site } from "../sites/siteRepository.ts";
+import type { TimeZone } from "../time/timeZone.ts";
+import { acceptPastedCoordinates } from "./coordinatePaste.ts";
 import { byId, create } from "./dom.ts";
 import { ProviderPicker } from "./providerPicker.ts";
 
@@ -24,15 +25,23 @@ export class LaunchForm {
 	private readonly pointSeconds = byId<HTMLInputElement>("point-seconds");
 	readonly providers = new ProviderPicker();
 	private readonly submit = byId<HTMLButtonElement>("run");
-	private launchNow = true;
+	/** Null launches now. */
+	private launchTime: Date | null = null;
 	private sites: readonly Site[] = [];
 
-	constructor() {
+	constructor(private readonly zone: TimeZone) {
 		this.profile.addEventListener("change", () => this.showProfileFields());
+		acceptPastedCoordinates(this.latitude, this.longitude);
 		for (const input of [this.date, this.time]) {
-			input.addEventListener("input", () => (this.launchNow = false));
+			input.addEventListener("input", () => {
+				this.launchTime = zone.instant(this.date.value, this.time.value);
+			});
+			input.addEventListener("blur", () => {
+				if (input.value === "") {
+					this.setTime(null);
+				}
+			});
 		}
-		byId("launch-now").addEventListener("click", () => this.setTime(null));
 		this.setTime(null);
 		this.showProfileFields();
 	}
@@ -123,9 +132,7 @@ export class LaunchForm {
 			latitude: this.latitude.valueAsNumber,
 			longitude: this.longitude.valueAsNumber,
 			altitude: this.altitude.value === "" ? null : this.altitude.valueAsNumber,
-			time: this.launchNow
-				? null
-				: new Date(`${this.date.value}T${this.time.value}Z`),
+			time: this.launchTime,
 			ascentRate: this.ascentRate.valueAsNumber,
 			targetAltitude: this.targetAltitude.valueAsNumber,
 			descentRate: this.descentRate.valueAsNumber,
@@ -142,10 +149,20 @@ export class LaunchForm {
 	}
 
 	setTime(time: Date | null): void {
-		this.launchNow = time === null;
-		const shown = time ?? new Date();
-		this.date.value = utcDate(shown);
-		this.time.value = utcTime(shown);
+		this.launchTime = time;
+		this.showTime();
+	}
+
+	/** Shows the launch time, again after the time zone changes. */
+	showTime(): void {
+		const shown = this.launchTime ?? new Date();
+		if (Number.isNaN(shown.getTime())) {
+			return;
+		}
+		const { date, time } = this.zone.wallClock(shown);
+		this.date.value = date;
+		this.time.value = time;
+		byId("time-zone-name").textContent = this.zone.abbreviation(shown);
 	}
 
 	private showProfileFields(): void {
@@ -153,9 +170,8 @@ export class LaunchForm {
 		byId("target-altitude-field").hidden = profile === "reverse";
 		byId("descent-rate-field").hidden = profile !== "standard";
 		byId("target-altitude-label").textContent =
-			profile === "float" ? "Float altitude (m)" : "Burst altitude (m)";
-		this.altitude.placeholder =
-			profile === "reverse" ? "where it was seen" : "ground level";
+			profile === "float" ? "Float (m)" : "Burst (m)";
+		this.altitude.placeholder = profile === "reverse" ? "seen at" : "ground";
 		if (profile !== "standard") {
 			this.repeat.value = "single";
 		}

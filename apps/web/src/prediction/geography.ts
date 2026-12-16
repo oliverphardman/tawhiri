@@ -5,6 +5,29 @@ export interface Position {
 	longitude: number;
 }
 
+const NUMBER = String.raw`(-?\d+(?:\.\d+)?)`;
+// Anything after a second comma, such as a map's zoom level, is ignored.
+const COORDINATES = new RegExp(
+	String.raw`^\s*@?\s*${NUMBER}\s*,\s*${NUMBER}\s*(?:,.*)?$`,
+);
+
+/** Reads "latitude, longitude", with or without what a map's address adds. */
+export function parseCoordinates(text: string): Position | null {
+	const match = COORDINATES.exec(text);
+	if (!match) {
+		return null;
+	}
+	const position = {
+		latitude: Number(match[1]),
+		longitude: Number(match[2]),
+	};
+	return isPosition(position) ? position : null;
+}
+
+export function isPosition({ latitude, longitude }: Position): boolean {
+	return Math.abs(latitude) <= 90 && longitude >= -180 && longitude < 360;
+}
+
 export function distanceKm(from: Position, to: Position): number {
 	const radians = Math.PI / 180;
 	const latitude = (to.latitude - from.latitude) * radians;

@@ -44,7 +44,6 @@ export class PredictorApp {
 	start(): void {
 		this.form.onSubmit(() => void this.predict());
 		this.form.onPositionChange(() => this.showLaunchSite());
-		this.viewer.onSelect((flight) => this.results.showFlight(flight));
 		this.showLaunchSite();
 		void this.loadDatasets();
 	}

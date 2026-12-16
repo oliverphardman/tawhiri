@@ -1,5 +1,6 @@
 import type { PreferenceStore } from "../preferences/preferences.ts";
-import { byId } from "./dom.ts";
+import { deviceTimeZone } from "../time/timeZone.ts";
+import { byId, create } from "./dom.ts";
 
 const TOGGLES = [
 	["option-animate", "animate"],
@@ -21,4 +22,28 @@ export function bindOptionsDialog(
 			changed();
 		});
 	}
+	bindTimeZone(preferences, changed);
+}
+
+function bindTimeZone(preferences: PreferenceStore, changed: () => void): void {
+	const select = byId<HTMLSelectElement>("time-zone");
+	const zones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
+	const chosen = preferences.get("timeZone");
+	if (chosen) {
+		zones.add(chosen);
+	}
+	select.replaceChildren(
+		create("option", {
+			value: "",
+			textContent: `This device (${deviceTimeZone()})`,
+		}),
+		...[...zones].map((zone) =>
+			create("option", { value: zone, textContent: zone }),
+		),
+	);
+	select.value = chosen ?? "";
+	select.addEventListener("change", () => {
+		preferences.set("timeZone", select.value || null);
+		changed();
+	});
 }
