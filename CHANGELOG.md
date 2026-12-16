@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.3.0...v2.4.0) (2026-12-16)
+
+
+### Features
+
+* **infra:** send CloudFront access logs to CloudWatch ([7ce0f38](https://github.com/oliverphardman/tawhiri-batch/commit/7ce0f38958be4fbbd0c4842b8d4fab06578b9f80))
+* **web:** add a flight timeline, saved flights and provider choice ([9a05998](https://github.com/oliverphardman/tawhiri-batch/commit/9a05998b8fcad717bd57877a2a2fb5ee10ccb543))
+
 ## [2.3.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.2.0...v2.3.0) (2026-12-16)
 
 
