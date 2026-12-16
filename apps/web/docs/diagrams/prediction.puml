@@ -7,7 +7,7 @@ participant PredictorApp as App
 participant "providerQueries()" as Query
 participant Prefetcher
 participant "fetchPredictions()" as Fetch
-participant TawhiriClient as Client
+participant "PinningClient,\nTawhiriClient" as Client
 participant "Tawhiri API" as API
 participant ResultsPanel as Results
 participant FlightViewer as Viewer
@@ -41,7 +41,12 @@ else
   Prefetcher -> Fetch : client, queries, unless already fetched
   loop each query, in parallel
     Fetch -> Client : predict(query)
-    Client -> API : GET /api/v2/predictions
+    note right of Client
+      names the latest dataset versions and
+      a set launch time; on a 404, lists the
+      datasets again and retries
+    end note
+    Client -> API : GET /api/v2/predictions, via CloudFront
     API --> Client : predictions, attributions
     Client --> Fetch : response or ApiError
   end

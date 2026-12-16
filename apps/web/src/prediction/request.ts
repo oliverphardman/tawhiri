@@ -1,4 +1,4 @@
-import { ApiError, type TawhiriClient } from "../api/tawhiriClient.ts";
+import { ApiError, type PredictionClient } from "../api/tawhiriClient.ts";
 import type { PredictionResponse } from "../api/types.ts";
 import { PROVIDER_NAMES, providerLabel } from "./providers.ts";
 import { predictionQuery } from "./query.ts";
@@ -31,7 +31,7 @@ export function providerQueries(
 }
 
 export async function fetchPredictions(
-	client: TawhiriClient,
+	client: PredictionClient,
 	queries: readonly ProviderQuery[],
 ): Promise<Fetched> {
 	const [first] = queries;

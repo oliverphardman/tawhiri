@@ -39,7 +39,7 @@ describe("predictionQuery", () => {
 		expect(float).toMatchObject({
 			profile: "float",
 			float_altitude: "20000",
-			conclude_datetime: "2026-05-02T10:15:30.000Z",
+			conclude_datetime: "2026-05-02T10:16:00.000Z",
 		});
 		expect(float).not.toHaveProperty("burst_altitude");
 	});

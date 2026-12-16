@@ -1,4 +1,4 @@
-import { ApiError, type TawhiriClient } from "./api/tawhiriClient.ts";
+import { ApiError, type PredictionClient } from "./api/tawhiriClient.ts";
 import type { SavedFlight } from "./flights/flightRepository.ts";
 import type { SavedFlights } from "./flights/savedFlights.ts";
 import type { PredictionMap } from "./map/predictionMap.ts";
@@ -30,7 +30,7 @@ export class PredictorApp {
 	private readonly prefetcher: Prefetcher;
 
 	constructor(
-		private readonly client: TawhiriClient,
+		private readonly client: PredictionClient,
 		private readonly form: LaunchForm,
 		private readonly results: ResultsPanel,
 		private readonly viewer: FlightViewer,

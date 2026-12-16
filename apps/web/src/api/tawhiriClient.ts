@@ -2,7 +2,19 @@ import type { ForecastDataset, PredictionResponse, Problem } from "./types.ts";
 
 export class ApiError extends Error {
 	override name = "ApiError";
+	/** Of the response, if there was one. */
+	readonly status: number | undefined;
+
+	constructor(message: string, options?: ErrorOptions & { status?: number }) {
+		super(message, options);
+		this.status = options?.status;
+	}
 }
+
+export type PredictionClient = Pick<
+	TawhiriClient,
+	"predict" | "latestDatasets"
+>;
 
 export class TawhiriClient {
 	constructor(
@@ -31,7 +43,9 @@ export class TawhiriClient {
 			});
 		}
 		if (!response.ok) {
-			throw new ApiError(await describeFailure(response));
+			throw new ApiError(await describeFailure(response), {
+				status: response.status,
+			});
 		}
 		return (await response.json()) as T;
 	}

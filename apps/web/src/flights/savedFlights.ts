@@ -1,4 +1,4 @@
-import { ApiError, type TawhiriClient } from "../api/tawhiriClient.ts";
+import { ApiError, type PredictionClient } from "../api/tawhiriClient.ts";
 import { settingsFromLink, toPermalink } from "../prediction/permalink.ts";
 import { Prediction } from "../prediction/prediction.ts";
 import { hasPassed } from "../prediction/query.ts";
@@ -17,7 +17,7 @@ export interface Recall {
 export class SavedFlights {
 	constructor(
 		private readonly repository: FlightRepository,
-		private readonly client: TawhiriClient,
+		private readonly client: PredictionClient,
 	) {}
 
 	list(): SavedFlight[] {

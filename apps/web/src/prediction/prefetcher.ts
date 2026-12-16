@@ -1,4 +1,4 @@
-import type { TawhiriClient } from "../api/tawhiriClient.ts";
+import type { PredictionClient } from "../api/tawhiriClient.ts";
 import {
 	fetchPredictions,
 	providerQueries,
@@ -29,7 +29,7 @@ export class Prefetcher {
 	private timer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(
-		private readonly client: TawhiriClient,
+		private readonly client: PredictionClient,
 		private readonly read: () => LaunchSettings,
 		private readonly enabled = PREFETCH_PREDICTIONS,
 	) {

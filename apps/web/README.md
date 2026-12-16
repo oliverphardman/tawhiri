@@ -36,6 +36,8 @@ pnpm run build
 - Predictions fetched in the background while values are changed, so that they
   show sooner. `PREFETCH_PREDICTIONS` in `src/prediction/prefetcher.ts` turns
   this off.
+- Predictions ask for the latest dataset versions by name, so that the API's
+  cache can serve them again. A launch "now" is the start of the next minute.
 - Providers averaged into one path, or predicted individually with a colour for
   each.
 - Times in the device's time zone, or any other chosen under Advanced options.

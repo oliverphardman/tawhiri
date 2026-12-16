@@ -1,3 +1,4 @@
+import { PinningClient } from "./api/pinningClient.ts";
 import { TawhiriClient } from "./api/tawhiriClient.ts";
 import { FlightRepository } from "./flights/flightRepository.ts";
 import { SavedFlights } from "./flights/savedFlights.ts";
@@ -55,9 +56,11 @@ const map = new PredictionMap(
 	scheduler,
 	zone,
 );
-const client = new TawhiriClient(
-	import.meta.env.VITE_API_URL ?? "/api/v2",
-	window.fetch.bind(window),
+const client = new PinningClient(
+	new TawhiriClient(
+		import.meta.env.VITE_API_URL ?? "/api/v2",
+		window.fetch.bind(window),
+	),
 );
 const form = new LaunchForm(zone);
 const saved = new SavedFlights(

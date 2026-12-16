@@ -29,6 +29,8 @@ export interface PredictionResponse {
 export interface ForecastDataset {
 	provider: string;
 	dataset: string;
+	/** Asks for this data again. */
+	version: string;
 	forecast_start: string;
 	forecast_end: string;
 	stale: boolean;

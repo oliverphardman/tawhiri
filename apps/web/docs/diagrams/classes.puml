@@ -10,6 +10,11 @@ class PredictorApp {
 }
 
 package api {
+  interface PredictionClient {
+    predict(query)
+    latestDatasets()
+  }
+  class PinningClient
   class TawhiriClient {
     predict(query)
     latestDatasets()
@@ -114,7 +119,10 @@ class PredictionMap {
   showPayload(position, descending, follow)
 }
 
-PredictorApp --> TawhiriClient
+PredictorApp --> PredictionClient
+PredictionClient <|.. PinningClient
+PredictionClient <|.. TawhiriClient
+PinningClient --> PredictionClient
 PredictorApp --> LaunchForm
 PredictorApp --> ResultsPanel
 PredictorApp --> FlightViewer
@@ -124,7 +132,7 @@ PredictorApp ..> Request
 PredictorApp *-- Prefetcher
 Prefetcher ..> Request
 Request ..> Query
-Request --> TawhiriClient
+Request --> PredictionClient
 PredictionMap ..> Providers
 FlightViewer ..> Providers
 ProviderPicker ..> Providers
@@ -142,7 +150,7 @@ TimeNavigator --> TimeZone
 FlightsDialog --> TimeZone
 PredictionMap --> TimeZone
 SavedFlights --> FlightRepository
-SavedFlights --> TawhiriClient
+SavedFlights --> PredictionClient
 SavedFlights ..> Freshness
 SavedFlights ..> Codec
 FlightRepository --> StoredList

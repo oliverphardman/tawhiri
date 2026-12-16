@@ -82,6 +82,10 @@ export function hasPassed(time: Date, now: Date): boolean {
 	return time.getTime() < Math.floor(now.getTime() / MINUTE) * MINUTE;
 }
 
+export function nextMinute(now: Date): Date {
+	return new Date((Math.floor(now.getTime() / MINUTE) + 1) * MINUTE);
+}
+
 function addProfile(
 	query: URLSearchParams,
 	settings: LaunchSettings,
@@ -93,7 +97,8 @@ function addProfile(
 			query.set("descent_rate", String(settings.descentRate));
 			break;
 		case "float": {
-			const launch = settings.time ?? now;
+			// The same within a minute, so that the request can be cached.
+			const launch = settings.time ?? nextMinute(now);
 			const end = new Date(launch.getTime() + FLOAT_HOURS * HOUR);
 			query.set("profile", "float");
 			query.set("float_altitude", String(settings.targetAltitude));

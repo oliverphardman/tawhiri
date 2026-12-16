@@ -13,6 +13,7 @@ const dataset = (provider: string, run: string): ForecastDataset => ({
 	dataset: run,
 	forecast_start: run,
 	forecast_end: run,
+	version: "1",
 	stale: false,
 });
 const used = { noaa: "2026-05-01T06:00:00Z" };
