@@ -1,5 +1,6 @@
 import { normaliseLongitude, type Point } from "./flight.ts";
 import type { Prediction } from "./prediction.ts";
+import { providerLabel } from "./providers.ts";
 
 export interface ExportFormat {
 	label: string;
@@ -30,10 +31,11 @@ export const EXPORT_FORMATS: readonly ExportFormat[] = [
 	},
 ];
 
-function toCsv({ flights }: Prediction): string {
+function toCsv({ flights, settings }: Prediction): string {
 	const rows = flights.flatMap((flight) =>
 		flight.points.map((point) =>
 			[
+				...(settings.individual ? [flight.provider] : []),
 				flight.start.time.toISOString(),
 				point.time.toISOString(),
 				point.latitude.toFixed(6),
@@ -42,14 +44,16 @@ function toCsv({ flights }: Prediction): string {
 			].join(","),
 		),
 	);
-	return ["launch_time,time,latitude,longitude,altitude", ...rows, ""].join(
-		"\n",
-	);
+	const header = `${settings.individual ? "provider," : ""}launch_time,time,latitude,longitude,altitude`;
+	return [header, ...rows, ""].join("\n");
 }
 
 function toKml({ flights, attributions }: Prediction): string {
 	const placemarks = flights.map((flight) => {
-		const name = `Flight launching ${flight.start.time.toISOString()}`;
+		const provider = flight.provider
+			? `${providerLabel(flight.provider)} flight`
+			: "Flight";
+		const name = `${provider} launching ${flight.start.time.toISOString()}`;
 		return [
 			`<Placemark><name>${name}</name><LineString>`,
 			"<altitudeMode>absolute</altitudeMode>",

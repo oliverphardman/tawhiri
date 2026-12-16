@@ -2,11 +2,11 @@ import type { SavedFlight } from "../flights/flightRepository.ts";
 import type { SavedFlights } from "../flights/savedFlights.ts";
 import { settingsFromLink } from "../prediction/permalink.ts";
 import type { Prediction } from "../prediction/prediction.ts";
+import { providerLabel } from "../prediction/providers.ts";
 import { StorageFull } from "../storage/storedList.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import { byId, create } from "./dom.ts";
 import { formatPosition } from "./format.ts";
-import { providerLabel } from "./providerPicker.ts";
 
 export interface FlightActions {
 	current(): Prediction | null;
@@ -90,7 +90,8 @@ export class FlightsDialog {
 		return [
 			settings.time ? this.zone.format(settings.time) : "Launches now",
 			formatPosition(settings),
-			settings.providers.map(providerLabel).join(", ") || "Combined",
+			settings.providers.map(providerLabel).join(", ") || "All providers",
+			settings.individual ? "Individual" : "Combined",
 		].join(" · ");
 	}
 }

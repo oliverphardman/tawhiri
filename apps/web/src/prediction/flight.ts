@@ -18,6 +18,8 @@ export class Flight {
 		/** Where the balloon bursts or starts to float. */
 		readonly turningPoint: Point | null,
 		readonly warnings: readonly string[],
+		/** Null averages the providers. */
+		readonly provider: string | null,
 	) {}
 
 	static fromEntry(
@@ -53,6 +55,7 @@ export class Flight {
 			points,
 			turningPoint,
 			entry.warnings,
+			entry.provider ?? null,
 		);
 	}
 

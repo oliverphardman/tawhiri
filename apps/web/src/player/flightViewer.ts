@@ -3,6 +3,7 @@ import { Playback, type FrameScheduler } from "../playback/playback.ts";
 import type { PreferenceStore } from "../preferences/preferences.ts";
 import type { Flight } from "../prediction/flight.ts";
 import type { Prediction } from "../prediction/prediction.ts";
+import { providerColour, providerLabel } from "../prediction/providers.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import { byId, create } from "../ui/dom.ts";
 import { TimeNavigator } from "../ui/timeNavigator.ts";
@@ -11,8 +12,11 @@ export class FlightViewer {
 	private readonly navigator: TimeNavigator;
 	private readonly playback: Playback;
 	private readonly dock = byId("dock");
+	private readonly legend = byId("legend");
 	private flights: readonly Flight[] = [];
 	private index = 0;
+	/** The selected flight's provider's flights, which the timeline shows. */
+	private timeline: readonly Flight[] = [];
 	private time = 0;
 
 	constructor(
@@ -29,7 +33,7 @@ export class FlightViewer {
 		this.playback.speed = preferences.get("playbackSpeed");
 		this.navigator = new TimeNavigator(
 			{
-				select: (index) => this.select(index),
+				select: (index) => this.selectOnTimeline(index),
 				seek: (time) => this.playback.seek(time),
 				play: (direction) => this.playback.play(direction),
 				pause: () => this.playback.pause(),
@@ -53,7 +57,7 @@ export class FlightViewer {
 		byId("data-credits").replaceChildren(
 			...attributions.map((text) => create("span", { textContent: text })),
 		);
-		this.navigator.show(flights);
+		this.showLegend();
 		this.map.showFlights(flights, (index) => this.select(index));
 		this.select(0);
 	}
@@ -62,8 +66,8 @@ export class FlightViewer {
 	refresh(): void {
 		const flight = this.selected;
 		if (flight) {
-			this.navigator.show(this.flights);
-			this.navigator.select(flight, this.index);
+			this.navigator.show(this.timeline);
+			this.navigator.select(flight, this.timeline.indexOf(flight));
 			this.map.select(this.index, false);
 			this.playback.seek(this.time);
 		}
@@ -73,6 +77,7 @@ export class FlightViewer {
 		this.playback.pause();
 		this.flights = [];
 		this.index = 0;
+		this.timeline = [];
 		this.dock.hidden = true;
 		this.map.clear();
 	}
@@ -84,8 +89,59 @@ export class FlightViewer {
 		}
 		this.index = index;
 		this.map.select(index, this.preferences.get("animate"));
-		this.navigator.select(flight, index);
+		if (!this.timeline.includes(flight)) {
+			this.timeline = this.flights.filter(
+				(other) => other.provider === flight.provider,
+			);
+			this.navigator.show(this.timeline);
+		}
+		this.navigator.select(flight, this.timeline.indexOf(flight));
+		for (const button of this.legend.querySelectorAll("button")) {
+			button.setAttribute(
+				"aria-pressed",
+				String(button.value === flight.provider),
+			);
+		}
 		this.playback.load(flight.start.time.getTime(), flight.end.time.getTime());
+	}
+
+	private selectOnTimeline(index: number): void {
+		const flight = this.timeline[index];
+		if (flight) {
+			this.select(this.flights.indexOf(flight));
+		}
+	}
+
+	private showLegend(): void {
+		const providers = new Set(
+			this.flights.flatMap((flight) => flight.provider ?? []),
+		);
+		this.legend.hidden = providers.size === 0;
+		this.legend.replaceChildren(
+			...[...providers].map((provider) => {
+				const button = create("button", {
+					type: "button",
+					value: provider,
+					textContent: providerLabel(provider),
+				});
+				button.style.setProperty("--provider", providerColour(provider));
+				button.addEventListener("click", () => this.selectProvider(provider));
+				return button;
+			}),
+		);
+	}
+
+	/** Moves to the provider's flight launching nearest the selected one. */
+	private selectProvider(provider: string): void {
+		const from = this.selected?.start.time.getTime() ?? 0;
+		const distance = (flight: Flight) =>
+			Math.abs(flight.start.time.getTime() - from);
+		const [nearest] = this.flights
+			.filter((flight) => flight.provider === provider)
+			.sort((a, b) => distance(a) - distance(b));
+		if (nearest) {
+			this.select(this.flights.indexOf(nearest));
+		}
 	}
 
 	private showPayload(time: number, playing: boolean): void {

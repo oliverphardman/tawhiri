@@ -1,45 +1,48 @@
 import type { ForecastDataset } from "../api/types.ts";
+import { PROVIDER_NAMES, providerLabel } from "../prediction/providers.ts";
+import type { LaunchSettings } from "../prediction/settings.ts";
 import { byId, create } from "./dom.ts";
-
-const LABELS: Record<string, string> = {
-	noaa: "NOAA GFS",
-	ecmwf: "ECMWF",
-	metoffice: "Met Office",
-};
-
-export function providerLabel(name: string): string {
-	return LABELS[name] ?? name;
-}
 
 export class ProviderPicker {
 	private readonly combined = byId<HTMLInputElement>("combined");
+	private readonly individual = byId<HTMLInputElement>("individual");
 	private readonly list = byId("providers");
-	private names = Object.keys(LABELS);
+	private names = PROVIDER_NAMES;
 
 	constructor() {
-		this.render([]);
-		this.combined.addEventListener("change", () => this.set([]));
-		this.list.addEventListener("change", () => {
-			this.combined.checked = this.value.length === 0;
-		});
+		this.render(this.names);
+		this.list.addEventListener("change", () => this.enforceChoices());
 	}
 
-	get value(): string[] {
-		return [
-			...this.list.querySelectorAll<HTMLInputElement>("input:checked"),
-		].map((input) => input.value);
+	/** Every provider combined is left unnamed, so that any without data is skipped. */
+	get value(): Pick<LaunchSettings, "providers" | "individual"> {
+		const checked = this.checked;
+		const individual = this.individual.checked && checked.length > 1;
+		const all = checked.length === this.names.length;
+		return { providers: all && !individual ? [] : checked, individual };
 	}
 
+	/** No providers means all of them. */
 	set(providers: readonly string[]): void {
 		this.add(providers);
-		this.render(providers);
-		this.combined.checked = providers.length === 0;
+		this.render(providers.length ? providers : this.names);
+	}
+
+	setIndividual(individual: boolean): void {
+		(individual ? this.individual : this.combined).checked = true;
 	}
 
 	setDatasets(datasets: readonly ForecastDataset[]): void {
-		const selected = this.value;
+		const checked = this.checked;
+		const all = checked.length === this.names.length;
 		this.add(datasets.map((dataset) => dataset.provider));
-		this.render(selected);
+		this.render(all ? this.names : checked);
+	}
+
+	private get checked(): string[] {
+		return [
+			...this.list.querySelectorAll<HTMLInputElement>("input:checked"),
+		].map((input) => input.value);
 	}
 
 	private add(names: readonly string[]): void {
@@ -59,5 +62,15 @@ export class ProviderPicker {
 				]),
 			),
 		);
+		this.enforceChoices();
+	}
+
+	/** Keeps one provider checked, and offers a mode only between several. */
+	private enforceChoices(): void {
+		const count = this.checked.length;
+		for (const input of this.list.querySelectorAll("input")) {
+			input.disabled = input.checked && count === 1;
+		}
+		this.combined.disabled = this.individual.disabled = count < 2;
 	}
 }

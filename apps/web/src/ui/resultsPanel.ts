@@ -1,9 +1,9 @@
 import type { ForecastDataset } from "../api/types.ts";
 import type { Prediction } from "../prediction/prediction.ts";
+import { providerLabel } from "../prediction/providers.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import { byId, create } from "./dom.ts";
 import { ExportDialog } from "./exportDialog.ts";
-import { providerLabel } from "./providerPicker.ts";
 
 export class ResultsPanel {
 	private readonly error = byId("error");
@@ -33,12 +33,15 @@ export class ResultsPanel {
 		this.exporter.offer(null);
 	}
 
-	show(prediction: Prediction): void {
-		const { flights, requested } = prediction;
-		const warnings = new Set(flights.flatMap((flight) => flight.warnings));
+	show(prediction: Prediction, failures: readonly string[] = []): void {
+		const { flights, requested, settings } = prediction;
+		const warnings = new Set([
+			...failures,
+			...flights.flatMap((flight) => flight.warnings),
+		]);
 		if (flights.length < requested) {
 			warnings.add(
-				`${requested - flights.length} of ${requested} launch times could not be predicted.`,
+				`${requested - flights.length} of ${requested} ${settings.individual ? "predictions" : "launch times"} could not be predicted.`,
 			);
 		}
 		this.showWarnings([...warnings]);

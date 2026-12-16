@@ -6,6 +6,8 @@ export interface TrajectoryPoint {
 }
 
 export interface PredictionEntry {
+	/** Set by this client when each provider is predicted separately. */
+	provider?: string;
 	commence_datetime: string;
 	trajectory?: { apex?: number | null; points: TrajectoryPoint[] };
 	error?: { title: string; detail: string };

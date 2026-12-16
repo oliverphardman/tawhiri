@@ -88,17 +88,45 @@ describe("LaunchForm", () => {
 		expect(form.read()).toMatchObject({ altitude: null, providers: [] });
 	});
 
-	it("switches between combined and chosen providers", () => {
+	it("combines every provider by default", () => {
 		const form = new LaunchForm(utc);
+		for (const name of ["noaa", "ecmwf", "metoffice"]) {
+			expect(providerBox(name)?.checked).toBe(true);
+		}
+		expect(input("combined").checked).toBe(true);
+		expect(form.read()).toMatchObject({ providers: [], individual: false });
+	});
+
+	it("names the providers when some are left out or predicted apart", () => {
+		const form = new LaunchForm(utc);
+		input("individual").click();
+		expect(form.read()).toMatchObject({
+			providers: ["noaa", "ecmwf", "metoffice"],
+			individual: true,
+		});
+		providerBox("metoffice")?.click();
+		input("combined").click();
+		expect(form.read()).toMatchObject({
+			providers: ["noaa", "ecmwf"],
+			individual: false,
+		});
+	});
+
+	it("offers no mode for one provider, which stays checked", () => {
+		const form = new LaunchForm(utc);
+		input("individual").click();
 		providerBox("noaa")?.click();
 		providerBox("ecmwf")?.click();
-		expect(input("combined").checked).toBe(false);
-		expect(form.read().providers).toEqual(["noaa", "ecmwf"]);
-		input("combined").click();
-		expect(form.read().providers).toEqual([]);
+		expect(input("combined").disabled).toBe(true);
+		expect(input("individual").disabled).toBe(true);
+		expect(providerBox("metoffice")?.disabled).toBe(true);
+		expect(form.read()).toMatchObject({
+			providers: ["metoffice"],
+			individual: false,
+		});
 		providerBox("noaa")?.click();
-		providerBox("noaa")?.click();
-		expect(input("combined").checked).toBe(true);
+		expect(input("individual").disabled).toBe(false);
+		expect(form.read().individual).toBe(true);
 	});
 
 	it("keeps a linked forecast choice once the datasets load", () => {

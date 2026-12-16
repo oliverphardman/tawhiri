@@ -33,6 +33,8 @@ pnpm run build
 - Single launches or a week of repeated launches, from any mix of forecast
   providers, with the credit each provider's licence requires shown beside the
   data.
+- Providers averaged into one path, or predicted individually with a colour for
+  each.
 - Times in the device's time zone, or any other chosen under Advanced options.
   Links and downloads stay in UTC.
 - Coordinates pasted as "latitude, longitude", including from a map's address,

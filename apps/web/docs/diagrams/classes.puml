@@ -20,6 +20,8 @@ package api {
 package prediction {
   interface LaunchSettings
   class "predictionQuery()" as Query <<function>>
+  class "providerQueries(), fetchPredictions()" as Request <<function>>
+  class "providerLabel(), providerColour()" as Providers <<function>>
   class Prediction {
     {static} fromResponse(response, settings)
     flights
@@ -113,7 +115,12 @@ PredictorApp --> ResultsPanel
 PredictorApp --> FlightViewer
 PredictorApp --> PredictionMap
 PredictorApp --> SavedFlights
-PredictorApp ..> Query
+PredictorApp ..> Request
+Request ..> Query
+Request --> TawhiriClient
+PredictionMap ..> Providers
+FlightViewer ..> Providers
+ProviderPicker ..> Providers
 PredictorApp ..> Permalink
 PredictorApp ..> Prediction : creates
 TawhiriClient ..> ApiError : throws

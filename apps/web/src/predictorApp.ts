@@ -6,7 +6,8 @@ import type { FlightViewer } from "./player/flightViewer.ts";
 import type { Position } from "./prediction/geography.ts";
 import { fromPermalink, toPermalink } from "./prediction/permalink.ts";
 import { Prediction } from "./prediction/prediction.ts";
-import { hasPassed, predictionQuery } from "./prediction/query.ts";
+import { hasPassed } from "./prediction/query.ts";
+import { fetchPredictions, providerQueries } from "./prediction/request.ts";
 import {
 	DEFAULT_SETTINGS,
 	InvalidSettings,
@@ -84,15 +85,18 @@ export class PredictorApp {
 	async predict(settings = this.form.read()): Promise<Prediction | null> {
 		const request = this.beginRequest();
 		try {
-			const query = predictionQuery(settings, new Date());
+			const queries = providerQueries(settings, new Date());
 			this.writeLink(settings);
 			this.form.setBusy(true);
-			const response = await this.client.predict(query);
+			const { response, failures } = await fetchPredictions(
+				this.client,
+				queries,
+			);
 			if (request !== this.latestRequest) {
 				return null;
 			}
 			const prediction = Prediction.fromResponse(response, settings);
-			return this.show(prediction) ? prediction : null;
+			return this.show(prediction, failures) ? prediction : null;
 		} catch (error) {
 			if (!(error instanceof ApiError || error instanceof InvalidSettings)) {
 				this.results.showError("Something went wrong showing the prediction.");
@@ -151,13 +155,16 @@ export class PredictorApp {
 		return ++this.latestRequest;
 	}
 
-	private show(prediction: Prediction): boolean {
+	private show(
+		prediction: Prediction,
+		failures: readonly string[] = [],
+	): boolean {
 		if (prediction.flights.length === 0) {
 			this.results.showError(prediction.failure);
 			return false;
 		}
 		this.prediction = prediction;
-		this.results.show(prediction);
+		this.results.show(prediction, failures);
 		this.viewer.show(prediction);
 		this.writeLink(prediction.pinnedSettings);
 		return true;

@@ -150,16 +150,26 @@
 
 					<fieldset>
 						<legend>Forecast</legend>
-						<label class="check wide">
-							<input type="radio" id="combined" checked />
-							Combined (all providers)
-						</label>
 						<div
 							id="providers"
 							class="wide"
 							role="group"
 							aria-label="Providers"
 						></div>
+						<div
+							class="wide modes"
+							role="radiogroup"
+							aria-label="How to use the providers"
+						>
+							<label class="check">
+								<input type="radio" name="mode" id="combined" checked />
+								Combined
+							</label>
+							<label class="check">
+								<input type="radio" name="mode" id="individual" />
+								Individual
+							</label>
+						</div>
 					</fieldset>
 				</form>
 
@@ -205,6 +215,12 @@
 					aria-label="Playback speed"
 					title="1x is five minutes of flight a second"
 				></select>
+				<div
+					id="legend"
+					role="group"
+					aria-label="Forecast provider"
+					hidden
+				></div>
 				<span id="flight-stats" title="Flight time and range"></span>
 				<output id="clock"></output>
 			</div>

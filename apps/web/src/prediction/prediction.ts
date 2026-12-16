@@ -6,7 +6,7 @@ export class Prediction {
 	private constructor(
 		readonly settings: LaunchSettings,
 		readonly response: PredictionResponse,
-		/** The flights that could be predicted, earliest first. */
+		/** The flights that could be predicted, earliest first for each provider. */
 		readonly flights: readonly Flight[],
 	) {}
 

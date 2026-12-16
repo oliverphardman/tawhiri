@@ -28,6 +28,9 @@ export function toPermalink(settings: LaunchSettings): URLSearchParams {
 	if (settings.providers.length > 0) {
 		link.set("dataset_providers", settings.providers.join(","));
 	}
+	if (settings.individual) {
+		link.set("provider_mode", "individual");
+	}
 	if (settings.pointSeconds !== DEFAULT_POINT_SECONDS) {
 		link.set("trajectory_prediction_interval", String(settings.pointSeconds));
 	}
@@ -76,6 +79,9 @@ export function fromPermalink(link: URLSearchParams): Partial<LaunchSettings> {
 		settings.providers = providers
 			.split(",")
 			.filter((name) => /^[a-z]+$/.test(name) && name !== "combined");
+	}
+	if (link.get("provider_mode") === "individual") {
+		settings.individual = true;
 	}
 	return settings;
 }

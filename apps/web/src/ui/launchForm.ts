@@ -127,6 +127,9 @@ export class LaunchForm {
 		if (settings.providers) {
 			this.providers.set(settings.providers);
 		}
+		if (settings.individual !== undefined) {
+			this.providers.setIndividual(settings.individual);
+		}
 		if (settings.time !== undefined) {
 			this.setTime(settings.time);
 		}
@@ -144,7 +147,7 @@ export class LaunchForm {
 			descentRate: this.descentRate.valueAsNumber,
 			profile: this.profile.value as Profile,
 			repeat: this.repeat.value as Repeat,
-			providers: this.providers.value,
+			...this.providers.value,
 			pointSeconds: this.pointSeconds.valueAsNumber,
 		};
 	}

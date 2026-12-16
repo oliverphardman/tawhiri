@@ -27,8 +27,10 @@ export interface LaunchSettings {
 	descentRate: number;
 	profile: Profile;
 	repeat: Repeat;
-	/** Empty combines every provider. */
+	/** Empty uses every provider. */
 	providers: readonly string[];
+	/** Predicts each provider separately instead of averaging them. */
+	individual: boolean;
 	/** Seconds between trajectory points. */
 	pointSeconds: number;
 }
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: LaunchSettings = {
 	profile: "standard",
 	repeat: "single",
 	providers: [],
+	individual: false,
 	pointSeconds: DEFAULT_POINT_SECONDS,
 };
 

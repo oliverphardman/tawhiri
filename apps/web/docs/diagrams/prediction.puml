@@ -4,7 +4,8 @@ title Running a prediction in the web client
 actor User
 participant LaunchForm as Form
 participant PredictorApp as App
-participant "predictionQuery()" as Query
+participant "providerQueries()" as Query
+participant "fetchPredictions()" as Fetch
 participant TawhiriClient as Client
 participant "Tawhiri API" as API
 participant ResultsPanel as Results
@@ -20,22 +21,26 @@ alt a value is missing or in the past
   Query --> App : InvalidSettings
   App -> Results : showError(message)
 else
-  Query --> App : query
-  note right: a series is one request for a week\nof commencement times
+  Query --> App : queries
+  note right: one averaging the providers, or one\nfor each provider predicted apart.\nA series is one request for a week.
   App -> App : put the settings in the page address
-  App -> Client : predict(query)
-  Client -> API : GET /api/v2/predictions
-  alt refused or unreachable
-    Client --> App : ApiError
+  App -> Fetch : client, queries
+  loop each query, in parallel
+    Fetch -> Client : predict(query)
+    Client -> API : GET /api/v2/predictions
+    API --> Client : predictions, attributions
+    Client --> Fetch : response or ApiError
+  end
+  alt every request failed
+    Fetch --> App : ApiError
     App -> Results : showError(message)
   else
-    API --> Client : predictions, attributions
-    Client --> App : response
+    Fetch --> App : merged response, failures
     note right of App: ignored if a newer request was made
     App -> App : Prediction.fromResponse()
-    App -> Results : show(prediction)
+    App -> Results : show(prediction, failures)
     App -> Viewer : show(prediction)
-    Viewer -> Viewer : draw the flights, select the first
+    Viewer -> Viewer : draw the flights, coloured by provider,\nand select the first
     App -> App : pin the launch time in the page address
   end
 end

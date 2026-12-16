@@ -36,6 +36,19 @@ describe("exports", () => {
 		);
 	});
 
+	it("names the provider of each flight predicted apart", () => {
+		const apart = Prediction.fromResponse(
+			predictions({ ...entry([[0, 100]]), provider: "ecmwf" }),
+			settings({ individual: true }),
+		);
+		const [, csv, kml] = EXPORT_FORMATS.map((format) =>
+			format.serialise(apart),
+		);
+		expect(csv).toContain("provider,launch_time");
+		expect(csv).toContain("\necmwf,2026-05-01");
+		expect(kml).toContain("<name>ECMWF flight launching");
+	});
+
 	it("writes KML with escaped attributions", () => {
 		const kml = exported("KML");
 		expect(kml).toContain("Data &amp; &lt;credit>");

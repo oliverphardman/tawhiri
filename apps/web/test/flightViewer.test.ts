@@ -171,3 +171,38 @@ describe("FlightViewer", () => {
 		expect(input("speed").value).toBe("1");
 	});
 });
+
+describe("FlightViewer with providers predicted apart", () => {
+	const from = (provider: string, hours: number) => ({
+		...flight(hours),
+		provider,
+	});
+
+	it("keeps the timeline to one provider, chosen from the legend", () => {
+		const { viewer, map } = setUp();
+		viewer.show(
+			Prediction.fromResponse(
+				predictions(
+					from("noaa", 0),
+					from("noaa", 6),
+					from("ecmwf", 0),
+					from("ecmwf", 6),
+				),
+				settings({ individual: true }),
+			),
+		);
+		expect(byId("window-ticks").children).toHaveLength(2);
+		key("window-track", "ArrowRight");
+		const [noaa, ecmwf] = byId("legend").querySelectorAll("button");
+		expect(noaa?.getAttribute("aria-pressed")).toBe("true");
+		ecmwf?.click();
+		expect(map.select).toHaveBeenLastCalledWith(3, true);
+		expect(viewer.selected?.provider).toBe("ecmwf");
+		expect(ecmwf?.getAttribute("aria-pressed")).toBe("true");
+	});
+
+	it("has no legend for combined providers", () => {
+		setUp(0);
+		expect(byId("legend").hidden).toBe(true);
+	});
+});

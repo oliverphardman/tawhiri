@@ -17,6 +17,7 @@ export function settings(
 		profile: "standard",
 		repeat: "single",
 		providers: [],
+		individual: false,
 		pointSeconds: 60,
 		...overrides,
 	};
