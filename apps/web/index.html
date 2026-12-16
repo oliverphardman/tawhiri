@@ -19,6 +19,10 @@
 				<circle cx="15" cy="7" r="2" />
 				<circle cx="9" cy="17" r="2" />
 			</symbol>
+			<symbol id="icon-info" viewBox="0 0 24 24">
+				<circle cx="12" cy="12" r="9" />
+				<path d="M12 11v5m0-8h.01" />
+			</symbol>
 			<symbol id="icon-chevron" viewBox="0 0 24 24">
 				<path d="m6 15 6-6 6 6" />
 			</symbol>
@@ -30,6 +34,15 @@
 		<main id="panel">
 			<header id="panel-handle">
 				<h1>Tawhiri Predictor</h1>
+				<button
+					type="button"
+					id="open-forecasts"
+					class="icon"
+					aria-label="Forecasts available"
+					title="Forecasts available"
+				>
+					<svg aria-hidden="true"><use href="#icon-info" /></svg>
+				</button>
 				<button
 					type="button"
 					id="open-options"
@@ -149,11 +162,6 @@
 						></div>
 					</fieldset>
 				</form>
-
-				<details>
-					<summary>Forecasts available</summary>
-					<ul id="datasets"></ul>
-				</details>
 
 				<footer>
 					Originally by Cambridge University Spaceflight. With thanks to the
@@ -293,6 +301,12 @@
 			<p>Choose a format. Times in the file are in UTC.</p>
 			<div id="export-formats" class="buttons"></div>
 			<form method="dialog"><button>Cancel</button></form>
+		</dialog>
+
+		<dialog id="forecasts-dialog">
+			<h2>Forecasts available</h2>
+			<ul id="datasets"></ul>
+			<form method="dialog"><button>Close</button></form>
 		</dialog>
 
 		<dialog id="options-dialog">

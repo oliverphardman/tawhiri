@@ -108,9 +108,14 @@ bindOptionsDialog(preferences, () => {
 byId("share").addEventListener("click", () => {
 	void app.share();
 });
-byId("about-button").addEventListener("click", () => {
-	byId<HTMLDialogElement>("about-dialog").showModal();
-});
+for (const [button, dialog] of [
+	["open-forecasts", "forecasts-dialog"],
+	["about-button", "about-dialog"],
+] as const) {
+	byId(button).addEventListener("click", () => {
+		byId<HTMLDialogElement>(dialog).showModal();
+	});
+}
 
 app.start();
 void app.openLink(new URLSearchParams(window.location.search));
