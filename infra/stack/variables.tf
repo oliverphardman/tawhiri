@@ -40,22 +40,22 @@ variable "base_domain" {
   default     = "oliverhardman.dev"
 }
 
-variable "instance_type" {
-  description = "x86-64 instance that runs the API and the downloader."
-  type        = string
-  default     = "m7i-flex.large"
+variable "api_memory" {
+  description = "Memory of the API function in MB. CPU is allocated in proportion."
+  type        = number
+  default     = 1769
 }
 
-variable "data_volume_size" {
-  description = "Size in GB of the forecast and elevation volume."
+variable "ingest_cpu" {
+  description = "Fargate CPU units of the downloader."
   type        = number
-  default     = 200
+  default     = 2048
 }
 
-variable "api_workers" {
-  description = "Number of API worker processes."
+variable "ingest_memory" {
+  description = "Fargate memory of the downloader in MB."
   type        = number
-  default     = 4
+  default     = 8192
 }
 
 variable "rate_limit" {

@@ -61,13 +61,36 @@ data "aws_iam_policy_document" "github_deploy" {
       "ecs:*",
       "iam:*",
       "kms:*",
+      "lambda:*",
       "logs:*",
       "route53:*",
-      "ssm:GetParameter",
+      "scheduler:*",
       "wafv2:*",
     ]
 
     resources = ["*"]
+  }
+
+  statement {
+    sid = "ManageDataBucket"
+
+    actions = [
+      "s3:CreateBucket",
+      "s3:DeleteBucket",
+      "s3:DeleteBucketPolicy",
+      "s3:DeleteObject",
+      "s3:DeleteObjectVersion",
+      "s3:Get*",
+      "s3:List*",
+      "s3:PutBucket*",
+      "s3:PutEncryptionConfiguration",
+      "s3:PutLifecycleConfiguration",
+    ]
+
+    resources = [
+      "arn:aws:s3:::${local.name}-data-${var.account_id}",
+      "arn:aws:s3:::${local.name}-data-${var.account_id}/*",
+    ]
   }
 
   statement {

@@ -29,7 +29,10 @@ locals {
   host       = var.environment == "prod" ? "tawhiri" : "tawhiri-${var.environment}"
   zone_name  = "${local.host}.${var.base_domain}"
   api_domain = "api.${local.zone_name}"
-  api_port   = 8000
+  images = {
+    for component, repository in data.aws_ecr_repository.this :
+    component => "${repository.repository_url}:${var.image_tag}"
+  }
 }
 
 data "aws_ecr_repository" "this" {
@@ -51,30 +54,43 @@ module "network" {
   name = local.name
 }
 
+module "data" {
+  source = "../modules/data"
+
+  name = local.name
+}
+
 module "api" {
   source = "../modules/api"
 
+  name            = local.name
+  image           = local.images.api
+  memory          = var.api_memory
+  data_bucket_arn = module.data.bucket_arn
+  data_location   = module.data.location
+}
+
+module "ingest" {
+  source = "../modules/ingest"
+
   name              = local.name
   region            = var.region
-  images            = { for key, repository in data.aws_ecr_repository.this : key => "${repository.repository_url}:${var.image_tag}" }
-  port              = local.api_port
-  workers           = var.api_workers
-  instance_type     = var.instance_type
-  data_volume_size  = var.data_volume_size
+  image             = local.images.ingest
+  cpu               = var.ingest_cpu
+  memory            = var.ingest_memory
+  data_bucket_arn   = module.data.bucket_arn
+  data_location     = module.data.location
   subnet_id         = module.network.subnet_id
-  availability_zone = module.network.availability_zone
   security_group_id = module.network.security_group_id
 }
 
 module "cdn" {
   source = "../modules/cdn"
 
-  name              = local.name
-  domain_name       = local.api_domain
-  zone_id           = module.dns.zone_id
-  vpc_id            = module.network.vpc_id
-  security_group_id = module.network.security_group_id
-  instance          = module.api.instance
-  port              = local.api_port
-  rate_limit        = var.rate_limit
+  name          = local.name
+  domain_name   = local.api_domain
+  zone_id       = module.dns.zone_id
+  origin_domain = module.api.url_domain
+  function_name = module.api.function_name
+  rate_limit    = var.rate_limit
 }

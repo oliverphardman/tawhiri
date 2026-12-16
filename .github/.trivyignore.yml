@@ -1,17 +1,19 @@
 misconfigurations:
   - id: AWS-0017
     statement: "Application logs are not sensitive enough to warrant a customer-managed key."
-  - id: AWS-0027
-    statement: "The volume holds public forecast data; the AWS-managed key is enough."
   - id: AWS-0033
     statement: "Images are built from public source; default encryption is enough."
   - id: AWS-0034
-    statement: "Container Insights is not worth its cost for two tasks on one instance."
+    statement: "Container Insights is not worth its cost for one scheduled task."
+  - id: AWS-0066
+    statement: "Tracing adds little to a single function with no downstream services but S3."
   - id: AWS-0089
-    statement: "Access logging of the state bucket would need a second bucket for one deploy role."
+    statement: "Access logging would need another bucket; only the deploy role and the service use these."
+  - id: AWS-0090
+    statement: "Forecast data can be downloaded again, so old versions are only cost."
   - id: AWS-0104
     statement: "HTTPS to any address is needed to download forecasts from their publishers."
   - id: AWS-0132
-    statement: "State holds no secrets; SSE-S3 is enough."
+    statement: "Neither state nor forecast data holds secrets; SSE-S3 is enough."
   - id: AWS-0178
-    statement: "The instance accepts traffic only from CloudFront, so flow logs add little."
+    statement: "Only the downloader runs in the VPC and it accepts no traffic, so flow logs add little."

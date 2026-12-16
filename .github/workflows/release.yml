@@ -79,6 +79,8 @@ jobs:
           context: apps/api
           target: ${{ matrix.target }}
           platforms: linux/amd64
+          # Lambda cannot run an image published with an attestation index.
+          provenance: false
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

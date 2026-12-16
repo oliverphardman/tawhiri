@@ -1,128 +1,77 @@
-locals {
-  data_path = "/srv/tawhiri-data"
-  uid       = 10001
-
-  log_configuration = {
-    for component, group in aws_cloudwatch_log_group.this : component => {
-      logDriver = "awslogs"
-      options = {
-        awslogs-group         = group.name
-        awslogs-region        = var.region
-        awslogs-stream-prefix = component
-      }
-    }
-  }
-
-  # ECS returns these empty, and omitting them would replace the task definitions on every apply.
-  ecs_defaults = {
-    environment    = []
-    systemControls = []
-    volumesFrom    = []
-  }
-
-  hardening = {
-    readonlyRootFilesystem = true
-    linuxParameters = {
-      capabilities = { add = [], drop = ["ALL"] }
-      tmpfs        = [{ containerPath = "/tmp", size = 128 }]
-    }
-  }
-}
-
-resource "aws_ecs_cluster" "this" {
-  name = var.name
-}
-
 resource "aws_cloudwatch_log_group" "this" {
-  for_each = toset(["api", "ingest"])
-
-  name              = "/${var.name}/${each.key}"
+  name              = "/${var.name}/api"
   retention_in_days = 30
 }
 
-data "aws_iam_policy_document" "instance_assume" {
+data "aws_iam_policy_document" "assume" {
   statement {
     actions = ["sts:AssumeRole"]
 
     principals {
       type        = "Service"
-      identifiers = ["ec2.amazonaws.com"]
+      identifiers = ["lambda.amazonaws.com"]
     }
   }
 }
 
+data "aws_iam_policy_document" "this" {
+  statement {
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.this.arn}:*"]
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${var.data_bucket_arn}/*"]
+  }
+
+  # Without it, a missing object is reported as access denied.
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [var.data_bucket_arn]
+  }
+}
+
 resource "aws_iam_role" "this" {
-  name               = "${var.name}-instance"
-  assume_role_policy = data.aws_iam_policy_document.instance_assume.json
+  name               = "${var.name}-api"
+  assume_role_policy = data.aws_iam_policy_document.assume.json
 }
 
-resource "aws_iam_role_policy_attachment" "this" {
-  for_each = toset([
-    "arn:aws:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role",
-    "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
-  ])
-
-  role       = aws_iam_role.this.name
-  policy_arn = each.value
+resource "aws_iam_role_policy" "this" {
+  name   = "api"
+  role   = aws_iam_role.this.id
+  policy = data.aws_iam_policy_document.this.json
 }
 
-resource "aws_iam_instance_profile" "this" {
-  name = "${var.name}-instance"
-  role = aws_iam_role.this.name
-}
+resource "aws_lambda_function" "this" {
+  function_name = "${var.name}-api"
+  role          = aws_iam_role.this.arn
+  package_type  = "Image"
+  image_uri     = var.image
+  memory_size   = var.memory
+  timeout       = 60
 
-data "aws_ssm_parameter" "ami" {
-  name = "/aws/service/ecs/optimized-ami/amazon-linux-2023/recommended/image_id"
-}
-
-resource "aws_instance" "this" {
-  ami                         = nonsensitive(data.aws_ssm_parameter.ami.value)
-  instance_type               = var.instance_type
-  subnet_id                   = var.subnet_id
-  vpc_security_group_ids      = [var.security_group_id]
-  iam_instance_profile        = aws_iam_instance_profile.this.name
-  associate_public_ip_address = true
-  user_data_replace_on_change = true
-
-  user_data = templatefile("${path.module}/user_data.sh", {
-    cluster   = aws_ecs_cluster.this.name
-    data_path = local.data_path
-    uid       = local.uid
-  })
-
-  metadata_options {
-    http_tokens                 = "required"
-    http_put_response_hop_limit = 1
+  environment {
+    variables = {
+      TAWHIRI_DATA                 = var.data_location
+      TAWHIRI_CACHE_MB             = floor(var.memory / 2)
+      AWS_LWA_PORT                 = "8000"
+      AWS_LWA_READINESS_CHECK_PATH = "/api/v2/openapi.json"
+      AWS_LWA_INVOKE_MODE          = "response_stream"
+    }
   }
 
-  root_block_device {
-    volume_type = "gp3"
-    volume_size = 30
-    encrypted   = true
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.this.name
   }
 
-  tags = { Name = var.name }
-
-  # A newer AMI must not replace the server in the middle of an unrelated release.
-  lifecycle {
-    ignore_changes = [ami]
-  }
-
-  depends_on = [aws_iam_role_policy_attachment.this]
+  depends_on = [aws_iam_role_policy.this]
 }
 
-resource "aws_ebs_volume" "this" {
-  availability_zone = var.availability_zone
-  type              = "gp3"
-  size              = var.data_volume_size
-  encrypted         = true
-
-  tags = { Name = "${var.name}-data" }
-}
-
-resource "aws_volume_attachment" "this" {
-  device_name                    = "/dev/xvdf"
-  volume_id                      = aws_ebs_volume.this.id
-  instance_id                    = aws_instance.this.id
-  stop_instance_before_detaching = true
+# Only the CloudFront distribution may call it; see the cdn module's permissions.
+resource "aws_lambda_function_url" "this" {
+  function_name      = aws_lambda_function.this.function_name
+  authorization_type = "AWS_IAM"
+  invoke_mode        = "RESPONSE_STREAM"
 }
