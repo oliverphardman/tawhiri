@@ -79,7 +79,8 @@ export class PredictionMap {
 		this.map = L.map(element, {
 			layers: [streets, this.flights, this.events],
 			zoomControl: false,
-			preferCanvas: true,
+			// The tolerance makes thin paths easier to hover over and click.
+			renderer: L.canvas({ tolerance: 5 }),
 		}).setView([52.2, 0.1], 8);
 		L.control.zoom({ position: "topright" }).addTo(this.map);
 		L.control
@@ -152,6 +153,13 @@ export class PredictionMap {
 				...pathStyle(flight),
 				bubblingMouseEvents: false,
 			});
+			const launch =
+				flight.profile === "reverse" ? "Estimated launch" : "Launch";
+			path.bindTooltip(
+				() =>
+					`${prefix(flight)}${launch} ${this.zone.format(flight.start.time)}`,
+				{ sticky: true },
+			);
 			path.on("click", () => picked(index));
 			return path.addTo(this.flights);
 		});
