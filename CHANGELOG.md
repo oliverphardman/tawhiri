@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.7.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.6.0...v2.7.0) (2026-12-16)
+
+
+### Features
+
+* **api:** cache predictions made from named dataset versions ([3ad9f75](https://github.com/oliverphardman/tawhiri-batch/commit/3ad9f7594b89d18984dda9fd157634ec1498c709))
+* **web:** ask for the latest dataset versions by name ([2626e8e](https://github.com/oliverphardman/tawhiri-batch/commit/2626e8e3cbfb7f02abf0b41200f783f3db289a81))
+* **web:** prefetch predictions while values are changed ([554097a](https://github.com/oliverphardman/tawhiri-batch/commit/554097a103a96b1572436f7398739d56d503da72))
+* **web:** replace the save, share and export buttons with icons ([96954fe](https://github.com/oliverphardman/tawhiri-batch/commit/96954fe1ab6baac0c902ed072934632a0895c972))
+* **web:** show a path's launch time on hover ([d690924](https://github.com/oliverphardman/tawhiri-batch/commit/d69092440274b3eb670c6c10466ce94121ab88a1))
+
+
+### Fixes
+
+* **web:** keep the launch site fixed while a prediction is shown ([bcd5b27](https://github.com/oliverphardman/tawhiri-batch/commit/bcd5b277f20b1d0dc3012a3c011a90b7f37d0a62))
+
 ## [2.6.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.5.1...v2.6.0) (2026-12-16)
 
 
