@@ -1,6 +1,6 @@
 misconfigurations:
   - id: AWS-0017
-    statement: "Application logs are not sensitive enough to warrant a customer-managed key."
+    statement: "Application logs, and 30 days of access logs, do not warrant a customer-managed key."
   - id: AWS-0033
     statement: "Images are built from public source; default encryption is enough."
   - id: AWS-0034

@@ -103,6 +103,13 @@ module "cdn" {
   rate_limit      = var.rate_limit
 }
 
+module "api_access_logs" {
+  source = "../modules/access_logs"
+
+  name             = "${local.name}-api"
+  distribution_arn = module.cdn.distribution_arn
+}
+
 module "web_certificate" {
   source = "../modules/certificate"
 
@@ -118,6 +125,13 @@ module "web" {
   zone_id         = module.dns.zone_id
   certificate_arn = module.web_certificate.arn
   api_origin      = "https://${local.api_domain}"
+}
+
+module "web_access_logs" {
+  source = "../modules/access_logs"
+
+  name             = "${local.name}-web"
+  distribution_arn = module.web.distribution_arn
 }
 
 # The API's certificate moved out of the cdn module so the site could share the code.

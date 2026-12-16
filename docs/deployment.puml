@@ -41,6 +41,8 @@ Ingest --> Data : writes
 Ingest --> Publishers : HTTPS
 API --> Logs
 Ingest --> Logs
+CDN --> Logs : access logs
+SiteCDN --> Logs : access logs
 
 Release --> ECR : push images (OIDC role)
 Release --> State : terraform apply

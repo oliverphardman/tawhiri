@@ -7,7 +7,7 @@ Hosts the API at `https://api.tawhiri.oliverhardman.dev` and the web client at
 | Directory | Applied | Holds |
 | --- | --- | --- |
 | `bootstrap/` | By hand, rarely | State bucket, container registry, GitHub deploy role |
-| `stack/` | By the Release workflow | DNS zone, data bucket, API function, downloader, site bucket, CloudFront |
+| `stack/` | By the Release workflow | DNS zone, data bucket, API function, downloader, site bucket, CloudFront and its access logs |
 | `modules/` | | The parts of `stack/` |
 
 The parent zone, `oliverhardman.dev`, is managed by the private `domains`
@@ -67,6 +67,9 @@ terraform -chdir=stack apply -var-file=environments/prod.tfvars -var image_tag=<
 ## Operating
 
 - Logs are in CloudWatch under `/tawhiri-prod/api` and `/tawhiri-prod/ingest`.
+- CloudFront access logs, one JSON record per request, are in `us-east-1` under
+  `/aws/vendedlogs/cloudfront/tawhiri-prod-api` and `…-web`. They include client
+  IP addresses and are kept for 30 days.
 - There are no servers to log in to or patch.
 - Changes to `bootstrap/`, such as new permissions for the deploy role, must be
   applied by hand before the release that needs them.
