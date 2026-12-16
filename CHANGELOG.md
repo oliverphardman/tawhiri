@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.2.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.1.0...v2.2.0) (2026-12-16)
+
+
+### Features
+
+* **api:** read tiled forecasts and elevation from a directory or S3 ([545930e](https://github.com/oliverphardman/tawhiri-batch/commit/545930ed24705ddae739a9519639322d14a573de))
+* **infra:** serve the API from Lambda and ingest on scheduled Fargate ([3536a76](https://github.com/oliverphardman/tawhiri-batch/commit/3536a764612898afad7be188e5be6f07d2e56b01))
+
+
+### Fixes
+
+* **infra:** stop replacing the ECS tasks on every apply ([8bf905d](https://github.com/oliverphardman/tawhiri-batch/commit/8bf905dbbbf2ff88c41f2804e8c1848c6b082d97))
+
 ## [2.1.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.0.0...v2.1.0) (2026-12-16)
 
 
