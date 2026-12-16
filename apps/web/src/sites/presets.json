@@ -1,0 +1,68 @@
+[
+  {
+    "name": "Churchill",
+    "latitude": 52.2135,
+    "longitude": 0.0964,
+    "altitude": 0
+  },
+  {
+    "name": "Adelaide",
+    "latitude": -34.9499,
+    "longitude": 138.5194,
+    "altitude": 0
+  },
+  {
+    "name": "Ararat",
+    "latitude": -37.294,
+    "longitude": 142.9374,
+    "altitude": 295
+  },
+  {
+    "name": "Auburn",
+    "latitude": -34.0297,
+    "longitude": 138.6917,
+    "altitude": 306
+  },
+  {
+    "name": "Boston Spa",
+    "latitude": 53.8997,
+    "longitude": -1.3629,
+    "altitude": 0
+  },
+  {
+    "name": "Cookstown",
+    "latitude": 54.632162,
+    "longitude": -6.757982,
+    "altitude": 60
+  },
+  {
+    "name": "Elsworth",
+    "latitude": 52.2511,
+    "longitude": -0.0927,
+    "altitude": 0
+  },
+  {
+    "name": "Mt Barker",
+    "latitude": -35.0765,
+    "longitude": 138.8569,
+    "altitude": 360
+  },
+  {
+    "name": "Preston St Mary",
+    "latitude": 52.1215,
+    "longitude": 0.8078,
+    "altitude": 70
+  },
+  {
+    "name": "Ross-on-Wye",
+    "latitude": 51.95023,
+    "longitude": -2.5445,
+    "altitude": 150
+  },
+  {
+    "name": "Tullamarine",
+    "latitude": -37.6656,
+    "longitude": 144.8319,
+    "altitude": 0
+  }
+]

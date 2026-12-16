@@ -1,0 +1,44 @@
+@startuml
+title Running a prediction in the web client
+
+actor User
+participant LaunchForm as Form
+participant PredictorApp as App
+participant "predictionQuery()" as Query
+participant TawhiriClient as Client
+participant "Tawhiri API" as API
+participant ResultsPanel as Results
+participant PredictionMap as Map
+
+User -> Form : Run prediction
+Form -> App : predict()
+App -> Form : read()
+App -> Map : clear()
+App -> Results : clear()
+App -> Query : settings, now
+alt a value is missing or in the past
+  Query --> App : InvalidSettings
+  App -> Results : showError(message)
+else
+  Query --> App : query
+  note right: a series is one request for a week\nof commencement times
+  App -> App : put the settings in the page address
+  App -> Client : predict(query)
+  Client -> API : GET /api/v2/predictions
+  alt refused or unreachable
+    Client --> App : ApiError
+    App -> Results : showError(message)
+  else
+    API --> Client : predictions, attributions
+    Client --> App : response
+    note right of App: ignored if a newer request was made
+    App -> App : Flight.fromEntry() for each
+    App -> Results : show(flights, requested, attributions)
+    alt one launch
+      App -> Map : showFlight(flight)
+    else
+      App -> Map : showSeries(flights)
+    end
+  end
+end
+@enduml

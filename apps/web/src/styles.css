@@ -1,0 +1,204 @@
+:root {
+	font-family: system-ui, sans-serif;
+	font-size: 14px;
+	--accent: #0070a3;
+	--surface: rgb(255 255 255 / 92%);
+}
+
+html,
+body,
+#map {
+	height: 100%;
+	margin: 0;
+}
+
+#map.picking {
+	cursor: crosshair;
+}
+
+#panel,
+#cursor {
+	position: absolute;
+	z-index: 1000;
+	background: var(--surface);
+	box-shadow: 0 1px 6px rgb(0 0 0 / 35%);
+}
+
+#panel {
+	top: 10px;
+	left: 10px;
+	box-sizing: border-box;
+	width: 23rem;
+	max-height: calc(100% - 20px);
+	overflow-y: auto;
+	padding: 0.75rem;
+	border-radius: 8px;
+}
+
+#panel.collapsed > :not(header) {
+	display: none;
+}
+
+#cursor {
+	right: 10px;
+	bottom: 24px;
+	padding: 0.25rem 0.5rem;
+	border-radius: 4px;
+}
+
+#cursor:empty {
+	display: none;
+}
+
+header,
+.row {
+	display: flex;
+	gap: 0.4rem;
+	align-items: center;
+}
+
+h1 {
+	flex: 1;
+	margin: 0;
+	font-size: 1.15rem;
+}
+
+h2 {
+	margin-top: 0;
+	font-size: 1.1rem;
+}
+
+#launch-form,
+#burst-form {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.5rem;
+	margin-block: 0.75rem;
+}
+
+label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 0;
+}
+
+label[hidden] {
+	display: none;
+}
+
+.wide {
+	grid-column: 1 / -1;
+}
+
+input,
+select,
+button {
+	box-sizing: border-box;
+	min-width: 0;
+	padding: 0.3rem 0.5rem;
+	font: inherit;
+}
+
+.row > input,
+.row > select {
+	flex: 1;
+}
+
+button {
+	cursor: pointer;
+}
+
+button.primary {
+	border: 0;
+	border-radius: 4px;
+	background: var(--accent);
+	color: white;
+	padding-block: 0.5rem;
+}
+
+button:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+#error {
+	color: #a00;
+}
+
+dl {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.2rem 0.6rem;
+}
+
+dt {
+	font-weight: 600;
+}
+
+dd {
+	margin: 0;
+}
+
+#warnings {
+	color: #8a5300;
+}
+
+#warnings:empty,
+#downloads:empty {
+	display: none;
+}
+
+#downloads {
+	display: flex;
+	gap: 1rem;
+}
+
+#attributions,
+#datasets {
+	font-size: 0.85rem;
+	color: #555;
+}
+
+dialog {
+	width: min(28rem, calc(100% - 2rem));
+	border: 1px solid var(--accent);
+	border-radius: 8px;
+}
+
+dialog details label {
+	margin-top: 0.4rem;
+}
+
+#burst-result {
+	display: block;
+	margin-block: 0.75rem;
+	white-space: pre-line;
+}
+
+#saved-sites {
+	padding: 0;
+}
+
+#saved-sites li {
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 0.3rem;
+	list-style: none;
+}
+
+@media (width <= 600px) {
+	#panel {
+		top: auto;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		width: auto;
+		max-height: 60%;
+		border-radius: 8px 8px 0 0;
+	}
+
+	#cursor {
+		display: none;
+	}
+}

@@ -1,0 +1,77 @@
+@startuml
+title Web client classes
+
+class PredictorApp {
+  start()
+  predict()
+  pickLaunchSite()
+  describeCursor(position)
+}
+
+package api {
+  class TawhiriClient {
+    predict(query)
+    latestDatasets()
+  }
+  class ApiError
+}
+
+package prediction {
+  interface LaunchSettings
+  class "predictionQuery()" as Query <<function>>
+  class Flight {
+    {static} fromEntry(entry, profile, floatAltitude)
+    start
+    turningPoint
+    end
+    durationSeconds
+  }
+  class "toCsv(), toKml()" as Export <<function>>
+  class "permalinks" as Permalink <<function>>
+}
+
+package ui {
+  class LaunchForm {
+    read()
+    apply(settings)
+    setSites(sites)
+    setDatasets(datasets)
+  }
+  class ResultsPanel {
+    show(flights, requested, attributions)
+    showDatasets(datasets)
+    showError(message)
+  }
+  class BurstDialog
+  class SitesDialog
+}
+
+class PredictionMap {
+  setLaunch(position)
+  pickPosition()
+  showFlight(flight)
+  showSeries(flights)
+}
+class SiteRepository {
+  list()
+  save(site)
+  remove(name)
+}
+class "calculateBurst()" as Calculator <<function>>
+
+PredictorApp --> TawhiriClient
+PredictorApp --> LaunchForm
+PredictorApp --> ResultsPanel
+PredictorApp --> PredictionMap
+PredictorApp ..> Query
+PredictorApp ..> Permalink
+PredictorApp ..> Flight : creates
+TawhiriClient ..> ApiError : throws
+Query ..> LaunchSettings
+LaunchForm ..> LaunchSettings : reads
+ResultsPanel ..> Export
+ResultsPanel ..> Flight
+PredictionMap ..> Flight
+BurstDialog ..> Calculator
+SitesDialog --> SiteRepository
+@enduml

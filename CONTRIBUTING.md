@@ -9,8 +9,8 @@
    git config core.hooksPath .githooks
    ```
 
-3. Install the tools the hooks and CI use: `pnpm`, [`uv`](https://docs.astral.sh/uv/),
-   a C compiler and `terraform`.
+3. Install the tools the hooks and CI use: Node, `pnpm`,
+   [`uv`](https://docs.astral.sh/uv/), a C compiler and `terraform`.
 
 ## Workflow
 

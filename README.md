@@ -14,17 +14,19 @@ High altitude balloon flight path prediction.
 | Path | What it is |
 | --- | --- |
 | [apps/api](apps/api) | The prediction API and the forecast downloader |
+| [apps/web](apps/web) | The map that uses the API |
 
-The API is served at <https://api.tawhiri.oliverhardman.dev/api/v2/docs>.
+Predictions can be made at <https://tawhiri.oliverhardman.dev>, and the API is
+served at <https://api.tawhiri.oliverhardman.dev/api/v2/docs>.
 
 ## Layout
 
 - `apps/`: one directory per app, each with its own code, tests and docs
-- `infra/`: the Terraform that [hosts the API on AWS](infra/README.md)
+- `infra/`: the Terraform that [hosts both on AWS](infra/README.md)
 - `docs/`: diagrams that span apps
-- `compose.yaml`: runs the apps together
+- `compose.yaml`: runs the API and downloader together
 
-To run everything with Docker:
+To run the API and downloader with Docker:
 
 ```sh
 docker compose up -d

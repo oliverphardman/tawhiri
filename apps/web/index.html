@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta
+			name="description"
+			content="Predict the flight path and landing site of a high altitude balloon."
+		/>
+		<title>Tawhiri Predictor</title>
+		<link rel="icon" href="/favicon.ico" />
+	</head>
+	<body>
+		<div id="map"></div>
+		<output id="cursor" aria-label="Pointer position"></output>
+
+		<main id="panel">
+			<header>
+				<h1>Tawhiri Predictor</h1>
+				<button type="button" id="about-button">About</button>
+				<button type="button" id="toggle-panel">Hide</button>
+			</header>
+
+			<form id="launch-form" novalidate>
+				<label class="wide">
+					Launch site
+					<span class="row">
+						<select id="site"></select>
+						<button type="button" id="edit-sites">Saved sites</button>
+					</span>
+				</label>
+				<label>
+					Latitude
+					<input id="latitude" type="number" step="any" />
+				</label>
+				<label>
+					Longitude
+					<input id="longitude" type="number" step="any" />
+				</label>
+				<button type="button" id="pick-position" class="wide">
+					Choose on the map
+				</button>
+				<label class="wide">
+					Launch altitude (m)
+					<input id="altitude" type="number" step="any" />
+				</label>
+				<label>
+					Date (UTC)
+					<input id="date" type="date" />
+				</label>
+				<label>
+					Time (UTC)
+					<span class="row">
+						<input id="time" type="time" />
+						<button type="button" id="launch-now">Now</button>
+					</span>
+				</label>
+				<label>
+					Ascent rate (m/s)
+					<input id="ascent-rate" type="number" step="any" value="5" />
+				</label>
+				<label id="target-altitude-field">
+					<span id="target-altitude-label">Burst altitude (m)</span>
+					<input id="target-altitude" type="number" step="any" value="30000" />
+				</label>
+				<label id="descent-rate-field">
+					Descent rate at sea level (m/s)
+					<input id="descent-rate" type="number" step="any" value="5" />
+				</label>
+				<button type="button" id="open-burst" class="wide">
+					Burst calculator
+				</button>
+				<label>
+					Flight profile
+					<select id="profile">
+						<option value="standard">Standard</option>
+						<option value="float">Float</option>
+						<option value="reverse">Reverse (ascent only)</option>
+					</select>
+				</label>
+				<label>
+					Predict
+					<select id="repeat">
+						<option value="single">One launch</option>
+						<option value="1_hour">Hourly for a week</option>
+						<option value="3_hour">3-hourly for a week</option>
+						<option value="6_hour">6-hourly for a week</option>
+						<option value="12_hour">12-hourly for a week</option>
+						<option value="daily">Daily for a week</option>
+					</select>
+				</label>
+				<label class="wide">
+					Forecast
+					<select id="provider">
+						<option value="combined">All combined</option>
+					</select>
+				</label>
+				<button type="submit" id="run" class="wide primary">
+					Run prediction
+				</button>
+			</form>
+
+			<section aria-live="polite">
+				<p id="error" role="alert" hidden></p>
+				<div id="summary"></div>
+				<ul id="warnings"></ul>
+				<p id="downloads"></p>
+				<div id="attributions"></div>
+			</section>
+
+			<details>
+				<summary>Forecasts available</summary>
+				<ul id="datasets"></ul>
+			</details>
+		</main>
+
+		<dialog id="sites-dialog">
+			<h2>Saved launch sites</h2>
+			<p>Sites are stored in this browser only.</p>
+			<ul id="saved-sites"></ul>
+			<form id="save-site-form" class="row">
+				<input
+					id="site-name"
+					maxlength="40"
+					placeholder="Name"
+					aria-label="Name of the current launch position"
+					required
+				/>
+				<button type="submit">Save current position</button>
+			</form>
+			<form method="dialog"><button>Close</button></form>
+		</dialog>
+
+		<dialog id="burst-dialog">
+			<h2>Burst calculator</h2>
+			<form id="burst-form">
+				<label>
+					Payload mass (g)
+					<input id="payload" type="number" value="1500" />
+				</label>
+				<label>
+					Balloon
+					<select id="balloon"></select>
+				</label>
+				<p class="wide">Give one target:</p>
+				<label>
+					Burst altitude (m)
+					<input id="target-burst" type="number" value="33000" />
+				</label>
+				<label>
+					Ascent rate (m/s)
+					<input id="target-rate" type="number" step="any" />
+				</label>
+				<details class="wide">
+					<summary>Constants</summary>
+					<label>
+						Gas
+						<select id="gas"></select>
+					</label>
+					<label>
+						Air density (kg/m³)
+						<input id="air-density" type="number" step="any" value="1.2050" />
+					</label>
+					<label>
+						Air density scale height (m)
+						<input id="air-scale" type="number" step="any" value="7238.3" />
+					</label>
+					<label>
+						Gravity (m/s²)
+						<input id="gravity" type="number" step="any" value="9.80665" />
+					</label>
+					<label>
+						Burst diameter (m)
+						<input id="burst-diameter" type="number" step="any" />
+					</label>
+					<label>
+						Drag coefficient
+						<input id="drag-coefficient" type="number" step="any" />
+					</label>
+				</details>
+			</form>
+			<output id="burst-result"></output>
+			<div class="row">
+				<button type="button" id="use-burst" class="primary">
+					Use these values
+				</button>
+				<form method="dialog"><button>Close</button></form>
+			</div>
+		</dialog>
+
+		<dialog id="about-dialog">
+			<h2>About</h2>
+			<p>
+				Predicts the flight path and landing site of a latex sounding balloon,
+				using the
+				<a href="https://api.tawhiri.oliverhardman.dev/api/v2/docs"
+					>Tawhiri API</a
+				>. No guarantee is given for the accuracy or reliability of its
+				predictions, and you use it entirely at your own risk.
+			</p>
+			<p>
+				Based on the
+				<a href="https://github.com/projecthorus/leaflet_predictor"
+					>SondeHub Leaflet predictor</a
+				>
+				by Mark Jessop, itself based on the Cambridge University Spaceflight
+				predictor by Jon Sowman, Adam Greig, Daniel Richman, Rich Wareham, Rob
+				Anderson, Fergus Noble and Ed Moore. The burst calculator was written by
+				Adam Greig, with maths from Steve Randall.
+			</p>
+			<p>
+				Free software under the
+				<a href="https://github.com/oliverphardman/tawhiri-batch">GNU GPL 3</a>.
+			</p>
+			<form method="dialog"><button>Close</button></form>
+		</dialog>
+
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>
