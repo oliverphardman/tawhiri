@@ -13,12 +13,12 @@ import "./styles.css";
 import { deviceTimeZone, TimeZone } from "./time/timeZone.ts";
 import { BurstDialog } from "./ui/burstDialog.ts";
 import { byId } from "./ui/dom.ts";
-import { FloatingPanel, NARROW_SCREEN } from "./ui/floatingPanel.ts";
 import { FlightsDialog } from "./ui/flightsDialog.ts";
 import { LaunchForm } from "./ui/launchForm.ts";
 import { mapInsets } from "./ui/layout.ts";
 import { bindOptionsDialog } from "./ui/optionsDialog.ts";
 import { ResultsPanel } from "./ui/resultsPanel.ts";
+import { SidePanel } from "./ui/sidePanel.ts";
 import { SitesDialog } from "./ui/sitesDialog.ts";
 
 const scheduler: FrameScheduler = {
@@ -29,12 +29,12 @@ const preferences = new PreferenceStore(
 	window.localStorage,
 	window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 );
-new FloatingPanel(preferences, window.matchMedia(NARROW_SCREEN));
+new SidePanel(preferences);
 const zone = new TimeZone(
 	() => preferences.get("timeZone") ?? deviceTimeZone(),
 );
 
-// The stylesheet moves the map's controls below the timeline on narrow screens.
+// The stylesheet keeps the map's controls clear of the timeline.
 const dock = byId("dock");
 new ResizeObserver(() => {
 	document.documentElement.style.setProperty(

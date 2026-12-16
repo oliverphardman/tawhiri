@@ -84,7 +84,7 @@ package ui {
     showPlayback(state)
   }
   interface NavigatorActions
-  class FloatingPanel
+  class SidePanel
   class SitesDialog
   class FlightsDialog
   class BurstDialog
@@ -141,7 +141,7 @@ Playback --> FrameScheduler
 PredictionMap --> FrameScheduler
 FlightViewer ..|> NavigatorActions
 TimeNavigator --> NavigatorActions
-FloatingPanel --> PreferenceStore
+SidePanel --> PreferenceStore
 SitesDialog --> SiteRepository
 FlightsDialog --> SavedFlights
 @enduml

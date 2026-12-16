@@ -4,8 +4,6 @@ export interface Preferences {
 	animate: boolean;
 	follow: boolean;
 	panelCollapsed: boolean;
-	/** Where the panel has been dragged to. Null leaves it in its corner. */
-	panelPosition: { left: number; top: number } | null;
 	playbackSpeed: number;
 	/** Null follows the device's time zone. */
 	timeZone: string | null;
@@ -26,7 +24,6 @@ export class PreferenceStore {
 			animate: !reducedMotion,
 			follow: false,
 			panelCollapsed: false,
-			panelPosition: null,
 			playbackSpeed: 1,
 			timeZone: null,
 			...this.stored(),
@@ -52,7 +49,7 @@ export class PreferenceStore {
 	private stored(): Partial<Preferences> {
 		try {
 			const stored: unknown = JSON.parse(this.storage.getItem(KEY) ?? "{}");
-			const { panelPosition, playbackSpeed, timeZone, ...flags } =
+			const { playbackSpeed, timeZone, ...flags } =
 				stored as Partial<Preferences>;
 			return {
 				...Object.fromEntries(
@@ -60,8 +57,6 @@ export class PreferenceStore {
 						([, value]) => typeof value === "boolean",
 					),
 				),
-				...(Number.isFinite(panelPosition?.left) &&
-					Number.isFinite(panelPosition?.top) && { panelPosition }),
 				...((PLAYBACK_SPEEDS as readonly unknown[]).includes(playbackSpeed) && {
 					playbackSpeed,
 				}),

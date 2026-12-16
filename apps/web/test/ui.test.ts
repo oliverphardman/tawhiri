@@ -5,11 +5,11 @@ import { SiteRepository } from "../src/sites/siteRepository.ts";
 import { TimeZone } from "../src/time/timeZone.ts";
 import { BurstDialog } from "../src/ui/burstDialog.ts";
 import { byId, create } from "../src/ui/dom.ts";
-import { FloatingPanel } from "../src/ui/floatingPanel.ts";
 import { FlightsDialog } from "../src/ui/flightsDialog.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { mapInsets } from "../src/ui/layout.ts";
 import { bindOptionsDialog } from "../src/ui/optionsDialog.ts";
+import { SidePanel } from "../src/ui/sidePanel.ts";
 import { SitesDialog } from "../src/ui/sitesDialog.ts";
 import { click, input, loadPage, paste, type, utc } from "./page.ts";
 
@@ -210,20 +210,6 @@ describe("BurstDialog", () => {
 });
 
 describe("options and panel", () => {
-	const narrow = (matches: boolean) =>
-		({ matches, addEventListener: vi.fn() }) as unknown as MediaQueryList;
-	const drag = () => {
-		for (const [name, x] of [
-			["pointerdown", 0],
-			["pointermove", 100],
-			["pointerup", 100],
-		] as const) {
-			byId("panel-handle").dispatchEvent(
-				new MouseEvent(name, { clientX: x, clientY: x, bubbles: true }),
-			);
-		}
-	};
-
 	it("remembers each option", () => {
 		const preferences = new PreferenceStore(window.localStorage, false);
 		const changed = vi.fn();
@@ -237,32 +223,21 @@ describe("options and panel", () => {
 		expect(changed).toHaveBeenCalledTimes(3);
 	});
 
-	it("collapses, drags and returns to its corner", () => {
+	it("collapses the panel and remembers it", () => {
 		const preferences = new PreferenceStore(window.localStorage, false);
-		new FloatingPanel(preferences, narrow(false));
+		new SidePanel(preferences);
 		byId("toggle-panel").click();
 		expect(byId("panel").classList.contains("collapsed")).toBe(true);
 		expect(byId("toggle-panel").getAttribute("aria-expanded")).toBe("false");
-		drag();
-		expect(byId("panel").style.left).toBe("100px");
-		byId("reset-panel").click();
-		expect(byId("panel").style.left).toBe("");
-	});
-
-	it("stays put on a narrow screen", () => {
-		const preferences = new PreferenceStore(window.localStorage, false);
-		new FloatingPanel(preferences, narrow(true));
-		drag();
-		expect(preferences.get("panelPosition")).toBeNull();
+		expect(preferences.get("panelCollapsed")).toBe(true);
 	});
 
 	const box = (left: number, width: number, height: number) =>
 		({ left, width, height, right: left + width }) as DOMRect;
 
 	it.each([
-		[box(10, 300, 700), { left: 310, right: 0, top: 0, bottom: 100 }],
-		[box(900, 300, 700), { left: 0, right: 300, top: 0, bottom: 100 }],
-		[box(10, 300, 40), { left: 0, right: 0, top: 0, bottom: 100 }],
+		[box(0, 300, 800), { left: 300, right: 0, top: 0, bottom: 100 }],
+		[box(0, 300, 60), { left: 0, right: 0, top: 0, bottom: 100 }],
 		[box(0, 1200, 300), { left: 0, right: 0, top: 100, bottom: 300 }],
 	])("keeps flights clear of a panel at %o", (panel, insets) => {
 		expect(mapInsets(box(0, 1200, 800), panel, box(0, 800, 100))).toEqual(
