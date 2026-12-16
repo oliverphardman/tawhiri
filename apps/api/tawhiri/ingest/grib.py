@@ -47,23 +47,22 @@ class GribSource(ForecastSource):
     @abstractmethod
     def messages(self, run_time, hour): ...
 
-    def write(self, run_time, values, workspace):
+    def write_step(self, run_time, hour, values, workspace):
+        messages = self.messages(run_time, hour)
         with ThreadPoolExecutor(self.workers) as pool:
-            for index, hour in enumerate(self.hours(run_time)):
-                messages = self.messages(run_time, hour)
-                contents = pool.map(
-                    lambda m: self._downloader.get(m.url, m.start, m.end), messages
+            contents = pool.map(
+                lambda m: self._downloader.get(m.url, m.start, m.end), messages
+            )
+            for message, content in zip(messages, contents, strict=True):
+                identity, field = decode(content, self.resolution)
+                expected = (
+                    SHORT_NAMES[message.variable],
+                    self.pressures[message.level],
+                    hour,
                 )
-                for message, content in zip(messages, contents, strict=True):
-                    identity, field = decode(content, self.resolution)
-                    expected = (
-                        SHORT_NAMES[message.variable],
-                        self.pressures[message.level],
-                        hour,
-                    )
-                    if identity != expected:
-                        raise DownloadError(f"Expected {expected}, received {identity}")
-                    values[index, message.level, message.variable] = field
+                if identity != expected:
+                    raise DownloadError(f"Expected {expected}, received {identity}")
+                values[message.level, message.variable] = field
 
     def _require_all(self, messages):
         expected = len(SHORT_NAMES) * len(self.pressures)

@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import FastAPI, Query
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.openapi.utils import get_openapi
 
 from tawhiri import __version__
@@ -16,9 +17,11 @@ from tawhiri.api.schemas import (
     PredictionResponse,
     Problem,
 )
+from tawhiri.cache import ByteCache
 from tawhiri.config import Settings
 from tawhiri.elevation import ElevationDataset
 from tawhiri.providers import COMBINED
+from tawhiri.storage import open_store
 from tawhiri.timestamps import format_datetime, format_timestamp
 from tawhiri.wind import WindCatalogue
 
@@ -44,8 +47,10 @@ def _problem_responses(*statuses):
 
 def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)):
     settings = settings or Settings.from_environment()
-    catalogue = WindCatalogue(settings.wind_dataset_dir)
-    elevation = elevation or ElevationDataset(settings.elevation_dataset)
+    blobs = open_store(settings.data)
+    cache = ByteCache(settings.cache_megabytes * 2**20)
+    catalogue = WindCatalogue(blobs, cache)
+    elevation = elevation or ElevationDataset(blobs, cache)
     handler = PredictionHandler(
         catalogue,
         elevation,
@@ -63,6 +68,7 @@ def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)
         docs_url=f"{_PREFIX}/docs",
         redoc_url=None,
     )
+    app.add_middleware(GZipMiddleware, compresslevel=5)
     problems.register(app)
 
     @app.get(

@@ -1,19 +1,18 @@
 import logging
-import shutil
+import tempfile
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 
 from tawhiri.ingest.source import CYCLE_HOURS
+from tawhiri.ingest.tiles import cut
 
 logger = logging.getLogger(__name__)
 
 _CANDIDATE_RUNS = 12
-_SPARE_BYTES = 2 * 10**9
-
-
-class InsufficientSpace(Exception):
-    pass
+# Long enough to spare downloads in progress and predictions still reading.
+_ABANDONED_AFTER = timedelta(hours=1)
 
 
 class Ingestor:
@@ -23,7 +22,7 @@ class Ingestor:
         self._clock = clock
 
     def update(self):
-        self._store.clean()
+        self._store.clean(self._clock() - _ABANDONED_AFTER)
         for run_time in self._wanted():
             if run_time not in self._store.run_times():
                 self._download(run_time)
@@ -56,19 +55,14 @@ class Ingestor:
     def _download(self, run_time):
         name = self._source.provider.label
         grid = self._source.grid(run_time)
-        self._store.directory.mkdir(parents=True, exist_ok=True)
-        free = shutil.disk_usage(self._store.directory).free
-        if free < grid.size + _SPARE_BYTES:
-            raise InsufficientSpace(
-                f"{name} needs {(grid.size + _SPARE_BYTES) / 1e9:.1f} GB, "
-                f"but only {free / 1e9:.1f} GB is free."
-            )
-        logger.info("Downloading %s %s (%.1f GB)", name, run_time, grid.size / 1e9)
-        with (
-            self._store.workspace() as workspace,
-            self._store.create(run_time, grid) as values,
-        ):
-            self._source.write(run_time, np.asarray(values), workspace)
+        values = np.empty(grid.shape[1:], dtype=np.float32)
+        logger.info("Downloading %s %s", name, run_time)
+        with tempfile.TemporaryDirectory() as workspace:
+            for step, hour in enumerate(grid.hours):
+                self._source.write_step(run_time, hour, values, Path(workspace))
+                tiles = memoryview(cut(values, grid)).cast("B")
+                self._store.write_step(run_time, step, tiles)
+        self._store.publish(run_time, grid)
         logger.info("Published %s %s", name, run_time)
 
     def _prune(self):
@@ -80,4 +74,4 @@ class Ingestor:
         for run_time in run_times[1:]:
             if run_time != longest:
                 logger.info("Removing %s %s", self._source.provider.label, run_time)
-                self._store.remove(run_time)
+                self._store.unpublish(run_time)

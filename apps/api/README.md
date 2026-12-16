@@ -20,14 +20,16 @@ Run these from this directory. To use Docker instead, see the
 [repository README](../../README.md).
 
 `uv sync` also rebuilds the Cython extensions after a `.pyx` file changes. Allow
-about 130 GB of disk for all three forecast providers; see
+about 140 GB of space for all three forecast providers; see
 [docs/wind_data.rst](docs/wind_data.rst).
 
 | Environment variable | Default |
 | --- | --- |
-| `TAWHIRI_WIND_DATASET_DIR` | `/srv/tawhiri-datasets` |
-| `TAWHIRI_ELEVATION_DATASET` | `/srv/ruaumoko-dataset` |
+| `TAWHIRI_DATA` | `/srv/tawhiri-data`, a directory or `s3://bucket/prefix` |
+| `TAWHIRI_CACHE_MB` | `512`, memory each process uses to keep data it has read |
 | `TAWHIRI_MAX_WINDOW_DAYS` | `14`, how far ahead a time may be requested |
+
+Storing the data in S3 needs the `s3` extra and the usual AWS credentials.
 
 ### Development
 

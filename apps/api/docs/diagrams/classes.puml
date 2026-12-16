@@ -35,6 +35,7 @@ package wind {
     select(names, run_time)
   }
   class ForecastSelection {
+    prefetch(lat, lng, start, end)
     covers(t)
     wind()
     warnings(field)
@@ -45,6 +46,10 @@ package wind {
     is_stale(now)
   }
   class Provider
+  class Run {
+    forecast()
+    tiles_near(lat, lng, start, end)
+  }
   class "WindField (Cython)" as WindField
   class "Forecast (Cython)" as Forecast
 }
@@ -70,31 +75,60 @@ Motion o-- WindField
 FlightProfile ..> Motion : creates
 FlightProfile ..> Terminator : creates
 
-class DatasetStore {
-  run_times()
-  open(run_time)
-  create(run_time, grid)
-  remove(run_time)
+package storage {
+  abstract class BlobStore {
+    refresh_seconds
+    {abstract} list(prefix)
+    {abstract} read(name, start, length)
+    {abstract} write(name, data)
+    {abstract} delete(name)
+  }
+  class DirectoryStore
+  class S3Store
 }
-class Dataset
+
+class ForecastStore {
+  run_times()
+  grid(run_time)
+  read_tile(run_time, grid, step, row, column)
+  write_step(run_time, step, data)
+  publish(run_time, grid)
+  unpublish(run_time)
+  clean(older_than)
+}
 class Grid
+class ByteCache {
+  get(key, load)
+}
 class ElevationDataset {
   get(lat, lng)
+}
+class ElevationLayout {
+  locate(lat, lng)
 }
 
 FlightProfile <|-- StandardProfile
 FlightProfile <|-- FloatProfile
 FlightProfile <|-- ReverseProfile
 
-WindCatalogue o-- DatasetStore
+BlobStore <|-- DirectoryStore
+BlobStore <|-- S3Store
+
+WindCatalogue o-- ForecastStore
+WindCatalogue o-- ByteCache
 WindCatalogue ..> ForecastSelection : creates
 ForecastSelection o-- ForecastSource
 ForecastSelection ..> WindField : creates
 ForecastSource o-- Provider
-ForecastSource o-- Forecast
+ForecastSource o-- Run
+Run o-- Grid
+Run ..> Forecast : creates one per prediction
 WindField o-- Forecast
-DatasetStore ..> Dataset : creates
-Dataset o-- Grid
+ForecastStore o-- BlobStore
+ForecastStore ..> Grid : creates
+ElevationDataset o-- BlobStore
+ElevationDataset o-- ByteCache
+ElevationDataset o-- ElevationLayout
 
 PredictionHandler --> WindCatalogue
 PredictionHandler --> PredictionService

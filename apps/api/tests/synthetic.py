@@ -1,6 +1,9 @@
 from datetime import UTC, datetime
 
-from tawhiri.dataset import DatasetStore, Grid
+import numpy as np
+
+from tawhiri.dataset import ForecastStore, Grid
+from tawhiri.storage import DirectoryStore
 
 RUN_TIME = datetime(2026, 1, 1, 0, tzinfo=UTC)
 GROUND_ALTITUDE = 150.0
@@ -81,14 +84,35 @@ def write_dataset(
     pressures=PRESSURES,
     wind=default_wind,
 ):
-    grid = Grid(tuple(hours), tuple(pressures), 0.5)
-    with DatasetStore(directory / provider).create(run_time, grid) as values:
+    """Write a forecast that is zero everywhere but a patch, as sparse files."""
+    grid = Grid(tuple(hours), tuple(pressures), 0.5, tile_degrees=30)
+    run = directory / "wind" / provider / f"{run_time:%Y%m%d%H}"
+    run.mkdir(parents=True, exist_ok=True)
+    cells = grid.tile_cells
+    rows, columns = grid.tile_counts
+    tile_row = _LATITUDE_OFFSET // cells
+    for index, _ in enumerate(hours):
+        patch = np.zeros(
+            (len(pressures), 3, len(_LATITUDES), len(_LONGITUDES)), dtype=np.float32
+        )
         for level, pressure in enumerate(pressures):
-            for index, _ in enumerate(hours):
-                for lat in _LATITUDES:
-                    row = _LATITUDE_OFFSET + lat - _LATITUDES.start
-                    for lng in _LONGITUDES:
-                        u, v = wind(level, index, lat, lng)
-                        values[index, level, 0, row, lng] = height_of(pressure)
-                        values[index, level, 1, row, lng] = u
-                        values[index, level, 2, row, lng] = v
+            for i, lat in enumerate(_LATITUDES):
+                for j, lng in enumerate(_LONGITUDES):
+                    u, v = wind(level, index, lat, lng)
+                    patch[level, :, i, j] = height_of(pressure), u, v
+        first = np.zeros(grid.tile_shape, dtype=np.float32)
+        top = _LATITUDE_OFFSET - tile_row * cells
+        first[..., top : top + len(_LATITUDES), : len(_LONGITUDES)] = patch
+        # The westernmost tile repeats the first meridian as its eastern edge.
+        last = np.zeros(grid.tile_shape, dtype=np.float32)
+        last[..., top : top + len(_LATITUDES), -1] = patch[..., 0]
+        with open(run / f"{index:03d}.tiles", "wb") as handle:
+            for column, tile in ((0, first), (columns - 1, last)):
+                handle.seek((tile_row * columns + column) * grid.tile_size)
+                handle.write(tile.tobytes())
+            handle.truncate(rows * columns * grid.tile_size)
+    ForecastStore(DirectoryStore(directory), provider).publish(run_time, grid)
+
+
+def run_directory(directory, provider="noaa", run_time=RUN_TIME):
+    return directory / "wind" / provider / f"{run_time:%Y%m%d%H}"

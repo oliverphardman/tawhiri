@@ -23,13 +23,16 @@ ingest = [
     "numpy>=2",
     "tifffile>=2024.1",
 ]
+s3 = [
+    "boto3>=1.35",
+]
 
 [project.scripts]
 tawhiri-ingest = "tawhiri.ingest.cli:main"
 
 [dependency-groups]
 dev = [
-    "tawhiri[ingest]",
+    "tawhiri[ingest,s3]",
     "openapi-spec-validator>=0.7",
     "pytest>=8",
     "pyyaml>=6",

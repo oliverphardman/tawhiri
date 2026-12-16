@@ -5,6 +5,9 @@ services:
       target: api
     ports:
       - "8000:8000"
+    environment:
+      # Uvicorn worker processes.
+      WEB_CONCURRENCY: 4
     volumes:
       - data:/srv/tawhiri-data:ro
     restart: unless-stopped

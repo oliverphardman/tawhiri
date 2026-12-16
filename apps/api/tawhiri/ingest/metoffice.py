@@ -81,21 +81,20 @@ class MetOfficeSource(ForecastSource):
             for name, _ in _PARAMETERS.values()
         )
 
-    def write(self, run_time, values, workspace):
+    def write_step(self, run_time, hour, values, workspace):
+        paths = {key: workspace / f"{key}.nc" for key in _PARAMETERS}
         with ThreadPoolExecutor(len(_PARAMETERS)) as pool:
-            for index, hour in enumerate(self.hours(run_time)):
-                paths = {key: workspace / f"{key}.nc" for key in _PARAMETERS}
-                downloads = [
-                    pool.submit(
-                        self._downloader.download,
-                        self._url(run_time, hour, name),
-                        paths[key],
-                    )
-                    for key, (name, _) in _PARAMETERS.items()
-                ]
-                for download in downloads:
-                    download.result()
-                self._convert(paths, values[index])
+            downloads = [
+                pool.submit(
+                    self._downloader.download,
+                    self._url(run_time, hour, name),
+                    paths[key],
+                )
+                for key, (name, _) in _PARAMETERS.items()
+            ]
+            for download in downloads:
+                download.result()
+        self._convert(paths, values)
 
     def _convert(self, paths, levels):
         files = {key: netCDF4.Dataset(path) for key, path in paths.items()}

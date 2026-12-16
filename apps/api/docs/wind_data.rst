@@ -29,17 +29,17 @@ Forecasts
      - GFS
      - 0.5°, 47 levels to 1 hPa
      - 192 h, every 3 h
-     - 9.5 GB
+     - 12 GB
    * - ``ecmwf``
      - IFS open data
      - 0.25°, 14 levels to 10 hPa
      - up to 360 h (00/12 UTC) or 144 h (06/18 UTC)
-     - up to 15 GB
+     - up to 17 GB
    * - ``metoffice``
      - Global 10 km
      - resampled to 0.25°, 37 levels to 0.4 hPa
      - 168 h (00/12 UTC) or 66 h (06/18 UTC), every 3 h
-     - up to 25 GB
+     - up to 28 GB
 
 ECMWF has no levels between 50 and 10 hPa. Its forecast is every 3 hours to 144
 hours and every 6 hours after that, and is limited to one day more than
@@ -51,27 +51,38 @@ Retention
 
 For each provider the latest run is kept, and, if that run is a short one, the
 latest long run as well. A prediction uses the newest run covering each moment of
-a flight. A new run is written beside the old ones and published by a rename, so
-the predictor never sees part of a file. Allow about 130 GB for all three
-providers, including room to download the next runs, and the elevation data.
+a flight. A run is published by writing its manifest last, so the predictor never
+sees part of one. A superseded or abandoned run is removed an hour or more later.
+Allow about 140 GB for all three providers, including room for the next runs, and
+the elevation data.
 
 Files
 -----
 
-``TAWHIRI_WIND_DATASET_DIR`` holds a directory per provider with two files per
-run: ``YYYYMMDDHH.wind``, an array of 32-bit floats, and ``YYYYMMDDHH.json``,
-which lists its forecast hours, pressure levels and grid spacing. The array's
-axes are hour, pressure level, variable (height, eastward wind, northward wind),
-latitude from -90 and longitude from 0.
+``TAWHIRI_DATA`` is a directory, or an S3 location such as ``s3://bucket/prefix``,
+holding::
 
-The array is memory mapped, so only what a flight passes through is read.
+    wind/<provider>/<YYYYMMDDHH>/manifest.json
+    wind/<provider>/<YYYYMMDDHH>/<step>.tiles
+    elevation/manifest.json
+    elevation/<chunk>.tiles
+
+A forecast's manifest lists its forecast hours, pressure levels, grid spacing and
+tile size. There is one ``.tiles`` file per forecast hour, holding tiles of 5° by
+5° end to end, so that one tile is read with a single range request. A tile is an
+array of 32-bit floats with axes pressure level, variable (height, eastward wind,
+northward wind), latitude and longitude, and repeats its neighbours' first row and
+column so that interpolating never needs two tiles.
+
+Only the tiles a flight passes through are read, and each process keeps the most
+recently used ones in memory.
 
 Elevation
 ---------
 
-``TAWHIRI_ELEVATION_DATASET`` is 24 tiles of 16-bit heights from
-`Viewfinder Panoramas <https://viewfinderpanoramas.org>`_, in the format of
-Ruaumoko, 7.5 GB in all.
+The elevation data is 16-bit heights from
+`Viewfinder Panoramas <https://viewfinderpanoramas.org>`_, 7.5 GB in all, in 24
+files of blocks about 1° square.
 
 Interpolation
 -------------

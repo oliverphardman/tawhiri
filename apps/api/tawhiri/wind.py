@@ -1,11 +1,15 @@
 import logging
+import time
 from array import array
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from functools import partial
+from itertools import product
 
 from tawhiri import limits
-from tawhiri.dataset import DatasetStore
+from tawhiri.dataset import ForecastStore, Grid
 from tawhiri.errors import ForecastNotFound, ForecastUnavailable
 from tawhiri.interpolate import Forecast, WindField
 from tawhiri.providers import COMBINED, PROVIDERS, Provider
@@ -18,10 +22,62 @@ _ABOVE_ALL = (
 logger = logging.getLogger(__name__)
 
 
+# How far a flight typically drifts and how long it lasts, for fetching tiles early.
+_PREFETCH_DEGREES = 2.0
+_PREFETCH_SECONDS = 4 * 3600
+_PREFETCH_THREADS = 32
+
+
 @dataclass(frozen=True)
 class Run:
     run_time: datetime
-    forecast: Forecast
+    grid: Grid
+    load_tile: Callable
+    gap_level: int = -1
+
+    @property
+    def start(self):
+        return self.run_time.timestamp()
+
+    @property
+    def end(self):
+        return self.start + self.grid.hours[-1] * 3600.0
+
+    def forecast(self):
+        """A reader of this run. It holds its current tiles, so is not thread-safe."""
+        return Forecast(
+            self.load_tile,
+            self.start,
+            array("d", self.grid.hours),
+            len(self.grid.pressures),
+            self.grid.resolution,
+            self.grid.tile_cells,
+            self.gap_level,
+        )
+
+    def tiles_near(self, latitude, longitude, start, end):
+        """The tiles a flight from this position would probably read."""
+        hours = self.grid.hours
+        first = (start - self.start) / 3600
+        last = (end - self.start) / 3600
+        steps = [
+            step
+            for step in range(len(hours))
+            if (step + 1 == len(hours) or hours[step + 1] > first)
+            and (step == 0 or hours[step - 1] < last)
+        ]
+        degrees = self.grid.tile_degrees
+        tile_rows, tile_columns = self.grid.tile_counts
+        offsets = (-_PREFETCH_DEGREES, _PREFETCH_DEGREES)
+        rows = {
+            min(max(int((latitude + 90 + offset) // degrees), 0), tile_rows - 1)
+            for offset in offsets
+        }
+        columns = {
+            int((longitude + offset) % 360 // degrees) % tile_columns
+            for offset in offsets
+        }
+        return list(product(steps, rows, columns))
 
 
 def _gap_level(provider, pressures):
@@ -32,17 +88,16 @@ def _gap_level(provider, pressures):
     return pairs.index(bounds) if bounds in pairs else -1
 
 
-def _load(provider, store, run_time):
-    dataset = store.open(run_time)
-    grid = dataset.grid
-    forecast = Forecast(
-        dataset.values,
-        dataset.start,
-        array("d", grid.hours),
-        grid.resolution,
-        _gap_level(provider, grid.pressures),
-    )
-    return Run(run_time, forecast)
+def _load(provider, store, cache, run_time):
+    grid = store.grid(run_time)
+
+    def load_tile(step, row, column):
+        return cache.get(
+            (provider.name, run_time, step, row, column),
+            partial(store.read_tile, run_time, grid, step, row, column),
+        )
+
+    return Run(run_time, grid, load_tile, _gap_level(provider, grid.pressures))
 
 
 @dataclass(frozen=True)
@@ -56,14 +111,14 @@ class ForecastSource:
 
     @property
     def start(self):
-        return min(run.forecast.start for run in self.runs)
+        return min(run.start for run in self.runs)
 
     @property
     def end(self):
-        return max(run.forecast.end for run in self.runs)
+        return max(run.end for run in self.runs)
 
     def covers(self, t):
-        return any(run.forecast.start <= t <= run.forecast.end for run in self.runs)
+        return any(run.start <= t <= run.end for run in self.runs)
 
     def is_stale(self, now):
         age = now - self.latest.run_time
@@ -71,8 +126,20 @@ class ForecastSource:
 
 
 class ForecastSelection:
-    def __init__(self, sources):
+    def __init__(self, sources, executor):
         self.sources = sources
+        self._executor = executor
+
+    def prefetch(self, latitude, longitude, start, end):
+        """Load, in parallel, the tiles that flights from a position will likely need."""
+        requests = []
+        for source in self.sources:
+            for run in source.runs:
+                until = min(end + _PREFETCH_SECONDS, run.end)
+                if run.start <= start <= run.end:
+                    tiles = run.tiles_near(latitude, longitude, start, until)
+                    requests += [(run.load_tile, tile) for tile in tiles]
+        list(self._executor.map(lambda request: request[0](*request[1]), requests))
 
     @property
     def start(self):
@@ -95,7 +162,7 @@ class ForecastSelection:
 
     def wind(self):
         return WindField(
-            [[run.forecast for run in source.runs] for source in self.sources]
+            [[run.forecast() for run in source.runs] for source in self.sources]
         )
 
     def warnings(self, field):
@@ -133,13 +200,16 @@ class ForecastSelection:
 
 
 class WindCatalogue:
-    def __init__(self, directory, providers=PROVIDERS):
+    def __init__(self, blobs, cache, providers=PROVIDERS, clock=time.monotonic):
         self._providers = {provider.name: provider for provider in providers}
         self._stores = {
-            provider.name: DatasetStore(Path(directory) / provider.name)
-            for provider in providers
+            provider.name: ForecastStore(blobs, provider.name) for provider in providers
         }
-        self._cache = {}
+        self._cache = cache
+        self._refresh_seconds = blobs.refresh_seconds
+        self._clock = clock
+        self._listed = {}
+        self._executor = ThreadPoolExecutor(_PREFETCH_THREADS)
 
     def select(self, names, run_time=None):
         combined = names == [COMBINED]
@@ -155,7 +225,7 @@ class WindCatalogue:
                 self._reject(provider.label, run_time)
         if not sources:
             self._reject("wind", run_time)
-        return ForecastSelection(sources)
+        return ForecastSelection(sources, self._executor)
 
     @staticmethod
     def _reject(label, run_time):
@@ -164,8 +234,11 @@ class WindCatalogue:
         raise ForecastNotFound(f"No {label} dataset exists for the requested time.")
 
     def _runs(self, provider):
+        listed_at, cached = self._listed.get(provider.name, (None, {}))
+        now = self._clock()
+        if listed_at is not None and now - listed_at < self._refresh_seconds:
+            return list(cached.values())
         store = self._stores[provider.name]
-        cached = self._cache.get(provider.name, {})
         current = {}
         try:
             run_times = store.run_times()
@@ -175,11 +248,11 @@ class WindCatalogue:
         for run_time in run_times:
             try:
                 current[run_time] = cached.get(run_time) or _load(
-                    provider, store, run_time
+                    provider, store, self._cache, run_time
                 )
             except FileNotFoundError:
                 continue
             except (OSError, ValueError, KeyError, TypeError):
                 logger.exception("Cannot read %s %s", provider.name, run_time)
-        self._cache[provider.name] = current
+        self._listed[provider.name] = (now, current)
         return list(current.values())

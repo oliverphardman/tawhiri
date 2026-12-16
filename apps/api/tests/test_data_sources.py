@@ -1,37 +1,51 @@
-import mmap
-
 import pytest
 
-from tawhiri.elevation import ElevationDataset
+from tawhiri.cache import ByteCache
+from tawhiri.elevation import ElevationDataset, ElevationLayout
 from tawhiri.errors import ElevationUnavailable
+from tawhiri.storage import DirectoryStore
 
-TILE_SIZE = (5, 4)
+LAYOUT = ElevationLayout(chunk_size=(5, 4), block=1)
+
+
+def dataset(directory):
+    return ElevationDataset(DirectoryStore(directory), ByteCache(2**20), LAYOUT)
 
 
 @pytest.fixture
-def elevation_file(tmp_path):
-    path = tmp_path / "elevation"
-    cells = 4 * 6 * 4 * 5
-    path.write_bytes(bytes(cells * 2))
-    with path.open("r+b") as handle, mmap.mmap(handle.fileno(), 0) as mapped:
-        values = memoryview(mapped).cast("h", (4, 6, 4, 5))
-        values[0, 3, 0, 0] = 123
-        values.release()
-    return path
+def elevation_directory(tmp_path):
+    store = DirectoryStore(tmp_path)
+    for chunk in range(24):
+        heights = bytearray(2 * 3 * 4)
+        if chunk == 3:
+            memoryview(heights).cast("h")[0] = 123
+        store.write(LAYOUT.chunk_name(chunk), heights)
+    store.write(LAYOUT.MANIFEST, b"{}")
+    return tmp_path
 
 
-def test_elevation_is_read_from_its_tile(elevation_file):
-    dataset = ElevationDataset(str(elevation_file), TILE_SIZE)
-
-    assert dataset.get(90, 0) == 123
-    assert dataset.get(0, 0) == 0
+def test_elevation_is_read_from_its_chunk(elevation_directory):
+    assert dataset(elevation_directory).get(90, 0) == 123
+    assert dataset(elevation_directory).get(0, 0) == 0
 
 
 @pytest.mark.parametrize("latitude, longitude", [(-90, 0), (90.5, 90), (-91, 180)])
-def test_elevation_edges_stay_within_the_file(elevation_file, latitude, longitude):
-    assert ElevationDataset(str(elevation_file), TILE_SIZE).get(latitude, longitude) == 0
+def test_elevation_edges_stay_within_the_data(elevation_directory, latitude, longitude):
+    assert dataset(elevation_directory).get(latitude, longitude) == 0
 
 
 def test_missing_elevation_data(tmp_path):
     with pytest.raises(ElevationUnavailable):
-        ElevationDataset(str(tmp_path / "missing")).get(0, 0)
+        dataset(tmp_path).get(0, 0)
+
+
+def test_truncated_elevation_data(elevation_directory):
+    DirectoryStore(elevation_directory).write(LAYOUT.chunk_name(3), b"")
+
+    with pytest.raises(ElevationUnavailable):
+        dataset(elevation_directory).get(90, 0)
+
+
+def test_blocks_must_fit_the_chunks():
+    with pytest.raises(ValueError, match="do not fit"):
+        ElevationLayout(chunk_size=(5, 4), block=2)

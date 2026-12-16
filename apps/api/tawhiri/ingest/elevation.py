@@ -1,3 +1,4 @@
+import json
 import logging
 import string
 import tempfile
@@ -7,42 +8,47 @@ from pathlib import Path
 import numpy as np
 import tifffile
 
-from tawhiri.elevation import ElevationDataset
+from tawhiri.elevation import CHUNK_COLUMNS, CHUNK_ROWS, ElevationLayout
 from tawhiri.ingest.http import DownloadError
 
 logger = logging.getLogger(__name__)
 
 _BASE_URL = "https://viewfinderpanoramas.org/DEM/TIF15"
-_CHUNKS = string.ascii_uppercase[:24]
+_CHUNKS = string.ascii_uppercase[: CHUNK_ROWS * CHUNK_COLUMNS]
 
 
 class ElevationIngestor:
-    def __init__(
-        self,
-        downloader,
-        base_url=_BASE_URL,
-        tile_size=ElevationDataset.DEFAULT_TILE_SIZE,
-    ):
+    def __init__(self, downloader, blobs, base_url=_BASE_URL, layout=None):
         self._downloader = downloader
+        self._blobs = blobs
         self._base_url = base_url
-        columns, rows = tile_size
-        self._shape = (rows, columns)
+        self._layout = layout or ElevationLayout()
 
-    def build(self, path):
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        partial = path.with_name(path.name + ".partial")
+    def is_built(self):
         try:
-            with (
-                open(partial, "wb") as output,
-                tempfile.TemporaryDirectory(dir=path.parent) as workspace,
-            ):
-                for chunk in _CHUNKS:
-                    logger.info("Fetching elevation chunk %s", chunk)
-                    self._tile(chunk, Path(workspace)).tofile(output)
-            partial.replace(path)
-        finally:
-            partial.unlink(missing_ok=True)
+            self._blobs.read(ElevationLayout.MANIFEST)
+        except FileNotFoundError:
+            return False
+        return True
+
+    def build(self):
+        layout = self._layout
+        rows = layout.row_step // layout.block
+        columns = layout.column_step // layout.block
+        with tempfile.TemporaryDirectory() as workspace:
+            for index, chunk in enumerate(_CHUNKS):
+                logger.info("Fetching elevation chunk %s", chunk)
+                # The last row and column repeat the neighbouring chunks' first ones.
+                heights = self._tile(chunk, Path(workspace))[:-1, :-1]
+                blocks = np.ascontiguousarray(
+                    heights.reshape(rows, layout.block, columns, layout.block).swapaxes(
+                        1, 2
+                    )
+                )
+                self._blobs.write(layout.chunk_name(index), memoryview(blocks).cast("B"))
+        self._blobs.write(
+            ElevationLayout.MANIFEST, json.dumps({"complete": True}).encode()
+        )
 
     def _tile(self, chunk, workspace):
         archive = workspace / f"{chunk}.zip"
@@ -54,10 +60,10 @@ class ElevationIngestor:
             tile = tifffile.imread(image)
         except (KeyError, zipfile.BadZipFile, tifffile.TiffFileError) as error:
             raise DownloadError(f"Elevation chunk {chunk} is unreadable") from error
-        if tile.shape != self._shape or tile.dtype != np.int16:
+        if tile.shape != self._layout.chunk_shape or tile.dtype != np.int16:
             raise DownloadError(
                 f"Elevation chunk {chunk} is {tile.dtype} {tile.shape}, "
-                f"not int16 {self._shape}"
+                f"not int16 {self._layout.chunk_shape}"
             )
         archive.unlink()
         image.unlink()
