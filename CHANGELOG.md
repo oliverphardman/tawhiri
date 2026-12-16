@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.2.0...v2.3.0) (2026-12-16)
+
+
+### Features
+
+* **infra:** host the web client on S3 behind CloudFront ([1a05c32](https://github.com/oliverphardman/tawhiri-batch/commit/1a05c32bd9b7fa6c00e04673c259fea8ef75c972))
+* **web:** add a map client for the v2 API ([b13e73c](https://github.com/oliverphardman/tawhiri-batch/commit/b13e73ccf0c3aad2b8f4fb2b33cccff3e2b9e1c4))
+
+
+### Fixes
+
+* **ci:** stop tagging ECR images latest ([#4](https://github.com/oliverphardman/tawhiri-batch/issues/4)) ([ed4d60a](https://github.com/oliverphardman/tawhiri-batch/commit/ed4d60ac7404037e4e6136d71e9d2e6268bb2ef8))
+* **infra:** let browsers call the API from other sites ([d46a4b0](https://github.com/oliverphardman/tawhiri-batch/commit/d46a4b0482e216782b926dea8d6fa896263bf3a0))
+
 ## [2.2.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.1.0...v2.2.0) (2026-12-16)
 
 
