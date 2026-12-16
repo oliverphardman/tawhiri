@@ -17,12 +17,5 @@ services:
       - data:/srv/tawhiri-data
     restart: unless-stopped
 
-  elevation:
-    extends:
-      service: ingest
-    command: ["elevation"]
-    profiles: ["setup"]
-    restart: "no"
-
 volumes:
   data:

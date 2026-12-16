@@ -44,6 +44,15 @@ def _update(ingestors):
     return succeeded
 
 
+def _ensure_elevation(path):
+    if Path(path).exists():
+        return
+    try:
+        ElevationIngestor(Downloader()).build(path)
+    except Exception:
+        logger.exception("Elevation download failed")
+
+
 @contextmanager
 def _exclusive(directory):
     directory = Path(directory)
@@ -64,7 +73,7 @@ def _parser():
     commands = parser.add_subparsers(dest="command", required=True)
     for name, description in (
         ("wind", "Fetch the latest forecasts once."),
-        ("daemon", "Keep fetching forecasts as they are published."),
+        ("daemon", "Fetch forecasts as they are published, and any missing elevation."),
     ):
         command = commands.add_parser(name, help=description)
         command.add_argument(
@@ -97,5 +106,6 @@ def main(arguments=None):
         if options.command == "wind":
             return 0 if _update(ingestors) else 1
         while True:
+            _ensure_elevation(settings.elevation_dataset)
             _update(ingestors)
             time.sleep(options.poll_seconds)

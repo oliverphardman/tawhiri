@@ -16,7 +16,7 @@ RUN uv sync --locked --no-dev --no-editable --extra ingest
 
 FROM python:3.13-slim-trixie AS runtime
 
-RUN useradd --system tawhiri && \
+RUN useradd --system --uid 10001 tawhiri && \
   install -d -o tawhiri /srv/tawhiri-data
 ENV PATH=/app/.venv/bin:$PATH \
   TAWHIRI_WIND_DATASET_DIR=/srv/tawhiri-data/wind \

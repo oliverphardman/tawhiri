@@ -7,9 +7,10 @@ downloads anything itself.
 .. code:: bash
 
     $ uv sync --extra ingest
-    $ uv run tawhiri-ingest elevation   # once
     $ uv run tawhiri-ingest daemon      # keep running
 
+The daemon downloads the elevation data first if it is missing;
+``tawhiri-ingest elevation`` rebuilds it.
 ``tawhiri-ingest wind`` fetches the latest forecasts once, and ``--provider``
 limits either command to some providers.
 

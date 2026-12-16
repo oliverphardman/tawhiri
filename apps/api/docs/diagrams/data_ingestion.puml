@@ -11,6 +11,12 @@ database "Dataset directory" as Disk
 
 CLI -> CLI : lock the dataset directory
 loop every 10 minutes (daemon)
+  opt daemon, and no elevation dataset
+    CLI -> Downloader : elevation tiles
+    Downloader -> Publisher : request, retrying with backoff
+    CLI -> Disk : elevation
+    note right: a failure is logged\nand retried next time
+  end
   loop each provider
     CLI -> Ingestor : update()
     Ingestor -> Store : clean()

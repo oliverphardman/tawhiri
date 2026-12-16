@@ -23,7 +23,6 @@ With Docker:
 
 .. code:: bash
 
-    $ docker compose run --rm elevation
     $ docker compose up -d
 
 Configuration

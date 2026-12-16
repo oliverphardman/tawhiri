@@ -12,8 +12,7 @@ Needs [uv](https://docs.astral.sh/uv/), Python 3.11 or later and a C compiler.
 
 ```bash
 uv sync --all-extras
-uv run tawhiri-ingest elevation   # once, 7.5 GB
-uv run tawhiri-ingest daemon      # keep running; fetches the forecasts
+uv run tawhiri-ingest daemon      # keep running; fetches elevation and forecasts
 uv run uvicorn --factory tawhiri.api.app:create_app
 ```
 

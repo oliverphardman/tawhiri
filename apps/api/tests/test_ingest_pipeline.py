@@ -234,3 +234,43 @@ def test_elevation_command(tmp_path, monkeypatch):
 
     assert cli.main(["elevation"]) == 0
     assert built == [str(tmp_path / "dem")]
+
+
+class StopDaemon(Exception):
+    pass
+
+
+@pytest.mark.parametrize(
+    ("present", "fails", "expected_builds"),
+    [(False, False, 1), (False, True, 2), (True, False, 0)],
+)
+def test_daemon_builds_missing_elevation(
+    tmp_path, monkeypatch, present, fails, expected_builds
+):
+    elevation = tmp_path / "elevation"
+    if present:
+        elevation.touch()
+    monkeypatch.setenv("TAWHIRI_ELEVATION_DATASET", str(elevation))
+    monkeypatch.setenv("TAWHIRI_WIND_DATASET_DIR", str(tmp_path / "wind"))
+    builds, calls, polls = [], [], []
+
+    def build(_, path):
+        builds.append(path)
+        if fails:
+            raise OSError("unreachable")
+        elevation.touch()
+
+    def sleep(seconds):
+        polls.append(seconds)
+        if len(polls) == 2:
+            raise StopDaemon
+
+    monkeypatch.setattr(cli.ElevationIngestor, "build", build)
+    monkeypatch.setattr(cli, "_ingestors", lambda *_: [Recorder(calls)])
+    monkeypatch.setattr(cli.time, "sleep", sleep)
+
+    with pytest.raises(StopDaemon):
+        cli.main(["daemon"])
+
+    assert len(builds) == expected_builds
+    assert len(calls) == 2
