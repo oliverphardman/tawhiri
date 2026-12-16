@@ -344,11 +344,8 @@ legend {
 	float: left;
 	grid-column: 1 / -1;
 	padding: 0;
-	color: var(--muted);
-	font-size: 0.75rem;
-	font-weight: 700;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	font-size: 0.95rem;
+	font-weight: 600;
 }
 
 .wide {
