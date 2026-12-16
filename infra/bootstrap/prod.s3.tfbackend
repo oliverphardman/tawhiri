@@ -1,0 +1,5 @@
+bucket       = "tawhiri-prod-tfstate-965619007778"
+key          = "prod/bootstrap.tfstate"
+region       = "eu-west-2"
+encrypt      = true
+use_lockfile = true

@@ -24,4 +24,5 @@ jobs:
         with:
           scan-type: config
           scan-ref: .
+          trivyignores: .github/.trivyignore.yml
           exit-code: 1

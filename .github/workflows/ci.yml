@@ -40,3 +40,21 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+
+      - name: Format
+        run: terraform fmt -check -recursive infra
+
+      - name: Validate
+        run: |
+          for stack in bootstrap stack; do
+            terraform -chdir="infra/$stack" init -backend=false -input=false
+            terraform -chdir="infra/$stack" validate
+          done

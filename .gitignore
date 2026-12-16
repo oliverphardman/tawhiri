@@ -169,3 +169,6 @@ build/
 .pytest_cache/
 .ruff_cache/
 apps/api/tawhiri/*.c
+
+# Lock files written when the hook validates a module on its own
+infra/modules/*/.terraform.lock.hcl

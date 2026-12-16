@@ -61,4 +61,4 @@ jobs:
         run: |
           echo "### Released ${{ steps.release.outputs.tag_name }}" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "The Release workflow publishes the container images once the release is published." >> "$GITHUB_STEP_SUMMARY"
+          echo "The Release workflow deploys it to production once the release is published." >> "$GITHUB_STEP_SUMMARY"

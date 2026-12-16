@@ -48,3 +48,18 @@ updates:
     labels: [dependencies]
     commit-message:
       prefix: chore(deps)
+
+  - package-ecosystem: terraform
+    directories: [/infra/bootstrap, /infra/stack, /infra/modules/*]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/London
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+    commit-message:
+      prefix: chore(infra)
+    groups:
+      providers:
+        patterns: ["*"]

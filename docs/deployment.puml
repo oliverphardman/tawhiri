@@ -1,0 +1,41 @@
+@startuml
+title Tawhiri on AWS
+
+actor Client
+cloud "Forecast and elevation\npublishers" as Publishers
+
+package "GitHub" {
+  [Release workflow] as Release
+}
+
+node "AWS" {
+  [Route 53\ntawhiri.oliverhardman.dev] as DNS
+  [WAF rate limit] as WAF
+  [CloudFront] as CDN
+  [ECR] as ECR
+  [CloudWatch Logs] as Logs
+  database "Terraform state (S3)" as State
+
+  node "VPC" {
+    node "EC2 instance (ECS)" as Instance {
+      [api service\nuvicorn :8000] as API
+      [ingest service\ntawhiri-ingest daemon] as Ingest
+    }
+    database "EBS data volume" as Data
+  }
+}
+
+Client --> DNS : api.tawhiri.oliverhardman.dev
+Client --> CDN : HTTPS
+CDN -- WAF
+CDN --> API : HTTP over a VPC origin
+API --> Data : memory maps, read only
+Ingest --> Data : writes
+Ingest --> Publishers : HTTPS
+API --> Logs
+Ingest --> Logs
+
+Release --> ECR : push images (OIDC role)
+Release --> State : terraform apply
+Instance --> ECR : pull images
+@enduml
