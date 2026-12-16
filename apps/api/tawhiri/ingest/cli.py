@@ -7,6 +7,7 @@ from tawhiri.dataset import ForecastStore
 from tawhiri.ingest.ecmwf import EcmwfSource
 from tawhiri.ingest.elevation import ElevationIngestor
 from tawhiri.ingest.http import Downloader
+from tawhiri.ingest.invalidation import CdnInvalidator, DataListener
 from tawhiri.ingest.metoffice import MetOfficeSource
 from tawhiri.ingest.noaa import NoaaSource
 from tawhiri.ingest.pipeline import Ingestor
@@ -16,7 +17,15 @@ from tawhiri.storage import open_store
 logger = logging.getLogger("tawhiri.ingest")
 
 
-def _ingestors(settings, blobs, names):
+def _listener(settings):
+    if not settings.cdn_distribution_id:
+        return DataListener()
+    import boto3
+
+    return CdnInvalidator(settings.cdn_distribution_id, boto3.client("cloudfront"))
+
+
+def _ingestors(settings, blobs, names, listener):
     downloader = Downloader()
     sources = (
         NoaaSource(downloader),
@@ -24,7 +33,7 @@ def _ingestors(settings, blobs, names):
         MetOfficeSource(downloader),
     )
     return [
-        Ingestor(source, ForecastStore(blobs, source.provider.name))
+        Ingestor(source, ForecastStore(blobs, source.provider.name), listener=listener)
         for source in sources
         if source.provider.name in names
     ]
@@ -40,7 +49,7 @@ def _ensure_elevation(elevation):
     return True
 
 
-def _update(elevation, ingestors):
+def _update(elevation, ingestors, listener):
     succeeded = _ensure_elevation(elevation)
     for ingestor in ingestors:
         try:
@@ -48,6 +57,11 @@ def _update(elevation, ingestors):
         except Exception:
             logger.exception("Update failed")
             succeeded = False
+    try:
+        listener.flush()
+    except Exception:
+        logger.exception("Cache invalidation failed")
+        succeeded = False
     return succeeded
 
 
@@ -90,9 +104,10 @@ def main(arguments=None):
     if options.command == "elevation":
         elevation.build()
         return 0
-    ingestors = _ingestors(settings, blobs, options.provider or PROVIDER_NAMES)
+    listener = _listener(settings)
+    ingestors = _ingestors(settings, blobs, options.provider or PROVIDER_NAMES, listener)
     if options.command == "wind":
-        return 0 if _update(elevation, ingestors) else 1
+        return 0 if _update(elevation, ingestors, listener) else 1
     while True:
-        _update(elevation, ingestors)
+        _update(elevation, ingestors, listener)
         time.sleep(options.poll_seconds)

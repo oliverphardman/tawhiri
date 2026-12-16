@@ -9,11 +9,13 @@ from functools import partial
 from itertools import product
 
 from tawhiri import limits
-from tawhiri.dataset import ForecastStore, Grid
+from tawhiri.dataset import ForecastStore, Grid, format_run
 from tawhiri.errors import ForecastNotFound, ForecastUnavailable
 from tawhiri.interpolate import Forecast, WindField
 from tawhiri.providers import COMBINED, PROVIDERS, Provider
 
+# Limits how often requests for unknown runs can make the store be listed.
+_FORCED_REFRESH_SECONDS = 5
 _ABOVE_ALL = (
     "The trajectory went above the highest forecast wind level. "
     "Wind data will be unreliable there."
@@ -108,6 +110,11 @@ class ForecastSource:
     @property
     def latest(self):
         return self.runs[0]
+
+    @property
+    def version(self):
+        """Names exactly the runs in use, so that they can be asked for again."""
+        return ".".join(format_run(run.run_time) for run in self.runs)
 
     @property
     def start(self):
@@ -227,16 +234,42 @@ class WindCatalogue:
             self._reject("wind", run_time)
         return ForecastSelection(sources, self._executor)
 
+    def select_versions(self, versions):
+        """The runs named for each provider, as `ForecastSource.version` lists them."""
+        sources = []
+        for name, provider in self._providers.items():
+            if name not in versions:
+                continue
+            wanted = sorted(versions[name], reverse=True)
+            available = self._by_run_time(self._runs(provider))
+            if not available.keys() >= set(wanted):
+                # A run may have been published since the last listing.
+                available = self._by_run_time(
+                    self._runs(provider, _FORCED_REFRESH_SECONDS)
+                )
+            if not available.keys() >= set(wanted):
+                raise ForecastNotFound(
+                    f"That {provider.label} data is no longer available."
+                )
+            sources.append(ForecastSource(provider, [available[t] for t in wanted]))
+        return ForecastSelection(sources, self._executor)
+
+    @staticmethod
+    def _by_run_time(runs):
+        return {run.run_time: run for run in runs}
+
     @staticmethod
     def _reject(label, run_time):
         if run_time is None:
             raise ForecastUnavailable(f"No {label} data is available.")
         raise ForecastNotFound(f"No {label} dataset exists for the requested time.")
 
-    def _runs(self, provider):
+    def _runs(self, provider, max_age=None):
         listed_at, cached = self._listed.get(provider.name, (None, {}))
         now = self._clock()
-        if listed_at is not None and now - listed_at < self._refresh_seconds:
+        if max_age is None or max_age > self._refresh_seconds:
+            max_age = self._refresh_seconds
+        if listed_at is not None and now - listed_at < max_age:
             return list(cached.values())
         store = self._stores[provider.name]
         current = {}

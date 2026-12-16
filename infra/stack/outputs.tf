@@ -24,3 +24,8 @@ output "web_bucket" {
   description = "Where the release workflow uploads the built site."
   value       = module.web.bucket
 }
+
+output "api_distribution_id" {
+  description = "Whose cache the release workflow clears."
+  value       = module.cdn.distribution_id
+}

@@ -33,6 +33,7 @@ package prediction {
 package wind {
   class WindCatalogue {
     select(names, run_time)
+    select_versions(versions)
   }
   class ForecastSelection {
     prefetch(lat, lng, start, end)
@@ -131,6 +132,9 @@ ElevationDataset o-- ByteCache
 ElevationDataset o-- ElevationLayout
 
 PredictionHandler --> WindCatalogue
+class DataListener
+class CdnInvalidator
+DataListener <|-- CdnInvalidator
 PredictionHandler --> PredictionService
 PredictionHandler --> ElevationDataset
 PredictionHandler ..> PredictionQuery

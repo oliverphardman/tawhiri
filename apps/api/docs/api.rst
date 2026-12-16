@@ -33,6 +33,19 @@ warning to the prediction, as does a forecast more than 24 hours old.
 ``dataset`` selects a forecast run time. ``combined`` then uses the providers
 that have that run.
 
+Caching
+-------
+
+``datasets/latest`` gives each provider a ``version``. Pass them as
+``dataset_versions=noaa:<version>,ecmwf:<version>``, in place of the two
+parameters above, with ``commence_window_start_date`` and
+``commence_window_start_time``, and the response is marked as permanent. A
+version stops being served (404) once newer data replaces it, so ask for the
+latest again. These predictions carry no warning about the forecast's age.
+
+Other predictions are marked ``no-store``. ``datasets/latest`` and ``elevation``
+may be cached for an hour.
+
 Profiles
 --------
 

@@ -39,3 +39,5 @@ Configuration
      - ``512``, memory each process uses to keep data it has read
    * - ``TAWHIRI_MAX_WINDOW_DAYS``
      - ``14``, how far ahead a time may be requested
+   * - ``TAWHIRI_CDN_DISTRIBUTION_ID``
+     - unset; a CloudFront distribution the downloader invalidates on new data

@@ -70,6 +70,9 @@ terraform -chdir=stack apply -var-file=environments/prod.tfvars -var image_tag=<
 - CloudFront access logs, one JSON record per request, are in `us-east-1` under
   `/aws/vendedlogs/cloudfront/tawhiri-prod-api` and `…-web`. They include client
   IP addresses and are kept for 30 days.
+- The API's CloudFront keeps predictions made from named dataset versions, and
+  its other cacheable responses for an hour. The downloader invalidates the
+  latest datasets when data changes, and each release clears the whole cache.
 - There are no servers to log in to or patch.
 - Changes to `bootstrap/`, such as new permissions for the deploy role, must be
   applied by hand before the release that needs them.

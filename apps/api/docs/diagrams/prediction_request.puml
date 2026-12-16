@@ -29,7 +29,7 @@ opt launch_altitude not given
   Handler -> Elevation : get(latitude, longitude)
 end
 Handler -> PredictionQuery : flight_profile(altitude)
-Handler -> Catalogue : select(dataset_providers, dataset)
+Handler -> Catalogue : select(dataset_providers, dataset)\nor select_versions(dataset_versions)
 Catalogue --> Handler : ForecastSelection
 alt a listed provider has no data
   Catalogue --> Client : 404 or 503 problem+json
@@ -58,5 +58,5 @@ end
 Service --> Handler : predictions
 Handler --> Route : predictions, resolved parameters
 Route -> Renderer : json, csv or kml
-Renderer --> Client : 200
+Renderer --> Client : 200, permanent if versions and\nstart time are given, else no-store
 @enduml

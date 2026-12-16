@@ -47,7 +47,10 @@ class PredictionHandler:
                 f"{format_timestamp(commencements[0])}.",
                 "conclude_datetime",
             )
-        forecast = self._catalogue.select(query.provider_names, query.dataset)
+        if pinned := query.pinned_runs:
+            forecast = self._catalogue.select_versions(pinned)
+        else:
+            forecast = self._catalogue.select(query.provider_names, query.dataset)
         predictions = self._service.predict(
             PredictionJob(
                 origin=Position(query.launch_latitude, query.launch_longitude, altitude),
@@ -57,7 +60,9 @@ class PredictionHandler:
                 interval=query.trajectory_prediction_interval,
             )
         )
-        if query.dataset is None and (stale := forecast.stale_warnings(now)):
+        # Age warnings would change a response that is otherwise permanent.
+        chosen = query.dataset is not None or pinned
+        if not chosen and (stale := forecast.stale_warnings(now)):
             predictions = [replace(p, warnings=p.warnings + stale) for p in predictions]
         parameters = self._resolved_parameters(query, now, altitude, forecast)
         return Result(predictions, parameters, forecast.attributions)
@@ -80,4 +85,6 @@ class PredictionHandler:
                 for name, run_time in forecast.run_times.items()
             },
         )
+        if query.dataset_versions:
+            parameters["dataset_providers"] = ",".join(forecast.run_times)
         return parameters

@@ -52,6 +52,7 @@ class ElevationResponse(BaseModel):
 class ForecastDataset(BaseModel):
     provider: str
     dataset: datetime = Field(description="Run time of the latest forecast.")
+    version: str = Field(description="Give this in dataset_versions to reuse the data.")
     forecast_start: datetime
     forecast_end: datetime
     stale: bool

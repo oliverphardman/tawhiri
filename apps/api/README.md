@@ -28,6 +28,7 @@ about 140 GB of space for all three forecast providers; see
 | `TAWHIRI_DATA` | `/srv/tawhiri-data`, a directory or `s3://bucket/prefix` |
 | `TAWHIRI_CACHE_MB` | `512`, memory each process uses to keep data it has read |
 | `TAWHIRI_MAX_WINDOW_DAYS` | `14`, how far ahead a time may be requested |
+| `TAWHIRI_CDN_DISTRIBUTION_ID` | unset; a CloudFront distribution the downloader invalidates on new data |
 
 Storing the data in S3 needs the `s3` extra and the usual AWS credentials.
 

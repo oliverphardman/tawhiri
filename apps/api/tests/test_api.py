@@ -329,6 +329,7 @@ def test_latest_dataset(client):
             {
                 "provider": "noaa",
                 "dataset": "2026-01-01T00:00:00Z",
+                "version": "2026010100",
                 "forecast_start": "2026-01-01T00:00:00Z",
                 "forecast_end": "2026-01-09T00:00:00Z",
                 "stale": False,

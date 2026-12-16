@@ -52,6 +52,11 @@ data "aws_iam_policy_document" "task" {
     actions   = ["s3:ListBucket"]
     resources = [var.data_bucket_arn]
   }
+
+  statement {
+    actions   = ["cloudfront:CreateInvalidation"]
+    resources = [var.distribution_arn]
+  }
 }
 
 resource "aws_iam_role_policy" "task" {
@@ -81,12 +86,15 @@ resource "aws_ecs_task_definition" "this" {
 
   # ECS returns some of these empty, and omitting them would replace the task on every apply.
   container_definitions = jsonencode([{
-    name                   = "ingest"
-    image                  = var.image
-    essential              = true
-    command                = ["wind"]
-    cpu                    = 0
-    environment            = [{ name = "TAWHIRI_DATA", value = var.data_location }]
+    name      = "ingest"
+    image     = var.image
+    essential = true
+    command   = ["wind"]
+    cpu       = 0
+    environment = [
+      { name = "TAWHIRI_CDN_DISTRIBUTION_ID", value = var.distribution_id },
+      { name = "TAWHIRI_DATA", value = var.data_location },
+    ]
     portMappings           = []
     systemControls         = []
     volumesFrom            = []

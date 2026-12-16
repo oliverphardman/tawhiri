@@ -6,6 +6,7 @@ participant Ingestor
 participant "ForecastSource\n(NOAA, ECMWF, Met Office)" as Source
 participant Downloader
 participant ForecastStore as Store
+participant DataListener as Listener
 database "Publisher" as Publisher
 database "BlobStore\n(directory or S3)" as Blobs
 
@@ -40,10 +41,17 @@ loop once (wind), or every 10 minutes (daemon)
         Ingestor -> Store : publish(run, grid)
         Store -> Blobs : manifest.json
         Ingestor -> Store : unpublish superseded runs
+        Ingestor -> Listener : changed()
       else failure
         Ingestor --> CLI : error, logged; other providers continue
       end
     end
   end
+  CLI -> Listener : flush()
+  note right of Listener
+    if data changed and a distribution is configured:
+    wait for the API to see it, then invalidate
+    CloudFront's copy of datasets/latest
+  end note
 end
 @enduml

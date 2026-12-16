@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from tawhiri.ingest.invalidation import DataListener
 from tawhiri.ingest.source import CYCLE_HOURS
 from tawhiri.ingest.tiles import cut
 
@@ -16,10 +17,13 @@ _ABANDONED_AFTER = timedelta(hours=1)
 
 
 class Ingestor:
-    def __init__(self, source, store, clock=lambda: datetime.now(UTC)):
+    def __init__(
+        self, source, store, clock=lambda: datetime.now(UTC), listener=DataListener()
+    ):
         self._source = source
         self._store = store
         self._clock = clock
+        self._listener = listener
 
     def update(self):
         self._store.clean(self._clock() - _ABANDONED_AFTER)
@@ -27,6 +31,7 @@ class Ingestor:
             if run_time not in self._store.run_times():
                 self._download(run_time)
                 self._prune()
+                self._listener.changed()
 
     def _candidates(self):
         now = self._clock()

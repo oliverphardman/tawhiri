@@ -80,6 +80,8 @@ module "ingest" {
   memory            = var.ingest_memory
   data_bucket_arn   = module.data.bucket_arn
   data_location     = module.data.location
+  distribution_id   = module.cdn.distribution_id
+  distribution_arn  = module.cdn.distribution_arn
   subnet_id         = module.network.subnet_id
   security_group_id = module.network.security_group_id
 }

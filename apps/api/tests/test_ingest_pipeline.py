@@ -229,7 +229,7 @@ def test_wind_command_reports_failures(
 
 def test_providers_can_be_chosen(data):
     settings = cli.Settings.from_environment()
-    chosen = cli._ingestors(settings, DirectoryStore(data), ["ecmwf"])
+    chosen = cli._ingestors(settings, DirectoryStore(data), ["ecmwf"], None)
 
     assert [i._source.provider.name for i in chosen] == ["ecmwf"]
 
@@ -270,3 +270,17 @@ def test_daemon_builds_missing_elevation(
 
     assert elevation.builds == expected_builds
     assert len(calls) == 2
+
+
+def test_a_listener_hears_of_new_data_only(store):
+    heard = []
+
+    class Listener:
+        def changed(self):
+            heard.append(True)
+
+    source = FakeSource(published=[run(1, 0)])
+    Ingestor(source, store, lambda: NOW, Listener()).update()
+    Ingestor(source, store, lambda: NOW, Listener()).update()
+
+    assert heard == [True]

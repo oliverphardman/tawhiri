@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from tawhiri import limits
 from tawhiri.api.fields import (
@@ -12,6 +12,7 @@ from tawhiri.api.fields import (
     Timestamp,
     UtcTime,
 )
+from tawhiri.dataset import parse_run
 from tawhiri.errors import InvalidRequest
 from tawhiri.prediction.profiles import FloatProfile, ReverseProfile, StandardProfile
 from tawhiri.providers import COMBINED, PROVIDER_NAMES
@@ -108,6 +109,13 @@ class PredictionQuery(BaseModel):
         description=f"'{COMBINED}', or a comma separated list of "
         f"{', '.join(PROVIDER_NAMES)}.",
     )
+    dataset_versions: str | None = Field(
+        None,
+        description="Comma separated provider:version pairs, with the versions from "
+        "datasets/latest. Exactly these providers and runs are used. With a start "
+        "date and time, the response never changes and may be cached. Not with "
+        "dataset or dataset_providers.",
+    )
     include_params: bool = False
     format: Literal["json", "csv", "kml"] = "json"
 
@@ -121,6 +129,51 @@ class PredictionQuery(BaseModel):
                 f"{', '.join(PROVIDER_NAMES)}."
             )
         return ",".join(dict.fromkeys(names))
+
+    @field_validator("dataset_versions")
+    @classmethod
+    def _well_formed_versions(cls, value):
+        if value is None:
+            return value
+        pairs = [pair.partition(":") for pair in value.split(",")]
+        names = [name for name, _, _ in pairs]
+        if len(set(names)) < len(names) or not all(
+            name in PROVIDER_NAMES and all(map(parse_run, version.split(".")))
+            for name, _, version in pairs
+        ):
+            raise ValueError("Expected provider:version pairs from datasets/latest.")
+        return value
+
+    @model_validator(mode="after")
+    def _one_way_to_choose_datasets(self):
+        if self.dataset_versions is not None and (
+            self.model_fields_set & {"dataset", "dataset_providers"}
+        ):
+            raise InvalidRequest(
+                "Cannot be combined with dataset or dataset_providers.",
+                "dataset_versions",
+            )
+        return self
+
+    @property
+    def pinned_runs(self):
+        """The run times asked of each provider, or None if versions are not given."""
+        if self.dataset_versions is None:
+            return None
+        pairs = (pair.partition(":") for pair in self.dataset_versions.split(","))
+        return {
+            name: [parse_run(stamp) for stamp in version.split(".")]
+            for name, _, version in pairs
+        }
+
+    @property
+    def is_reproducible(self):
+        """Whether the same request will always have the same answer."""
+        return None not in (
+            self.dataset_versions,
+            self.commence_window_start_date,
+            self.commence_window_start_time,
+        )
 
     @property
     def provider_names(self):

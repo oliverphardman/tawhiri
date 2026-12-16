@@ -9,6 +9,19 @@ _RUN_FORMAT = "%Y%m%d%H"
 _MANIFEST = "manifest.json"
 
 
+def format_run(run_time):
+    return run_time.strftime(_RUN_FORMAT)
+
+
+def parse_run(text):
+    """The run time a stamp names, or None if it is not one."""
+    try:
+        parsed = datetime.strptime(text, _RUN_FORMAT)
+    except ValueError:
+        return None
+    return parsed.replace(tzinfo=UTC)
+
+
 @dataclass(frozen=True)
 class Grid:
     """A forecast grid, stored as square tiles that share their edge points."""
@@ -109,15 +122,11 @@ class ForecastStore:
                     self._blobs.delete(name)
 
     def _name(self, run_time, name):
-        return f"{self._prefix}/{run_time.strftime(_RUN_FORMAT)}/{name}"
+        return f"{self._prefix}/{format_run(run_time)}/{name}"
 
     def _step(self, run_time, step):
         return self._name(run_time, f"{step:03d}.tiles")
 
     @staticmethod
     def _run_time(name):
-        try:
-            parsed = datetime.strptime(name.split("/")[-2], _RUN_FORMAT)
-        except ValueError:
-            return None
-        return parsed.replace(tzinfo=UTC)
+        return parse_run(name.split("/")[-2])

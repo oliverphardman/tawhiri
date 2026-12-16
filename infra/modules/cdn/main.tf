@@ -5,13 +5,12 @@ resource "aws_cloudfront_origin_access_control" "this" {
   signing_protocol                  = "sigv4"
 }
 
-# Nothing is cached, as predictions depend on the current time and forecast. A cache policy is still
-# needed to forward query strings and compress responses.
+# Caches only what the API marks with Cache-Control: nothing is kept by default.
 resource "aws_cloudfront_cache_policy" "this" {
   name        = var.name
   min_ttl     = 0
   default_ttl = 0
-  max_ttl     = 1
+  max_ttl     = 31536000
 
   parameters_in_cache_key_and_forwarded_to_origin {
     enable_accept_encoding_brotli = true

@@ -34,7 +34,9 @@ Browser --> CDN : predictions, from any origin
 SiteCDN --> Site : signed requests
 Client --> CDN : HTTPS
 CDN -- WAF
-CDN --> API : signed HTTPS to the function URL
+CDN --> API : signed HTTPS to the function URL,\nunless cached
+Ingest --> CDN : invalidates datasets/latest\non new data
+Release --> CDN : clears the cache
 API --> Data : byte ranges, read only
 Schedule --> Ingest : runs
 Ingest --> Data : writes

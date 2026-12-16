@@ -1,12 +1,12 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.openapi.utils import get_openapi
 
 from tawhiri import __version__
-from tawhiri.api import problems
+from tawhiri.api import caching, problems
 from tawhiri.api.handlers import PredictionHandler
 from tawhiri.api.query import ElevationQuery, PredictionQuery
 from tawhiri.api.renderers import RENDERERS
@@ -90,7 +90,11 @@ def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)
         },
     )
     def get_predictions(query: Annotated[PredictionQuery, Query()]):
-        return RENDERERS[query.format](handler.handle(query))
+        response = RENDERERS[query.format](handler.handle(query))
+        response.headers["Cache-Control"] = (
+            caching.PERMANENT if query.is_reproducible else caching.NEVER
+        )
+        return response
 
     @app.get(
         f"{_PREFIX}/elevation",
@@ -99,7 +103,8 @@ def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)
         response_model=ElevationResponse,
         responses=_problem_responses(400, 503),
     )
-    def get_elevation(query: Annotated[ElevationQuery, Query()]):
+    def get_elevation(query: Annotated[ElevationQuery, Query()], response: Response):
+        response.headers["Cache-Control"] = caching.HOURLY
         return ElevationResponse(
             latitude=query.latitude,
             longitude=query.longitude,
@@ -113,7 +118,8 @@ def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)
         response_model=DatasetResponse,
         responses=_problem_responses(503),
     )
-    def get_latest_dataset():
+    def get_latest_dataset(response: Response):
+        response.headers["Cache-Control"] = caching.HOURLY
         selection = catalogue.select([COMBINED])
         now = clock()
         return DatasetResponse(
@@ -121,6 +127,7 @@ def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)
                 ForecastDataset(
                     provider=source.provider.name,
                     dataset=format_datetime(source.latest.run_time),
+                    version=source.version,
                     forecast_start=format_timestamp(source.start),
                     forecast_end=format_timestamp(source.end),
                     stale=source.is_stale(now),

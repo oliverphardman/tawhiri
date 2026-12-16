@@ -39,3 +39,12 @@ variable "subnet_id" {
 variable "security_group_id" {
   type = string
 }
+
+variable "distribution_id" {
+  description = "The API's CloudFront distribution, to invalidate when data changes."
+  type        = string
+}
+
+variable "distribution_arn" {
+  type = string
+}

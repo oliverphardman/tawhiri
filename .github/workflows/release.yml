@@ -129,6 +129,13 @@ jobs:
         run: terraform apply -auto-approve tfplan
         working-directory: infra/stack
 
+      # New code can answer the same request differently.
+      - name: Clear the API's cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$(terraform output -raw api_distribution_id)" --paths "/*"
+        working-directory: infra/stack
+
       - name: Read the outputs the site needs
         id: outputs
         run: |
