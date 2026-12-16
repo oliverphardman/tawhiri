@@ -22,7 +22,7 @@ locals {
     ingest = {
       cpu            = 512
       memory         = 3072
-      container      = {}
+      container      = { portMappings = [] }
       read_only_data = false
     }
   }
@@ -39,7 +39,7 @@ resource "aws_ecs_task_definition" "this" {
     host_path = local.data_path
   }
 
-  container_definitions = jsonencode([merge(local.hardening, each.value.container, {
+  container_definitions = jsonencode([merge(local.ecs_defaults, local.hardening, each.value.container, {
     name              = each.key
     image             = var.images[each.key]
     essential         = true

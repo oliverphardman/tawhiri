@@ -13,10 +13,17 @@ locals {
     }
   }
 
+  # ECS returns these empty, and omitting them would replace the task definitions on every apply.
+  ecs_defaults = {
+    environment    = []
+    systemControls = []
+    volumesFrom    = []
+  }
+
   hardening = {
     readonlyRootFilesystem = true
     linuxParameters = {
-      capabilities = { drop = ["ALL"] }
+      capabilities = { add = [], drop = ["ALL"] }
       tmpfs        = [{ containerPath = "/tmp", size = 128 }]
     }
   }
