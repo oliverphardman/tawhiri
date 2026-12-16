@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.6.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.5.1...v2.6.0) (2026-12-16)
+
+
+### Features
+
+* **web:** dock the panel to the left and the timeline to the bottom ([2611437](https://github.com/oliverphardman/tawhiri-batch/commit/2611437915d56cce5c9b614666aac20e71540bb9))
+* **web:** move the available forecasts behind an info button ([f0aa9af](https://github.com/oliverphardman/tawhiri-batch/commit/f0aa9afd50b2d32fd0ea758134a9b067eca41048))
+* **web:** predict providers combined or individually ([757677b](https://github.com/oliverphardman/tawhiri-batch/commit/757677bdcae4a4ceedc8aca5a52c0e3150410dc6))
+* **web:** remove the pointer position readout ([7d9718e](https://github.com/oliverphardman/tawhiri-batch/commit/7d9718e7863ef8516c3e256978fe8aa83022fec9))
+* **web:** set the launch site by clicking the map ([4d5a262](https://github.com/oliverphardman/tawhiri-batch/commit/4d5a262968c9c5c2e1bb497e7808a6f2a4841df4))
+
 ## [2.5.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.5.0...v2.5.1) (2026-12-16)
 
 
