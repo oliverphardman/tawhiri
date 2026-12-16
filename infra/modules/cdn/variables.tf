@@ -13,26 +13,14 @@ variable "zone_id" {
   type        = string
 }
 
-variable "vpc_id" {
-  type = string
-}
-
-variable "security_group_id" {
-  description = "Security group of the instance."
+variable "origin_domain" {
+  description = "Hostname of the function URL."
   type        = string
 }
 
-variable "instance" {
-  description = "Instance that serves the API."
-  type = object({
-    arn         = string
-    private_dns = string
-  })
-}
-
-variable "port" {
-  description = "Port the API listens on."
-  type        = number
+variable "function_name" {
+  description = "Function that CloudFront may invoke."
+  type        = string
 }
 
 variable "rate_limit" {

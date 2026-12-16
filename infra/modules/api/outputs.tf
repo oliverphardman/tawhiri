@@ -1,7 +1,7 @@
-output "instance" {
-  value = {
-    id          = aws_instance.this.id
-    arn         = aws_instance.this.arn
-    private_dns = aws_instance.this.private_dns
-  }
+output "function_name" {
+  value = aws_lambda_function.this.function_name
+}
+
+output "url_domain" {
+  value = trimsuffix(trimprefix(aws_lambda_function_url.this.function_url, "https://"), "/")
 }

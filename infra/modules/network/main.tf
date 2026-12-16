@@ -19,7 +19,7 @@ resource "aws_internet_gateway" "this" {
   tags = { Name = var.name }
 }
 
-# The instance has a public address for outbound downloads only, which avoids a NAT gateway.
+# Tasks get a public address for outbound downloads, which avoids a NAT gateway.
 resource "aws_subnet" "this" {
   vpc_id            = aws_vpc.this.id
   cidr_block        = aws_vpc.this.cidr_block
@@ -46,7 +46,7 @@ resource "aws_route_table_association" "this" {
 
 resource "aws_security_group" "this" {
   name        = var.name
-  description = "Tawhiri instance"
+  description = "Tawhiri downloader, outbound only"
   vpc_id      = aws_vpc.this.id
 
   tags = { Name = var.name }

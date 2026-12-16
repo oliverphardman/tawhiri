@@ -6,7 +6,7 @@ Hosts the API at `https://api.tawhiri.oliverhardman.dev`, in AWS account
 | Directory | Applied | Holds |
 | --- | --- | --- |
 | `bootstrap/` | By hand, rarely | State bucket, container registry, GitHub deploy role |
-| `stack/` | By the Release workflow | DNS zone, network, ECS instance and services, CloudFront |
+| `stack/` | By the Release workflow | DNS zone, data bucket, API function, downloader, CloudFront |
 | `modules/` | | The parts of `stack/` |
 
 The parent zone, `oliverhardman.dev`, is managed by the private `domains`
@@ -15,8 +15,7 @@ repository, which holds the `NS` and `DS` records delegating to this one.
 ## Releases
 
 Merging the release-please pull request publishes a release. The Release workflow
-then pushes the images to ECR and GHCR and applies `stack/` with that version.
-The API is unavailable for a few seconds while its container is replaced. To
+then pushes the images to ECR and GHCR and applies `stack/` with that version. To
 redeploy a release, run the workflow by hand with its tag.
 
 It needs a GitHub environment named `Production`, limited to `main` and `v*`
@@ -57,12 +56,14 @@ terraform -chdir=stack apply -var-file=environments/prod.tfvars -var image_tag=<
 
    Add both to `subdomain_delegations` in the `domains` repository and apply it.
 
-4. Apply the whole stack. The downloader then fetches the elevation data and the
-   forecasts, which takes a while; until then the API answers `503`.
+4. Apply the whole stack, then run the downloader with the command in the
+   `run_ingest_command` output, or wait for its hourly schedule. The first run
+   fetches the elevation data and the forecasts, which takes a while; until then
+   the API answers `503`.
 
 ## Operating
 
 - Logs are in CloudWatch under `/tawhiri-prod/api` and `/tawhiri-prod/ingest`.
-- There is no SSH. Use `aws ssm start-session --target <instance_id output>`.
-- The instance keeps the AMI it was created with. To patch it, run
-  `terraform apply -replace=module.api.aws_instance.this`; the data volume is kept.
+- There are no servers to log in to or patch.
+- Changes to `bootstrap/`, such as new permissions for the deploy role, must be
+  applied by hand before the release that needs them.

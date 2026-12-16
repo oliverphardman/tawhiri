@@ -3,45 +3,21 @@ variable "name" {
   type        = string
 }
 
-variable "region" {
-  description = "Region of the log groups."
+variable "image" {
+  description = "Container image of the API."
   type        = string
 }
 
-variable "images" {
-  description = "Container image of each component, keyed by api and ingest."
-  type        = map(string)
-}
-
-variable "port" {
-  description = "Port the API listens on."
+variable "memory" {
+  description = "Memory in MB. CPU is allocated in proportion; 1769 MB is one vCPU."
   type        = number
 }
 
-variable "workers" {
-  description = "Number of API worker processes."
-  type        = number
-}
-
-variable "instance_type" {
-  description = "Instance that runs both services."
-  type        = string
-}
-
-variable "data_volume_size" {
-  description = "Size in GB of the data volume."
-  type        = number
-}
-
-variable "subnet_id" {
+variable "data_bucket_arn" {
   type = string
 }
 
-variable "availability_zone" {
-  description = "Zone of the subnet, for the data volume."
+variable "data_location" {
+  description = "The value of TAWHIRI_DATA."
   type        = string
-}
-
-variable "security_group_id" {
-  type = string
 }

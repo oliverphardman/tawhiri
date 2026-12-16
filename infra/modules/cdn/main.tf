@@ -1,33 +1,8 @@
-resource "aws_cloudfront_vpc_origin" "this" {
-  vpc_origin_endpoint_config {
-    name                   = var.name
-    arn                    = var.instance.arn
-    http_port              = var.port
-    https_port             = 443
-    origin_protocol_policy = "http-only"
-
-    origin_ssl_protocols {
-      items    = ["TLSv1.2"]
-      quantity = 1
-    }
-  }
-}
-
-# CloudFront creates this group along with the first VPC origin.
-data "aws_security_group" "cloudfront" {
-  name   = "CloudFront-VPCOrigins-Service-SG"
-  vpc_id = var.vpc_id
-
-  depends_on = [aws_cloudfront_vpc_origin.this]
-}
-
-resource "aws_vpc_security_group_ingress_rule" "this" {
-  security_group_id            = var.security_group_id
-  description                  = "CloudFront VPC origin"
-  referenced_security_group_id = data.aws_security_group.cloudfront.id
-  from_port                    = var.port
-  to_port                      = var.port
-  ip_protocol                  = "tcp"
+resource "aws_cloudfront_origin_access_control" "this" {
+  name                              = var.name
+  origin_access_control_origin_type = "lambda"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
 }
 
 # Nothing is cached, as predictions depend on the current time and forecast. A cache policy is still
@@ -69,11 +44,15 @@ resource "aws_cloudfront_distribution" "this" {
   web_acl_id      = aws_wafv2_web_acl.this.arn
 
   origin {
-    origin_id   = var.name
-    domain_name = var.instance.private_dns
+    origin_id                = var.name
+    domain_name              = var.origin_domain
+    origin_access_control_id = aws_cloudfront_origin_access_control.this.id
 
-    vpc_origin_config {
-      vpc_origin_id = aws_cloudfront_vpc_origin.this.id
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
     }
   }
 
@@ -98,6 +77,24 @@ resource "aws_cloudfront_distribution" "this" {
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
   }
+}
+
+resource "aws_lambda_permission" "url" {
+  statement_id           = "cloudfront-url"
+  action                 = "lambda:InvokeFunctionUrl"
+  function_name          = var.function_name
+  principal              = "cloudfront.amazonaws.com"
+  source_arn             = aws_cloudfront_distribution.this.arn
+  function_url_auth_type = "AWS_IAM"
+}
+
+resource "aws_lambda_permission" "invoke" {
+  statement_id             = "cloudfront-invoke"
+  action                   = "lambda:InvokeFunction"
+  function_name            = var.function_name
+  principal                = "cloudfront.amazonaws.com"
+  source_arn               = aws_cloudfront_distribution.this.arn
+  invoked_via_function_url = true
 }
 
 resource "aws_route53_record" "this" {

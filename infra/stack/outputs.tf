@@ -12,7 +12,6 @@ output "ds_record" {
   value       = module.dns.ds_record
 }
 
-output "instance_id" {
-  description = "For shell access with `aws ssm start-session --target`."
-  value       = module.api.instance.id
+output "run_ingest_command" {
+  value = module.ingest.run_command
 }
