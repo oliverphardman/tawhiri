@@ -1,25 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import page from "../index.html?raw";
+import type { SavedFlights } from "../src/flights/savedFlights.ts";
+import { PreferenceStore } from "../src/preferences/preferences.ts";
 import { SiteRepository } from "../src/sites/siteRepository.ts";
 import { BurstDialog } from "../src/ui/burstDialog.ts";
 import { byId, create } from "../src/ui/dom.ts";
+import { FloatingPanel } from "../src/ui/floatingPanel.ts";
+import { FlightsDialog } from "../src/ui/flightsDialog.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
+import { mapInsets } from "../src/ui/layout.ts";
+import { bindOptionsDialog } from "../src/ui/optionsDialog.ts";
 import { SitesDialog } from "../src/ui/sitesDialog.ts";
+import { click, input, loadPage, type } from "./page.ts";
 
-const input = (id: string) => byId<HTMLInputElement>(id);
+beforeEach(loadPage);
 
-function type(id: string, value: string, event = "input") {
-	input(id).value = value;
-	input(id).dispatchEvent(new Event(event, { bubbles: true }));
-}
-
-beforeEach(() => {
-	document.documentElement.innerHTML = page;
-	window.localStorage.clear();
-	// jsdom does not implement modal dialogs.
-	HTMLDialogElement.prototype.showModal = vi.fn();
-	HTMLDialogElement.prototype.close = vi.fn();
-});
+const providerBox = (name: string) =>
+	byId("providers").querySelector<HTMLInputElement>(`[value="${name}"]`);
 
 describe("LaunchForm", () => {
 	it("launches now until a time is typed", () => {
@@ -57,30 +53,104 @@ describe("LaunchForm", () => {
 		expect(changed).toHaveBeenCalledTimes(2);
 	});
 
+	it("clears what a flight leaves unset", () => {
+		const form = new LaunchForm();
+		form.apply({ altitude: 5, providers: ["ecmwf"], pointSeconds: 30 });
+		form.apply({ altitude: null, providers: [], pointSeconds: 60 });
+		expect(form.read()).toMatchObject({ altitude: null, providers: [] });
+	});
+
+	it("switches between combined and chosen providers", () => {
+		const form = new LaunchForm();
+		providerBox("noaa")?.click();
+		providerBox("ecmwf")?.click();
+		expect(input("combined").checked).toBe(false);
+		expect(form.read().providers).toEqual(["noaa", "ecmwf"]);
+		input("combined").click();
+		expect(form.read().providers).toEqual([]);
+		providerBox("noaa")?.click();
+		providerBox("noaa")?.click();
+		expect(input("combined").checked).toBe(true);
+	});
+
 	it("keeps a linked forecast choice once the datasets load", () => {
 		const form = new LaunchForm();
-		form.apply({ provider: "ecmwf" });
-		form.setDatasets([]);
-		expect(form.read().provider).toBe("ecmwf");
+		form.apply({ providers: ["gem"] });
+		form.providers.setDatasets([]);
+		expect(form.read().providers).toEqual(["gem"]);
 	});
 });
 
 describe("SitesDialog", () => {
-	it("saves and deletes the current position", () => {
+	function setUp() {
 		const repository = new SiteRepository(window.localStorage);
-		const changed = vi.fn();
-		new SitesDialog(
-			repository,
-			() => ({ latitude: 1, longitude: 2, altitude: null }),
-			changed,
-		);
-		input("site-name").value = "<b>Field</b>";
-		byId<HTMLFormElement>("save-site-form").requestSubmit();
-		expect(repository.list()).toHaveLength(1);
+		const actions = {
+			current: () => ({ latitude: 1, longitude: 2, altitude: null }),
+			use: vi.fn(),
+			changed: vi.fn(),
+		};
+		new SitesDialog(repository, actions);
+		byId("edit-sites").click();
+		return { repository, actions };
+	}
+
+	const add = (name: string) => {
+		input("site-name").value = name;
+		byId<HTMLFormElement>("site-form").requestSubmit();
+	};
+
+	it("creates, uses, edits and deletes sites", () => {
+		const { repository, actions } = setUp();
+		add("<b>Field</b>");
 		expect(byId("saved-sites").querySelector("b")).toBeNull();
-		byId("saved-sites").querySelector("button")?.click();
+		click("saved-sites", "Use");
+		expect(actions.use).toHaveBeenCalledWith(repository.list()[0]);
+		click("saved-sites", "Edit");
+		input("site-latitude").value = "3";
+		add("Hill");
+		expect(repository.list()).toEqual([
+			{ name: "Hill", latitude: 3, longitude: 2, altitude: null },
+		]);
+		click("saved-sites", "Delete");
 		expect(repository.list()).toEqual([]);
-		expect(changed).toHaveBeenCalledTimes(2);
+		expect(actions.changed).toHaveBeenCalledTimes(3);
+	});
+
+	it("explains a name already taken and a missing position", () => {
+		const { repository } = setUp();
+		add("Field");
+		add("Field");
+		expect(byId("site-error").textContent).toContain("already");
+		input("site-latitude").value = "";
+		add("Other");
+		expect(byId("site-error").textContent).toContain("latitude");
+		expect(repository.list()).toHaveLength(1);
+	});
+});
+
+describe("FlightsDialog", () => {
+	it("saves the flight on show, then runs and deletes it", () => {
+		const flight = {
+			name: "Test",
+			link: "launch_latitude=1&launch_longitude=2&dataset_providers=noaa",
+		};
+		const stored = [flight];
+		const flights = {
+			list: () => stored,
+			save: vi.fn(),
+			remove: vi.fn(() => stored.pop()),
+		};
+		const actions = { current: vi.fn(() => ({}) as never), run: vi.fn() };
+		new FlightsDialog(flights as unknown as SavedFlights, actions);
+		byId("open-flights").click();
+		expect(byId("saved-flights").textContent).toContain("NOAA GFS");
+		input("flight-name").value = "New";
+		byId<HTMLFormElement>("flight-form").requestSubmit();
+		expect(flights.save).toHaveBeenCalledWith("New", {});
+		click("saved-flights", "Run");
+		expect(actions.run).toHaveBeenCalledWith(flight);
+		click("saved-flights", "Delete");
+		expect(byId("saved-flights").textContent).toBe("");
 	});
 });
 
@@ -101,6 +171,64 @@ describe("BurstDialog", () => {
 		type("payload", "1");
 		expect(byId("burst-result").textContent).toContain("payload");
 		expect(byId<HTMLButtonElement>("use-burst").disabled).toBe(true);
+	});
+});
+
+describe("options and panel", () => {
+	const narrow = (matches: boolean) =>
+		({ matches, addEventListener: vi.fn() }) as unknown as MediaQueryList;
+	const drag = () => {
+		for (const [name, x] of [
+			["pointerdown", 0],
+			["pointermove", 100],
+			["pointerup", 100],
+		] as const) {
+			byId("panel-handle").dispatchEvent(
+				new MouseEvent(name, { clientX: x, clientY: x, bubbles: true }),
+			);
+		}
+	};
+
+	it("remembers each option", () => {
+		const preferences = new PreferenceStore(window.localStorage, false);
+		const changed = vi.fn();
+		bindOptionsDialog(preferences, changed);
+		input("option-follow").click();
+		expect(preferences.get("follow")).toBe(true);
+		expect(changed).toHaveBeenCalled();
+	});
+
+	it("collapses, drags and returns to its corner", () => {
+		const preferences = new PreferenceStore(window.localStorage, false);
+		new FloatingPanel(preferences, narrow(false));
+		byId("toggle-panel").click();
+		expect(byId("panel").classList.contains("collapsed")).toBe(true);
+		expect(byId("toggle-panel").getAttribute("aria-expanded")).toBe("false");
+		drag();
+		expect(byId("panel").style.left).toBe("100px");
+		byId("reset-panel").click();
+		expect(byId("panel").style.left).toBe("");
+	});
+
+	it("stays put on a narrow screen", () => {
+		const preferences = new PreferenceStore(window.localStorage, false);
+		new FloatingPanel(preferences, narrow(true));
+		drag();
+		expect(preferences.get("panelPosition")).toBeNull();
+	});
+
+	const box = (left: number, width: number, height: number) =>
+		({ left, width, height, right: left + width }) as DOMRect;
+
+	it.each([
+		[box(10, 300, 700), { left: 310, right: 0, top: 0, bottom: 100 }],
+		[box(900, 300, 700), { left: 0, right: 300, top: 0, bottom: 100 }],
+		[box(10, 300, 40), { left: 0, right: 0, top: 0, bottom: 100 }],
+		[box(0, 1200, 300), { left: 0, right: 0, top: 100, bottom: 300 }],
+	])("keeps flights clear of a panel at %o", (panel, insets) => {
+		expect(mapInsets(box(0, 1200, 800), panel, box(0, 800, 100))).toEqual(
+			insets,
+		);
 	});
 });
 

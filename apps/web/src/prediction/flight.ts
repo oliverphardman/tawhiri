@@ -12,6 +12,8 @@ export interface Point {
 export class Flight {
 	private constructor(
 		readonly profile: Profile,
+		/** The requested time: the launch, or for reverse when the balloon was seen. */
+		readonly commenced: Date,
 		readonly points: readonly Point[],
 		/** Where the balloon bursts or starts to float. */
 		readonly turningPoint: Point | null,
@@ -45,7 +47,13 @@ export class Flight {
 			turningPoint =
 				points.find((point) => point.altitude >= floatAltitude - 1) ?? null;
 		}
-		return new Flight(profile, points, turningPoint, entry.warnings);
+		return new Flight(
+			profile,
+			new Date(entry.commence_datetime),
+			points,
+			turningPoint,
+			entry.warnings,
+		);
 	}
 
 	get start(): Point {
@@ -58,6 +66,39 @@ export class Flight {
 
 	get durationSeconds(): number {
 		return (this.end.time.getTime() - this.start.time.getTime()) / 1000;
+	}
+
+	/** Where the balloon is at a time, held at either end outside the flight. */
+	positionAt(time: number): Point {
+		const next = this.indexAfter(time);
+		const from = this.points[next - 1];
+		const to = this.points[next];
+		if (!from || !to) {
+			return to ? this.start : this.end;
+		}
+		const fraction =
+			(time - from.time.getTime()) / (to.time.getTime() - from.time.getTime());
+		const between = (a: number, b: number) => a + (b - a) * fraction;
+		return {
+			time: new Date(time),
+			latitude: between(from.latitude, to.latitude),
+			longitude: between(from.longitude, to.longitude),
+			altitude: between(from.altitude, to.altitude),
+		};
+	}
+
+	private indexAfter(time: number): number {
+		let low = 0;
+		let high = this.points.length;
+		while (low < high) {
+			const middle = (low + high) >> 1;
+			if ((this.points[middle] as Point).time.getTime() <= time) {
+				low = middle + 1;
+			} else {
+				high = middle;
+			}
+		}
+		return low;
 	}
 }
 

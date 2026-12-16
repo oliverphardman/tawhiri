@@ -1,19 +1,12 @@
-import type { ForecastDataset } from "../api/types.ts";
 import { utcDate, utcTime } from "../prediction/query.ts";
 import {
-	COMBINED,
 	type LaunchSettings,
 	type Profile,
 	type Repeat,
 } from "../prediction/settings.ts";
 import type { Site } from "../sites/siteRepository.ts";
 import { byId, create } from "./dom.ts";
-
-const PROVIDER_LABELS: Record<string, string> = {
-	noaa: "NOAA GFS",
-	ecmwf: "ECMWF",
-	metoffice: "Met Office",
-};
+import { ProviderPicker } from "./providerPicker.ts";
 
 export class LaunchForm {
 	private readonly form = byId<HTMLFormElement>("launch-form");
@@ -28,7 +21,8 @@ export class LaunchForm {
 	private readonly descentRate = byId<HTMLInputElement>("descent-rate");
 	private readonly profile = byId<HTMLSelectElement>("profile");
 	private readonly repeat = byId<HTMLSelectElement>("repeat");
-	private readonly provider = byId<HTMLSelectElement>("provider");
+	private readonly pointSeconds = byId<HTMLInputElement>("point-seconds");
+	readonly providers = new ProviderPicker();
 	private readonly submit = byId<HTMLButtonElement>("run");
 	private launchNow = true;
 	private sites: readonly Site[] = [];
@@ -82,24 +76,6 @@ export class LaunchForm {
 		this.site.value = current < 0 ? "" : String(current);
 	}
 
-	setDatasets(datasets: readonly ForecastDataset[]): void {
-		const selected = this.provider.value;
-		const names = new Set(datasets.map((dataset) => dataset.provider));
-		if (selected !== COMBINED) {
-			names.add(selected);
-		}
-		this.provider.replaceChildren(
-			create("option", { value: COMBINED, textContent: "All combined" }),
-			...[...names].map((name) =>
-				create("option", {
-					value: name,
-					textContent: PROVIDER_LABELS[name] ?? name,
-				}),
-			),
-		);
-		this.provider.value = selected;
-	}
-
 	setPosition(
 		latitude: number,
 		longitude: number,
@@ -125,17 +101,18 @@ export class LaunchForm {
 			[this.descentRate, settings.descentRate],
 			[this.profile, settings.profile],
 			[this.repeat, settings.repeat],
+			[this.pointSeconds, settings.pointSeconds],
 		] as const;
 		for (const [field, value] of fields) {
-			if (value !== undefined && value !== null) {
-				field.value = String(value);
+			if (value !== undefined) {
+				field.value =
+					value === null || Number.isNaN(value) ? "" : String(value);
 			}
 		}
-		if (settings.provider) {
-			this.provider.add(new Option(settings.provider, settings.provider));
-			this.provider.value = settings.provider;
+		if (settings.providers) {
+			this.providers.set(settings.providers);
 		}
-		if (settings.time) {
+		if (settings.time !== undefined) {
 			this.setTime(settings.time);
 		}
 		this.showProfileFields();
@@ -154,7 +131,8 @@ export class LaunchForm {
 			descentRate: this.descentRate.valueAsNumber,
 			profile: this.profile.value as Profile,
 			repeat: this.repeat.value as Repeat,
-			provider: this.provider.value,
+			providers: this.providers.value,
+			pointSeconds: this.pointSeconds.valueAsNumber,
 		};
 	}
 
@@ -163,7 +141,7 @@ export class LaunchForm {
 		this.submit.textContent = busy ? "Predicting…" : "Run prediction";
 	}
 
-	private setTime(time: Date | null): void {
+	setTime(time: Date | null): void {
 		this.launchNow = time === null;
 		const shown = time ?? new Date();
 		this.date.value = utcDate(shown);

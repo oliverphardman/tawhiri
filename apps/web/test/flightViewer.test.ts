@@ -1,0 +1,162 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PredictionMap } from "../src/map/predictionMap.ts";
+import { BASE_RATE } from "../src/playback/playback.ts";
+import { FlightViewer } from "../src/player/flightViewer.ts";
+import { Prediction } from "../src/prediction/prediction.ts";
+import { PreferenceStore } from "../src/preferences/preferences.ts";
+import { byId } from "../src/ui/dom.ts";
+import { entry, NOW, predictions, settings } from "./fixtures.ts";
+import { FakeFrames } from "./frames.ts";
+import { input, loadPage, type } from "./page.ts";
+
+const HOUR = 3_600_000;
+
+function flight(hoursLater: number) {
+	const base = entry(
+		[
+			[0, 0],
+			[1, 30_000],
+			[2, 0],
+		],
+		1,
+	);
+	for (const point of base.trajectory?.points ?? []) {
+		point.datetime = new Date(
+			Date.parse(point.datetime) + hoursLater * HOUR,
+		).toISOString();
+	}
+	return base;
+}
+
+function setUp(...hours: number[]) {
+	const map = {
+		showFlights: vi.fn(),
+		select: vi.fn(),
+		showPayload: vi.fn(),
+		clear: vi.fn(),
+	};
+	const frames = new FakeFrames();
+	const preferences = new PreferenceStore(window.localStorage, false);
+	const viewer = new FlightViewer(
+		map as unknown as PredictionMap,
+		preferences,
+		frames,
+	);
+	const selected = vi.fn();
+	viewer.onSelect(selected);
+	viewer.show(
+		Prediction.fromResponse(predictions(...hours.map(flight)), settings()),
+	);
+	return { viewer, map, frames, preferences, selected };
+}
+
+const key = (id: string, name: string) =>
+	byId(id).dispatchEvent(
+		new KeyboardEvent("keydown", { key: name, bubbles: true }),
+	);
+
+/** A pointer event at a fraction of a 100 pixel wide track. */
+function pointer(element: HTMLElement, name: string, x: number) {
+	element.dispatchEvent(new MouseEvent(name, { clientX: x, bubbles: true }));
+}
+
+beforeEach(() => {
+	loadPage();
+	for (const id of ["window-track", "flight-track"]) {
+		byId(id).getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+	}
+});
+
+describe("FlightViewer", () => {
+	it("starts on the first launch, with its credits", () => {
+		const { viewer, map, selected } = setUp(0, 6);
+		expect(byId("dock").hidden).toBe(false);
+		expect(byId("data-credits").textContent).toBe("Data from NOAA.");
+		expect(viewer.selected?.start.time).toEqual(NOW);
+		expect(map.select).toHaveBeenLastCalledWith(0, true);
+		expect(selected).toHaveBeenCalled();
+		expect(byId("start-label").textContent).toContain("Start 2026-05-01 10:15");
+		expect(byId("finish-label").textContent).toContain("12:15");
+		expect(byId("event-marker").textContent).toBe("Burst");
+		expect(byId("event-marker").style.left).toBe("50%");
+		expect(byId("window-ticks").children).toHaveLength(2);
+	});
+
+	it("needs no launch window for one flight", () => {
+		setUp(0);
+		expect(byId("window-track").hidden).toBe(true);
+		expect(byId("window-range").hidden).toBe(true);
+	});
+
+	it("snaps the journey to launch times", () => {
+		const { viewer, map } = setUp(0, 6);
+		const track = byId("window-track");
+		pointer(track, "pointerdown", 90);
+		expect(map.select).toHaveBeenLastCalledWith(1, true);
+		pointer(track, "pointermove", 5);
+		expect(viewer.selected?.start.time).toEqual(NOW);
+		pointer(track, "pointerup", 5);
+		pointer(track, "pointermove", 90);
+		expect(viewer.selected?.start.time).toEqual(NOW);
+		key("window-track", "End");
+		expect(byId("window-track").getAttribute("aria-valuenow")).toBe("1");
+		key("window-track", "ArrowLeft");
+		expect(byId("journey").style.left).toBe("0%");
+	});
+
+	it("drags the journey from where it was held", () => {
+		const { map } = setUp(0, 6);
+		pointer(byId("journey"), "pointerdown", 20);
+		expect(map.select).toHaveBeenCalledTimes(1);
+		pointer(byId("window-track"), "pointermove", 95);
+		expect(map.select).toHaveBeenLastCalledWith(1, true);
+	});
+
+	it("moves the line and the balloon together while playing", () => {
+		const { map, frames } = setUp(0);
+		byId("play").click();
+		expect(byId("play").title).toBe("Pause");
+		frames.run(0);
+		frames.run(HOUR / BASE_RATE);
+		expect(byId("flight-playhead").style.left).toBe("50%");
+		expect(byId("clock").textContent).toContain("30000 m");
+		expect(map.showPayload.mock.lastCall?.[0]).toMatchObject({ longitude: 1 });
+		expect(map.showPayload.mock.lastCall?.[1]).toBe(true);
+		byId("play").click();
+		expect(byId("play").title).toBe("Play");
+	});
+
+	it("plays in reverse at the chosen speed", () => {
+		const { frames, preferences } = setUp(0);
+		type("speed", "4", "change");
+		expect(preferences.get("playbackSpeed")).toBe(4);
+		byId("reverse").click();
+		expect(byId("reverse").getAttribute("aria-pressed")).toBe("true");
+		frames.run(0);
+		frames.run(HOUR / BASE_RATE / 4);
+		expect(byId("flight-playhead").style.left).toBe("50%");
+		byId("reverse").click();
+		expect(byId("reverse").getAttribute("aria-pressed")).toBe("false");
+	});
+
+	it("scrubs the flight by pointer and keyboard", () => {
+		setUp(0);
+		pointer(byId("flight-track"), "pointerdown", 25);
+		expect(byId("flight-playhead").style.left).toBe("25%");
+		key("flight-track", "ArrowRight");
+		expect(byId("flight-playhead").style.left).toBe("26%");
+		key("flight-track", "Home");
+		expect(byId("flight-playhead").style.left).toBe("0%");
+	});
+
+	it("puts everything away", () => {
+		const { viewer, map, frames } = setUp(0);
+		byId("play").click();
+		viewer.clear();
+		expect(byId("dock").hidden).toBe(true);
+		expect(viewer.selected).toBeNull();
+		expect(map.clear).toHaveBeenCalled();
+		expect(frames.pending).toBe(0);
+		expect(input("speed").value).toBe("1");
+	});
+});

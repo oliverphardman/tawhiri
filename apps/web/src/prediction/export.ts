@@ -1,7 +1,36 @@
-import type { Flight, Point } from "./flight.ts";
-import { normaliseLongitude } from "./flight.ts";
+import { normaliseLongitude, type Point } from "./flight.ts";
+import type { Prediction } from "./prediction.ts";
 
-export function toCsv(flights: readonly Flight[]): string {
+export interface ExportFormat {
+	label: string;
+	extension: string;
+	mimeType: string;
+	serialise(prediction: Prediction): string;
+}
+
+export const EXPORT_FORMATS: readonly ExportFormat[] = [
+	{
+		label: "JSON",
+		extension: "json",
+		mimeType: "application/json",
+		serialise: (prediction) =>
+			`${JSON.stringify(prediction.response, null, "\t")}\n`,
+	},
+	{
+		label: "CSV",
+		extension: "csv",
+		mimeType: "text/csv",
+		serialise: toCsv,
+	},
+	{
+		label: "KML",
+		extension: "kml",
+		mimeType: "application/vnd.google-earth.kml+xml",
+		serialise: toKml,
+	},
+];
+
+function toCsv({ flights }: Prediction): string {
 	const rows = flights.flatMap((flight) =>
 		flight.points.map((point) =>
 			[
@@ -18,10 +47,7 @@ export function toCsv(flights: readonly Flight[]): string {
 	);
 }
 
-export function toKml(
-	flights: readonly Flight[],
-	attributions: readonly string[],
-): string {
+function toKml({ flights, attributions }: Prediction): string {
 	const placemarks = flights.map((flight) => {
 		const name = `Flight launching ${flight.start.time.toISOString()}`;
 		return [

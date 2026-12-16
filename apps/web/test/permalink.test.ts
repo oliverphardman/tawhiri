@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { fromPermalink, toPermalink } from "../src/prediction/permalink.ts";
+import {
+	fromPermalink,
+	settingsFromLink,
+	toPermalink,
+} from "../src/prediction/permalink.ts";
 import { settings } from "./fixtures.ts";
 
 describe("permalinks", () => {
 	it.each([
 		settings({ altitude: 10, time: new Date("2026-05-02T09:00:00Z") }),
-		settings({ profile: "float", provider: "noaa" }),
+		settings({ profile: "float", providers: ["noaa", "ecmwf"] }),
+		settings({ pointSeconds: 30 }),
 		settings({ repeat: "6_hour" }),
 	])("round trip", (original) => {
 		const restored = fromPermalink(toPermalink(original));
@@ -26,6 +31,18 @@ describe("permalinks", () => {
 			profile: "standard",
 			repeat: "single",
 			targetAltitude: 25_000,
+		});
+	});
+
+	it("restores a whole flight, filling in what the link leaves out", () => {
+		const link =
+			"launch_latitude=1&launch_longitude=2&dataset_providers=combined";
+		expect(settingsFromLink(link)).toMatchObject({
+			latitude: 1,
+			altitude: null,
+			time: null,
+			providers: [],
+			pointSeconds: 60,
 		});
 	});
 

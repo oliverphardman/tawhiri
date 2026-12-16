@@ -13,6 +13,7 @@ describe("predictionQuery", () => {
 			ascent_rate: "5",
 			burst_altitude: "30000",
 			descent_rate: "6",
+			include_params: "true",
 		});
 	});
 
@@ -21,13 +22,15 @@ describe("predictionQuery", () => {
 			query({
 				time: new Date("2026-05-02T09:05:00Z"),
 				altitude: 120,
-				provider: "ecmwf",
+				providers: ["ecmwf", "noaa"],
+				pointSeconds: 30,
 			}),
 		).toMatchObject({
 			commence_window_start_date: "2026-05-02",
 			commence_window_start_time: "09:05",
 			launch_altitude: "120",
-			dataset_providers: "ecmwf",
+			dataset_providers: "ecmwf,noaa",
+			trajectory_prediction_interval: "30",
 		});
 	});
 
@@ -78,7 +81,8 @@ describe("predictionQuery", () => {
 		[{ targetAltitude: Number.NaN }, "number"],
 		[{ profile: "reverse" }, "altitude"],
 		[{ profile: "float", repeat: "daily" }, "standard profile"],
-		[{ time: new Date("2026-05-01T10:00:00Z") }, "past"],
+		[{ time: new Date("2026-05-01T10:14:59Z") }, "past"],
+		[{ pointSeconds: 1 }, "spacing"],
 	] as const)("rejects %o", (overrides, message) => {
 		expect(() => query(overrides)).toThrow(message);
 	});

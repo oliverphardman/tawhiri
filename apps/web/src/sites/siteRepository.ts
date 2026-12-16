@@ -1,3 +1,5 @@
+import { StoredList } from "../storage/storedList.ts";
+
 export interface Site {
 	name: string;
 	latitude: number;
@@ -5,32 +7,36 @@ export interface Site {
 	altitude: number | null;
 }
 
-const KEY = "tawhiri.sites";
+export class DuplicateSite extends Error {
+	override name = "DuplicateSite";
+}
 
-/** The launch sites the user has saved in this browser. */
 export class SiteRepository {
-	constructor(private readonly storage: Storage) {}
+	private readonly sites: StoredList<Site>;
 
-	list(): Site[] {
-		try {
-			const sites: unknown = JSON.parse(this.storage.getItem(KEY) ?? "[]");
-			return Array.isArray(sites) ? sites.filter(isSite) : [];
-		} catch {
-			return [];
-		}
+	constructor(storage: Storage) {
+		this.sites = new StoredList(storage, "tawhiri.sites", isSite);
 	}
 
-	save(site: Site): void {
-		const others = this.list().filter((saved) => saved.name !== site.name);
-		this.write([...others, site]);
+	list(): Site[] {
+		return this.sites.read();
+	}
+
+	/** Adds a site, or replaces the one saved under the previous name. */
+	save(site: Site, previousName: string | null = null): void {
+		const sites = this.list();
+		const index = sites.findIndex((saved) => saved.name === previousName);
+		if (
+			sites.some((saved, other) => saved.name === site.name && other !== index)
+		) {
+			throw new DuplicateSite(`There is already a site called ${site.name}.`);
+		}
+		sites.splice(index < 0 ? sites.length : index, 1, site);
+		this.sites.write(sites);
 	}
 
 	remove(name: string): void {
-		this.write(this.list().filter((site) => site.name !== name));
-	}
-
-	private write(sites: Site[]): void {
-		this.storage.setItem(KEY, JSON.stringify(sites));
+		this.sites.write(this.list().filter((site) => site.name !== name));
 	}
 }
 

@@ -1,6 +1,7 @@
 import {
-	COMBINED,
+	DEFAULT_POINT_SECONDS,
 	InvalidSettings,
+	POINT_SECONDS_RANGE,
 	REPEAT_HOURS,
 	type LaunchSettings,
 } from "./settings.ts";
@@ -22,12 +23,16 @@ export function predictionQuery(
 		launch_latitude: String(settings.latitude),
 		launch_longitude: String(settings.longitude),
 		ascent_rate: String(settings.ascentRate),
+		include_params: "true",
 	});
 	if (settings.altitude !== null) {
 		query.set("launch_altitude", String(settings.altitude));
 	}
-	if (settings.provider !== COMBINED) {
-		query.set("dataset_providers", settings.provider);
+	if (settings.providers.length > 0) {
+		query.set("dataset_providers", settings.providers.join(","));
+	}
+	if (settings.pointSeconds !== DEFAULT_POINT_SECONDS) {
+		query.set("trajectory_prediction_interval", String(settings.pointSeconds));
 	}
 	addProfile(query, settings, now);
 	addCommencements(query, settings, now);
@@ -50,6 +55,13 @@ function validate(settings: LaunchSettings, now: Date): void {
 	if (!numbers.every(Number.isFinite)) {
 		throw new InvalidSettings("Every launch value must be a number.");
 	}
+	const { min, max } = POINT_SECONDS_RANGE;
+	const points = settings.pointSeconds;
+	if (!Number.isInteger(points) || points < min || points > max) {
+		throw new InvalidSettings(
+			`Point spacing must be a whole number from ${min} to ${max} seconds.`,
+		);
+	}
 	if (settings.profile === "reverse" && settings.altitude === null) {
 		throw new InvalidSettings(
 			"A reverse prediction needs the altitude the balloon was seen at.",
@@ -60,9 +72,14 @@ function validate(settings: LaunchSettings, now: Date): void {
 			"Repeated predictions are only available for the standard profile.",
 		);
 	}
-	if (settings.time && settings.time.getTime() < now.getTime() - MINUTE) {
+	if (settings.time && hasPassed(settings.time, now)) {
 		throw new InvalidSettings("The launch time is in the past.");
 	}
+}
+
+/** The API accepts times from the start of the current minute. */
+export function hasPassed(time: Date, now: Date): boolean {
+	return time.getTime() < Math.floor(now.getTime() / MINUTE) * MINUTE;
 }
 
 function addProfile(

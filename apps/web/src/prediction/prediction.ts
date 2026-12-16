@@ -1,0 +1,46 @@
+import type { PredictionResponse } from "../api/types.ts";
+import { Flight } from "./flight.ts";
+import type { LaunchSettings } from "./settings.ts";
+
+export class Prediction {
+	private constructor(
+		readonly settings: LaunchSettings,
+		readonly response: PredictionResponse,
+		/** The flights that could be predicted, earliest first. */
+		readonly flights: readonly Flight[],
+	) {}
+
+	static fromResponse(
+		response: PredictionResponse,
+		settings: LaunchSettings,
+	): Prediction {
+		const flights = response.output.predictions
+			.map((entry) =>
+				Flight.fromEntry(entry, settings.profile, settings.targetAltitude),
+			)
+			.filter((flight) => flight !== null);
+		return new Prediction(settings, response, flights);
+	}
+
+	get requested(): number {
+		return this.response.output.predictions.length;
+	}
+
+	get attributions(): readonly string[] {
+		return this.response.output.attributions;
+	}
+
+	get failure(): string {
+		return (
+			this.response.output.predictions[0]?.error?.detail ??
+			"No flight could be predicted."
+		);
+	}
+
+	get pinnedSettings(): LaunchSettings {
+		const first = this.response.output.predictions[0];
+		return this.settings.time || !first
+			? this.settings
+			: { ...this.settings, time: new Date(first.commence_datetime) };
+	}
+}
