@@ -183,6 +183,15 @@ describe("PredictorApp", () => {
 		expect(map.setLaunch).toHaveBeenCalledWith(form.read());
 	});
 
+	it("ignores map clicks while a prediction is shown", async () => {
+		const { app, map, form } = setUp();
+		app.start();
+		await app.predict();
+		map.onClick.mock.calls[0]?.[0]({ latitude: 1, longitude: 2 });
+		expect(form.read()).toMatchObject({ latitude: 52, longitude: 0 });
+		expect(map.setLaunch).not.toHaveBeenCalled();
+	});
+
 	it("copies a link to the flight on show", async () => {
 		const { app, clipboard } = setUp();
 		await app.predict();

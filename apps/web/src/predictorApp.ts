@@ -78,6 +78,9 @@ export class PredictorApp {
 	}
 
 	private dropLaunchSite({ latitude, longitude }: Position): void {
+		if (this.prediction) {
+			return;
+		}
 		this.form.moveTo(Number(latitude.toFixed(4)), Number(longitude.toFixed(4)));
 		this.map.setLaunch(this.form.read());
 	}
