@@ -3,6 +3,7 @@ import type { SavedFlight } from "./flights/flightRepository.ts";
 import type { SavedFlights } from "./flights/savedFlights.ts";
 import type { PredictionMap } from "./map/predictionMap.ts";
 import type { FlightViewer } from "./player/flightViewer.ts";
+import type { Position } from "./prediction/geography.ts";
 import { fromPermalink, toPermalink } from "./prediction/permalink.ts";
 import { Prediction } from "./prediction/prediction.ts";
 import { hasPassed, predictionQuery } from "./prediction/query.ts";
@@ -42,6 +43,7 @@ export class PredictorApp {
 	start(): void {
 		this.form.onSubmit(() => void this.predict());
 		this.form.onPositionChange(() => this.showLaunchSite());
+		this.map.onClick((position) => this.dropLaunchSite(position));
 		this.showLaunchSite();
 		void this.loadDatasets();
 	}
@@ -71,17 +73,12 @@ export class PredictorApp {
 	}
 
 	showLaunchSite(): void {
-		this.map.setLaunch(this.form.read());
+		this.map.showLaunch(this.form.read());
 	}
 
-	async pickLaunchSite(): Promise<void> {
-		const { latitude, longitude } = await this.map.pickPosition();
-		this.form.setPosition(
-			Number(latitude.toFixed(4)),
-			Number(longitude.toFixed(4)),
-			null,
-		);
-		this.showLaunchSite();
+	private dropLaunchSite({ latitude, longitude }: Position): void {
+		this.form.moveTo(Number(latitude.toFixed(4)), Number(longitude.toFixed(4)));
+		this.map.setLaunch(this.form.read());
 	}
 
 	async predict(settings = this.form.read()): Promise<Prediction | null> {

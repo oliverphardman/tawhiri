@@ -7,7 +7,6 @@ class PredictorApp {
   predict(settings)
   runSaved(flight)
   share()
-  pickLaunchSite()
 }
 
 package api {
@@ -100,6 +99,9 @@ package time {
 }
 
 class PredictionMap {
+  setLaunch(position)
+  showLaunch(position)
+  onClick(listener)
   showFlights(flights, picked)
   select(index, animate)
   showPayload(position, descending, follow)

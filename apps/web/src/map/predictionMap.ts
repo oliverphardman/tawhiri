@@ -1,5 +1,8 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import pinIconRetina from "leaflet/dist/images/marker-icon-2x.png";
+import pinIcon from "leaflet/dist/images/marker-icon.png";
+import pinShadow from "leaflet/dist/images/marker-shadow.png";
 import burstIcon from "../assets/pop-marker.png";
 import endIcon from "../assets/target-8-sm.png";
 import startIcon from "../assets/target-1-sm.png";
@@ -16,6 +19,15 @@ const OSM_ATTRIBUTION =
 const DRAW_MILLISECONDS = 1400;
 const SELECTED: L.PathOptions = { color: "#e8590c", weight: 4, opacity: 1 };
 const FADED: L.PathOptions = { color: "#3b5b7a", weight: 2, opacity: 0.25 };
+const LAUNCH_PIN = L.icon({
+	iconUrl: pinIcon,
+	iconRetinaUrl: pinIconRetina,
+	shadowUrl: pinShadow,
+	iconSize: [25, 41],
+	iconAnchor: [12, 41],
+	popupAnchor: [0, -36],
+	shadowSize: [41, 41],
+});
 
 /** Pixels of the map hidden behind other parts of the page. */
 export interface Insets {
@@ -35,7 +47,6 @@ export class PredictionMap {
 	private payload: L.Marker | null = null;
 	private drawing: number | null = null;
 	private selected = -1;
-	private stopPicking = () => {};
 
 	constructor(
 		element: HTMLElement,
@@ -85,27 +96,23 @@ export class PredictionMap {
 		) {
 			return;
 		}
-		const latLng = toLatLng(position);
 		this.launch?.remove();
-		this.launch = marker(latLng, startIcon, 10, "Launch site").addTo(this.map);
-		this.map.panTo(latLng);
+		this.launch = marker(toLatLng(position), LAUNCH_PIN, "Launch site").addTo(
+			this.map,
+		);
 	}
 
-	/** The position of the next click on the map. */
-	pickPosition(): Promise<Position> {
-		this.stopPicking();
-		this.map.getContainer().classList.add("picking");
-		return new Promise((resolve) => {
-			const pick = (event: L.LeafletMouseEvent) => {
-				this.stopPicking();
-				const { lat, lng } = event.latlng;
-				resolve({ latitude: lat, longitude: normaliseLongitude(lng) });
-			};
-			this.stopPicking = () => {
-				this.map.off("click", pick);
-				this.map.getContainer().classList.remove("picking");
-			};
-			this.map.on("click", pick);
+	showLaunch(position: Position): void {
+		this.setLaunch(position);
+		if (this.launch) {
+			this.map.panTo(this.launch.getLatLng());
+		}
+	}
+
+	onClick(listener: (position: Position) => void): void {
+		this.map.on("click", (event) => {
+			const { lat, lng } = event.latlng;
+			listener({ latitude: lat, longitude: normaliseLongitude(lng) });
 		});
 	}
 
@@ -138,7 +145,10 @@ export class PredictionMap {
 			).addTo(this.flights);
 		}
 		this.paths = flights.map((flight, index) => {
-			const path = L.polyline(flight.points.map(toLatLng), FADED);
+			const path = L.polyline(flight.points.map(toLatLng), {
+				...FADED,
+				bubblingMouseEvents: false,
+			});
 			path.on("click", () => picked(index));
 			return path.addTo(this.flights);
 		});
@@ -149,6 +159,7 @@ export class PredictionMap {
 					color: "#000",
 					weight: 1,
 					fillOpacity: 1,
+					bubblingMouseEvents: false,
 					// Blue for the earliest launch through to red for the latest.
 					fillColor: `hsl(${240 - (240 * index) / (flights.length - 1)} 90% 50%)`,
 				})
@@ -185,15 +196,13 @@ export class PredictionMap {
 		const reverse = flight.profile === "reverse";
 		marker(
 			toLatLng(flight.start),
-			startIcon,
-			10,
+			targetIcon(startIcon, 10),
 			this.describe(reverse ? "Estimated launch" : "Launch", flight.start),
 		).addTo(this.events);
 		const later = [
 			marker(
 				toLatLng(flight.end),
-				endIcon,
-				10,
+				targetIcon(endIcon, 10),
 				this.describe(reverse ? "Balloon seen" : "Landing", flight.end),
 			),
 		];
@@ -202,8 +211,7 @@ export class PredictionMap {
 			later.push(
 				marker(
 					toLatLng(flight.turningPoint),
-					burstIcon,
-					16,
+					targetIcon(burstIcon, 16),
 					`${this.describe(event, flight.turningPoint)}, ${flight.turningPoint.altitude.toFixed(0)} m`,
 				),
 			);
@@ -285,17 +293,15 @@ function toLatLng(position: Position): L.LatLng {
 	return L.latLng(position.latitude, position.longitude);
 }
 
-function marker(
-	position: L.LatLng,
-	image: string,
-	size: number,
-	title: string,
-): L.Marker {
-	const icon = L.icon({
+function targetIcon(image: string, size: number): L.Icon {
+	return L.icon({
 		iconUrl: image,
 		iconSize: [size, size],
 		iconAnchor: [size / 2, size / 2],
 	});
+}
+
+function marker(position: L.LatLng, icon: L.Icon, title: string): L.Marker {
 	// A popup shows the details where there is no pointer to hover with.
 	return L.marker(position, { icon, title, alt: title }).bindPopup(title);
 }

@@ -9,6 +9,7 @@ import { PredictorApp } from "../src/predictorApp.ts";
 import type { Flight } from "../src/prediction/flight.ts";
 import type { Prediction } from "../src/prediction/prediction.ts";
 import { byId } from "../src/ui/dom.ts";
+import type { Position } from "../src/prediction/geography.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { ResultsPanel } from "../src/ui/resultsPanel.ts";
 import { entry, failed, NOW, predictions } from "./fixtures.ts";
@@ -38,7 +39,8 @@ function setUp() {
 	};
 	const map = {
 		setLaunch: vi.fn(),
-		pickPosition: vi.fn(async () => ({ latitude: 1.23456, longitude: 2 })),
+		showLaunch: vi.fn(),
+		onClick: vi.fn<(listener: (position: Position) => void) => void>(),
 	};
 	let selected: Flight | null = null;
 	const viewer = {
@@ -167,11 +169,18 @@ describe("PredictorApp", () => {
 		expect(byId<HTMLButtonElement>("open-export").disabled).toBe(true);
 	});
 
-	it("uses a position picked on the map", async () => {
+	it("moves the launch site to where the map is clicked", () => {
 		const { app, map, form } = setUp();
-		await app.pickLaunchSite();
-		expect(form.read().latitude).toBe(1.2346);
-		expect(map.setLaunch).toHaveBeenCalled();
+		form.apply({ altitude: 120 });
+		app.start();
+		map.onClick.mock.calls[0]?.[0]({ latitude: 1.23456, longitude: 2 });
+		expect(form.read()).toMatchObject({
+			latitude: 1.2346,
+			longitude: 2,
+			altitude: null,
+		});
+		expect(byId<HTMLSelectElement>("site").value).toBe("");
+		expect(map.setLaunch).toHaveBeenCalledWith(form.read());
 	});
 
 	it("copies a link to the flight on show", async () => {

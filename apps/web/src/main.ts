@@ -105,9 +105,6 @@ bindOptionsDialog(preferences, () => {
 	viewer.refresh();
 	results.showDatasets();
 });
-byId("pick-position").addEventListener("click", () => {
-	void app.pickLaunchSite();
-});
 byId("share").addEventListener("click", () => {
 	void app.share();
 });

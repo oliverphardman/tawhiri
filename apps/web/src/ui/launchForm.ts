@@ -95,6 +95,12 @@ export class LaunchForm {
 		this.altitude.value = altitude === null ? "" : String(altitude);
 	}
 
+	/** Moves to a place that is not one of the listed sites, at ground level. */
+	moveTo(latitude: number, longitude: number): void {
+		this.site.value = "";
+		this.setPosition(latitude, longitude, null);
+	}
+
 	setFlight(ascentRate: number, burstAltitude: number): void {
 		this.ascentRate.value = ascentRate.toFixed(2);
 		this.targetAltitude.value = burstAltitude.toFixed(0);
