@@ -82,6 +82,19 @@ input[type="time"],
 	font-variant-numeric: tabular-nums;
 }
 
+input:is(#latitude, #longitude, #site-latitude, #site-longitude) {
+	appearance: textfield;
+}
+
+input:is(
+		#latitude,
+		#longitude,
+		#site-latitude,
+		#site-longitude
+	)::-webkit-inner-spin-button {
+	appearance: none;
+}
+
 input[type="checkbox"],
 input[type="radio"] {
 	min-height: 0;
