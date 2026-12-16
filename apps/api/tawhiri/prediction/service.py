@@ -54,6 +54,13 @@ class PredictionService:
                 "No requested commencement time is covered by the forecast, which "
                 f"runs from {covered}."
             )
+        covered_commencements = [t for t in job.commencements if forecast.covers(t)]
+        forecast.prefetch(
+            job.origin.latitude,
+            job.origin.longitude % 360,
+            covered_commencements[0],
+            covered_commencements[-1],
+        )
         predictions = []
         remaining_points = limits.MAX_TRAJECTORY_POINTS
         for commencement in job.commencements:

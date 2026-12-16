@@ -26,7 +26,8 @@ cdef enum:
     VAR_V = 2
 
 cdef struct Corner:
-    long hour, lat, lng
+    const float *tile
+    long offset
     double weight
 
 cdef struct Sample:
@@ -42,19 +43,42 @@ class RangeError(ValueError):
 
 
 cdef class Forecast:
-    cdef const float[:, :, :, :, ::1] values
+    # `load_tile(step, row, column)` returns a tile as bytes of floats, ordered by level,
+    # variable, latitude and longitude, including the first points of the next tiles.
+
+    cdef object load_tile
     cdef const double[::1] hours
     cdef readonly double start, end
     cdef double resolution
-    cdef long gap_level
+    cdef long levels, latitudes, longitudes, cells, points, columns, gap_level
+    cdef long keys[2]
+    cdef list held
 
-    def __init__(self, values, start, hours, resolution, gap_level=-1):
-        self.values = values
+    def __init__(self, load_tile, start, hours, levels, resolution, tile_cells,
+                 gap_level=-1):
+        self.load_tile = load_tile
         self.hours = hours
         self.start = start
         self.end = start + hours[len(hours) - 1] * 3600.0
         self.resolution = resolution
+        self.levels = levels
+        self.latitudes = <long> (180 / resolution + 1.5)
+        self.longitudes = <long> (360 / resolution + 0.5)
+        self.cells = tile_cells
+        self.points = tile_cells + 1
+        self.columns = self.longitudes // tile_cells
         self.gap_level = gap_level
+        self.keys[0] = self.keys[1] = -1
+        self.held = [None, None]
+
+    cdef const float *tile(self, long step, long row, long column) except NULL:
+        # Consecutive steps use different slots, so both ends of an interval stay loaded.
+        cdef long slot = step & 1
+        cdef long key = (step * self.latitudes + row) * self.columns + column
+        if self.keys[slot] != key:
+            self.held[slot] = self.load_tile(step, row, column)
+            self.keys[slot] = key
+        return <const float *> <const char *> <bytes> self.held[slot]
 
     cdef int sample(self, double t, double lat, double lng, double alt,
                     Sample *out) except -1:
@@ -81,8 +105,8 @@ cdef class Forecast:
                       Corner *out) except -1:
         cdef double hour, hour_lerp, a, lat_lerp, lng_lerp
         cdef long before, after, middle, lat_index, lng_index, i, j, k
-        cdef long latitudes = self.values.shape[3]
-        cdef long longitudes = self.values.shape[4]
+        cdef long row, column, origin
+        cdef const float *tile
 
         hour = (t - self.start) / 3600.0
         before, after = 0, self.hours.shape[0] - 1
@@ -98,23 +122,28 @@ cdef class Forecast:
 
         a = (lat + 90) / self.resolution
         lat_index = <long> a
-        if a < 0 or lat_index >= latitudes - 1:
+        if a < 0 or lat_index >= self.latitudes - 1:
             raise RangeError("lat", lat)
         lat_lerp = a - lat_index
 
         a = lng / self.resolution
         lng_index = <long> a
-        if a < 0 or lng_index >= longitudes:
+        if a < 0 or lng_index >= self.longitudes:
             raise RangeError("lng", lng)
         lng_lerp = a - lng_index
 
+        row = lat_index // self.cells
+        column = lng_index // self.cells
+        origin = (lat_index - row * self.cells) * self.points
+        origin += lng_index - column * self.cells
+
         for i in range(2):
+            tile = self.tile(after if i else before, row, column)
             for j in range(2):
                 for k in range(2):
                     out[4 * i + 2 * j + k] = Corner(
-                        after if i else before,
-                        lat_index + j,
-                        (lng_index + k) % longitudes,
+                        tile,
+                        origin + j * self.points + k,
                         (hour_lerp if i else 1 - hour_lerp)
                         * (lat_lerp if j else 1 - lat_lerp)
                         * (lng_lerp if k else 1 - lng_lerp),
@@ -122,17 +151,16 @@ cdef class Forecast:
         return 0
 
     cdef double interpolate(self, Corner *corners, long variable, long level):
+        cdef long layer = (level * 3 + variable) * self.points * self.points
         cdef double result = 0
         cdef long i
         for i in range(8):
-            result += corners[i].weight * self.values[
-                corners[i].hour, level, variable, corners[i].lat, corners[i].lng
-            ]
+            result += corners[i].weight * corners[i].tile[layer + corners[i].offset]
         return result
 
     # The highest level below the target, excluding the topmost level.
     cdef long search(self, Corner *corners, double target):
-        cdef long lower = 0, upper = self.values.shape[1] - 2, middle
+        cdef long lower = 0, upper = self.levels - 2, middle
         while lower < upper:
             middle = (lower + upper + 1) // 2
             if target <= self.interpolate(corners, VAR_HEIGHT, middle):

@@ -1,17 +1,16 @@
-import fcntl
-import shutil
 from datetime import UTC, datetime, timedelta
 
 import httpx2
 import numpy as np
 import pytest
 
-from tawhiri.dataset import DatasetStore
+from tawhiri.dataset import ForecastStore
 from tawhiri.ingest import cli
 from tawhiri.ingest.http import Downloader, DownloadError
-from tawhiri.ingest.pipeline import Ingestor, InsufficientSpace
+from tawhiri.ingest.pipeline import Ingestor
 from tawhiri.ingest.source import ForecastSource
 from tawhiri.providers import ECMWF
+from tawhiri.storage import DirectoryStore
 
 NOW = datetime(2026, 1, 2, 13, 30, tzinfo=UTC)
 
@@ -24,6 +23,7 @@ class FakeSource(ForecastSource):
     provider = ECMWF
     pressures = (1000, 10)
     resolution = 90.0
+    tile_degrees = 90.0
 
     def __init__(self, published):
         super().__init__(None)
@@ -36,7 +36,7 @@ class FakeSource(ForecastSource):
     def is_published(self, run_time):
         return run_time in self.published
 
-    def write(self, run_time, values, workspace):
+    def write_step(self, run_time, hour, values, workspace):
         assert workspace.is_dir()
         if self.fail:
             raise DownloadError("broken")
@@ -45,7 +45,7 @@ class FakeSource(ForecastSource):
 
 @pytest.fixture
 def store(tmp_path):
-    return DatasetStore(tmp_path / "ecmwf")
+    return ForecastStore(DirectoryStore(tmp_path), "ecmwf")
 
 
 def update(source, store, now=NOW):
@@ -63,7 +63,8 @@ def test_a_short_latest_run_is_kept_with_the_latest_long_one(store):
     update(FakeSource([run(1, 12), run(2, 0), run(2, 6)]), store)
 
     assert store.run_times() == [run(2, 6), run(2, 0)]
-    assert np.asarray(store.open(run(2, 6)).values).max() == 6
+    tile = store.read_tile(run(2, 6), store.grid(run(2, 6)), 1, 0, 0)
+    assert np.frombuffer(tile, dtype=np.float32).max() == 6
 
 
 def test_a_newer_short_run_replaces_the_older_short_run(store):
@@ -96,31 +97,17 @@ def test_a_failed_download_keeps_the_previous_run(store):
         update(source, store)
 
     assert store.run_times() == [run(2, 0)]
-    assert sorted(p.name for p in store.directory.iterdir()) == [
-        "2026010200.json",
-        "2026010200.wind",
-    ]
 
 
-def test_leftovers_of_an_interrupted_write_are_removed(store):
-    store.directory.mkdir()
-    for name in ("2026010100.partial", "2026010100.wind"):
-        (store.directory / name).write_bytes(b"")
-    (store.directory / "workspace-abc").mkdir()
-    (store.directory / "workspace-abc" / "speed.nc").write_bytes(b"")
+def test_a_superseded_run_is_deleted_once_it_is_old(store, tmp_path):
+    update(FakeSource([run(2, 0)]), store)
+    update(FakeSource([run(2, 0), run(2, 12)]), store)
+    superseded = tmp_path / "wind" / "ecmwf" / "2026010200"
+    assert superseded.exists()
 
-    update(FakeSource([]), store)
+    update(FakeSource([]), store, now=datetime(2100, 1, 1, tzinfo=UTC))
 
-    assert list(store.directory.iterdir()) == []
-
-
-def test_a_full_disk_is_reported_before_downloading(store, monkeypatch):
-    monkeypatch.setattr(
-        shutil, "disk_usage", lambda path: shutil._ntuple_diskusage(1, 1, 0)
-    )
-
-    with pytest.raises(InsufficientSpace, match="ECMWF"):
-        update(FakeSource([run(2, 12)]), store)
+    assert not superseded.exists()
 
 
 def test_runs_older_than_three_days_are_ignored(store):
@@ -199,41 +186,60 @@ class Recorder:
             raise DownloadError("broken")
 
 
-@pytest.mark.parametrize("fail, status", [(False, 0), (True, 1)])
-def test_wind_command_reports_failures(tmp_path, monkeypatch, fail, status):
+class FakeElevation:
+    def __init__(self, built=False, fails=False):
+        self.built, self.fails, self.builds = built, fails, 0
+
+    def is_built(self):
+        return self.built
+
+    def build(self):
+        self.builds += 1
+        if self.fails:
+            raise OSError("unreachable")
+        self.built = True
+
+
+@pytest.fixture
+def data(tmp_path, monkeypatch):
+    monkeypatch.setenv("TAWHIRI_DATA", str(tmp_path))
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    "ingestor_fails, elevation_fails, status",
+    [(False, False, 0), (True, False, 1), (False, True, 1)],
+)
+def test_wind_command_reports_failures(
+    data, monkeypatch, ingestor_fails, elevation_fails, status
+):
     calls = []
-    monkeypatch.setenv("TAWHIRI_WIND_DATASET_DIR", str(tmp_path))
+    elevation = FakeElevation(fails=elevation_fails)
+    monkeypatch.setattr(cli, "ElevationIngestor", lambda *_: elevation)
     monkeypatch.setattr(
-        cli, "_ingestors", lambda *_: [Recorder(calls, fail), Recorder(calls)]
+        cli,
+        "_ingestors",
+        lambda *_: [Recorder(calls, ingestor_fails), Recorder(calls)],
     )
 
     assert cli.main(["wind"]) == status
     assert len(calls) == 2
+    assert elevation.builds == 1
 
 
-def test_only_one_ingestion_runs_at_a_time(tmp_path, monkeypatch):
-    monkeypatch.setenv("TAWHIRI_WIND_DATASET_DIR", str(tmp_path))
-    with open(tmp_path / ".ingest.lock", "w") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-
-        with pytest.raises(SystemExit):
-            cli.main(["wind"])
-
-
-def test_providers_can_be_chosen(tmp_path, monkeypatch):
-    monkeypatch.setenv("TAWHIRI_WIND_DATASET_DIR", str(tmp_path))
-    chosen = cli._ingestors(cli.Settings.from_environment(), ["ecmwf"])
+def test_providers_can_be_chosen(data):
+    settings = cli.Settings.from_environment()
+    chosen = cli._ingestors(settings, DirectoryStore(data), ["ecmwf"])
 
     assert [i._source.provider.name for i in chosen] == ["ecmwf"]
 
 
-def test_elevation_command(tmp_path, monkeypatch):
-    built = []
-    monkeypatch.setenv("TAWHIRI_ELEVATION_DATASET", str(tmp_path / "dem"))
-    monkeypatch.setattr(cli.ElevationIngestor, "build", lambda self, p: built.append(p))
+def test_elevation_command_rebuilds(data, monkeypatch):
+    elevation = FakeElevation(built=True)
+    monkeypatch.setattr(cli, "ElevationIngestor", lambda *_: elevation)
 
     assert cli.main(["elevation"]) == 0
-    assert built == [str(tmp_path / "dem")]
+    assert elevation.builds == 1
 
 
 class StopDaemon(Exception):
@@ -241,36 +247,26 @@ class StopDaemon(Exception):
 
 
 @pytest.mark.parametrize(
-    ("present", "fails", "expected_builds"),
+    "built, fails, expected_builds",
     [(False, False, 1), (False, True, 2), (True, False, 0)],
 )
 def test_daemon_builds_missing_elevation(
-    tmp_path, monkeypatch, present, fails, expected_builds
+    data, monkeypatch, built, fails, expected_builds
 ):
-    elevation = tmp_path / "elevation"
-    if present:
-        elevation.touch()
-    monkeypatch.setenv("TAWHIRI_ELEVATION_DATASET", str(elevation))
-    monkeypatch.setenv("TAWHIRI_WIND_DATASET_DIR", str(tmp_path / "wind"))
-    builds, calls, polls = [], [], []
-
-    def build(_, path):
-        builds.append(path)
-        if fails:
-            raise OSError("unreachable")
-        elevation.touch()
+    elevation = FakeElevation(built, fails)
+    calls, polls = [], []
 
     def sleep(seconds):
         polls.append(seconds)
         if len(polls) == 2:
             raise StopDaemon
 
-    monkeypatch.setattr(cli.ElevationIngestor, "build", build)
+    monkeypatch.setattr(cli, "ElevationIngestor", lambda *_: elevation)
     monkeypatch.setattr(cli, "_ingestors", lambda *_: [Recorder(calls)])
     monkeypatch.setattr(cli.time, "sleep", sleep)
 
     with pytest.raises(StopDaemon):
         cli.main(["daemon"])
 
-    assert len(builds) == expected_builds
+    assert elevation.builds == expected_builds
     assert len(calls) == 2

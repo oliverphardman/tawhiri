@@ -5,22 +5,21 @@ participant "tawhiri-ingest" as CLI
 participant Ingestor
 participant "ForecastSource\n(NOAA, ECMWF, Met Office)" as Source
 participant Downloader
-participant DatasetStore as Store
+participant ForecastStore as Store
 database "Publisher" as Publisher
-database "Dataset directory" as Disk
+database "BlobStore\n(directory or S3)" as Blobs
 
-CLI -> CLI : lock the dataset directory
-loop every 10 minutes (daemon)
-  opt daemon, and no elevation dataset
+loop once (wind), or every 10 minutes (daemon)
+  opt no elevation dataset
     CLI -> Downloader : elevation tiles
     Downloader -> Publisher : request, retrying with backoff
-    CLI -> Disk : elevation
+    CLI -> Blobs : elevation chunks, then manifest
     note right: a failure is logged\nand retried next time
   end
   loop each provider
     CLI -> Ingestor : update()
     Ingestor -> Store : clean()
-    note right: removes what an interrupted\ndownload left behind
+    note right: removes unpublished runs\nuntouched for an hour
     Ingestor -> Source : is_published(run)
     Source -> Publisher : HEAD last forecast hour
     note right of Ingestor
@@ -28,23 +27,20 @@ loop every 10 minutes (daemon)
       and the latest long run if that is older
     end note
     loop each wanted run not stored
-      alt not enough free disk space
-        Ingestor --> CLI : InsufficientSpace
-      end
-      Ingestor -> Store : create(run, grid)
-      Store -> Disk : run.partial
-      Ingestor -> Source : write(run, values)
       loop each forecast hour
+        Ingestor -> Source : write_step(run, hour, values)
         Source -> Downloader : byte ranges (GRIB) or files (NetCDF)
         Downloader -> Publisher : request, retrying with backoff
         Source -> Source : decode, reorient, resample
-        Source -> Disk : values
+        Ingestor -> Ingestor : cut into tiles
+        Ingestor -> Store : write_step(run, step, tiles)
+        Store -> Blobs : <step>.tiles
       end
       alt success
-        Store -> Disk : rename to run.wind, then run.json
-        Ingestor -> Store : remove superseded runs
+        Ingestor -> Store : publish(run, grid)
+        Store -> Blobs : manifest.json
+        Ingestor -> Store : unpublish superseded runs
       else failure
-        Store -> Disk : delete run.partial
         Ingestor --> CLI : error, logged; other providers continue
       end
     end

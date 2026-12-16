@@ -1,42 +1,30 @@
-# Copyright 2014 (C) Daniel Richman
-#
-# This file is part of Tawhiri.
-#
-# Tawhiri is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# Tawhiri is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with Tawhiri.  If not, see <http://www.gnu.org/licenses/>.
-
 import json
-import math
-import mmap
-import shutil
-import tempfile
-from contextlib import contextmanager
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from datetime import UTC, datetime
 
 VARIABLES = ("height", "wind_u", "wind_v")
-_ELEMENT_FORMAT = "f"
-_ELEMENT_SIZE = 4
+ELEMENT_SIZE = 4
+TILE_DEGREES = 5.0
 _RUN_FORMAT = "%Y%m%d%H"
-_WORKSPACE_PREFIX = "workspace-"
+_MANIFEST = "manifest.json"
 
 
 @dataclass(frozen=True)
 class Grid:
+    """A forecast grid, stored as square tiles that share their edge points."""
+
     hours: tuple
     pressures: tuple
     resolution: float
+    tile_degrees: float = TILE_DEGREES
+
+    def __post_init__(self):
+        cells = self.tile_degrees / self.resolution
+        if cells < 1 or not cells.is_integer() or 180 % self.tile_degrees:
+            raise ValueError(
+                f"{self.tile_degrees} degree tiles do not fit a "
+                f"{self.resolution} degree grid."
+            )
 
     @property
     def shape(self):
@@ -49,90 +37,87 @@ class Grid:
         )
 
     @property
-    def size(self):
-        return _ELEMENT_SIZE * math.prod(self.shape)
-
-
-@dataclass(frozen=True)
-class Dataset:
-    run_time: datetime
-    grid: Grid
-    values: memoryview
+    def tile_cells(self):
+        return round(self.tile_degrees / self.resolution)
 
     @property
-    def start(self):
-        return self.run_time.timestamp()
+    def tile_counts(self):
+        return round(180 / self.tile_degrees), round(360 / self.tile_degrees)
 
     @property
-    def end(self):
-        return (self.run_time + timedelta(hours=self.grid.hours[-1])).timestamp()
+    def tile_shape(self):
+        points = self.tile_cells + 1
+        return len(self.pressures), len(VARIABLES), points, points
+
+    @property
+    def tile_size(self):
+        levels, variables, rows, columns = self.tile_shape
+        return ELEMENT_SIZE * levels * variables * rows * columns
 
 
-class DatasetStore:
-    def __init__(self, directory):
-        self.directory = Path(directory)
+class ForecastStore:
+    """The runs of one provider. A run is visible once its manifest is written."""
+
+    def __init__(self, blobs, provider_name):
+        self._blobs = blobs
+        self._prefix = f"wind/{provider_name}"
 
     def run_times(self):
-        found = []
-        for manifest in self.directory.glob("*.json"):
-            try:
-                run_time = datetime.strptime(manifest.stem, _RUN_FORMAT)
-            except ValueError:
-                continue
-            found.append(run_time.replace(tzinfo=UTC))
-        return sorted(found, reverse=True)
+        published = (
+            self._run_time(name)
+            for name, _ in self._blobs.list(self._prefix)
+            if name.endswith(f"/{_MANIFEST}")
+        )
+        return sorted(filter(None, published), reverse=True)
 
     def grid(self, run_time):
-        manifest = json.loads(self._path(run_time, "json").read_text())
+        manifest = json.loads(self._blobs.read(self._name(run_time, _MANIFEST)))
         return Grid(
             tuple(manifest["hours"]),
             tuple(manifest["pressures"]),
             manifest["resolution"],
+            manifest["tile_degrees"],
         )
 
-    def open(self, run_time):
-        grid = self.grid(run_time)
-        with open(self._path(run_time, "wind"), "rb") as handle:
-            mapped = mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ)
-        values = memoryview(mapped).cast(_ELEMENT_FORMAT, grid.shape)
-        return Dataset(run_time, grid, values)
+    def read_tile(self, run_time, grid, step, row, column):
+        _, columns = grid.tile_counts
+        start = (row * columns + column) * grid.tile_size
+        data = self._blobs.read(self._step(run_time, step), start, grid.tile_size)
+        if len(data) != grid.tile_size:
+            raise ValueError(f"Truncated forecast step {self._step(run_time, step)}")
+        return data
 
-    @contextmanager
-    def create(self, run_time, grid):
-        self.directory.mkdir(parents=True, exist_ok=True)
-        partial = self._path(run_time, "partial")
+    def write_step(self, run_time, step, tiles):
+        self._blobs.write(self._step(run_time, step), tiles)
+
+    def publish(self, run_time, grid):
+        manifest = json.dumps(asdict(grid)).encode()
+        self._blobs.write(self._name(run_time, _MANIFEST), manifest)
+
+    def unpublish(self, run_time):
+        self._blobs.delete(self._name(run_time, _MANIFEST))
+
+    def clean(self, older_than):
+        """Delete unpublished runs that nothing has written to since `older_than`."""
+        runs = {}
+        for name, modified in self._blobs.list(self._prefix):
+            runs.setdefault(name.rpartition("/")[0], []).append((name, modified))
+        for run, blobs in runs.items():
+            published = any(name == f"{run}/{_MANIFEST}" for name, _ in blobs)
+            if not published and all(modified < older_than for _, modified in blobs):
+                for name, _ in blobs:
+                    self._blobs.delete(name)
+
+    def _name(self, run_time, name):
+        return f"{self._prefix}/{run_time.strftime(_RUN_FORMAT)}/{name}"
+
+    def _step(self, run_time, step):
+        return self._name(run_time, f"{step:03d}.tiles")
+
+    @staticmethod
+    def _run_time(name):
         try:
-            with open(partial, "w+b") as handle:
-                handle.truncate(grid.size)
-                mapped = mmap.mmap(handle.fileno(), grid.size)
-            yield memoryview(mapped).cast(_ELEMENT_FORMAT, grid.shape)
-            mapped.flush()
-            partial.replace(self._path(run_time, "wind"))
-            partial.write_text(json.dumps(asdict(grid)))
-            partial.replace(self._path(run_time, "json"))
-        finally:
-            partial.unlink(missing_ok=True)
-
-    @contextmanager
-    def workspace(self):
-        self.directory.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(
-            dir=self.directory, prefix=_WORKSPACE_PREFIX
-        ) as path:
-            yield Path(path)
-
-    def clean(self):
-        for leftover in self.directory.glob(f"{_WORKSPACE_PREFIX}*"):
-            shutil.rmtree(leftover)
-        for leftover in self.directory.glob("*.partial"):
-            leftover.unlink()
-        for data in self.directory.glob("*.wind"):
-            if not data.with_suffix(".json").exists():
-                data.unlink()
-
-    def remove(self, run_time):
-        self._path(run_time, "json").unlink(missing_ok=True)
-        self._path(run_time, "wind").unlink(missing_ok=True)
-
-    def _path(self, run_time, extension):
-        return self.directory / f"{run_time.strftime(_RUN_FORMAT)}.{extension}"
+            parsed = datetime.strptime(name.split("/")[-2], _RUN_FORMAT)
+        except ValueError:
+            return None
+        return parsed.replace(tzinfo=UTC)

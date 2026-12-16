@@ -9,8 +9,10 @@ participant CommencementSchedule as Schedule
 participant ElevationDataset as Elevation
 participant WindCatalogue as Catalogue
 participant PredictionService as Service
+participant ForecastSelection as Selection
 participant "solver (Cython)" as Solver
 participant Renderer
+database "BlobStore\n(directory or S3)" as Blobs
 
 Client -> Route : query string
 Route -> PredictionQuery : validate
@@ -36,12 +38,16 @@ Handler -> Service : predict(job)
 alt no commencement is covered by the forecast
   Service --> Client : 400 problem+json
 end
+Service -> Selection : prefetch(launch position, first and last commencement)
+Selection -> Blobs : likely tiles, in parallel
+note right: kept in the process's cache
 loop each commencement
   alt after the float concludes, or outside the forecast
     Service -> Service : record the error
   else
     Service -> Solver : solve(profile stages)
     note right: each wind lookup averages\nthe providers covering it
+    Solver -> Blobs : any other tile it needs, unless cached
     Solver --> Service : stages, or RangeError
     Service -> Service : resample, join stages, find apex
   end

@@ -1,12 +1,9 @@
 import argparse
-import fcntl
 import logging
 import time
-from contextlib import contextmanager
-from pathlib import Path
 
 from tawhiri.config import Settings
-from tawhiri.dataset import DatasetStore
+from tawhiri.dataset import ForecastStore
 from tawhiri.ingest.ecmwf import EcmwfSource
 from tawhiri.ingest.elevation import ElevationIngestor
 from tawhiri.ingest.http import Downloader
@@ -14,27 +11,37 @@ from tawhiri.ingest.metoffice import MetOfficeSource
 from tawhiri.ingest.noaa import NoaaSource
 from tawhiri.ingest.pipeline import Ingestor
 from tawhiri.providers import PROVIDER_NAMES
+from tawhiri.storage import open_store
 
 logger = logging.getLogger("tawhiri.ingest")
 
 
-def _ingestors(settings, names):
+def _ingestors(settings, blobs, names):
     downloader = Downloader()
     sources = (
         NoaaSource(downloader),
         EcmwfSource(downloader, horizon_hours=(settings.max_window_days + 1) * 24),
         MetOfficeSource(downloader),
     )
-    root = Path(settings.wind_dataset_dir)
     return [
-        Ingestor(source, DatasetStore(root / source.provider.name))
+        Ingestor(source, ForecastStore(blobs, source.provider.name))
         for source in sources
         if source.provider.name in names
     ]
 
 
-def _update(ingestors):
-    succeeded = True
+def _ensure_elevation(elevation):
+    try:
+        if not elevation.is_built():
+            elevation.build()
+    except Exception:
+        logger.exception("Elevation download failed")
+        return False
+    return True
+
+
+def _update(elevation, ingestors):
+    succeeded = _ensure_elevation(elevation)
     for ingestor in ingestors:
         try:
             ingestor.update()
@@ -44,27 +51,6 @@ def _update(ingestors):
     return succeeded
 
 
-def _ensure_elevation(path):
-    if Path(path).exists():
-        return
-    try:
-        ElevationIngestor(Downloader()).build(path)
-    except Exception:
-        logger.exception("Elevation download failed")
-
-
-@contextmanager
-def _exclusive(directory):
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
-    with open(directory / ".ingest.lock", "w") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise SystemExit("Another ingestion is already running.") from None
-        yield
-
-
 def _parser():
     parser = argparse.ArgumentParser(
         prog="tawhiri-ingest", description="Download the data Tawhiri predicts from."
@@ -72,8 +58,8 @@ def _parser():
     parser.add_argument("--verbose", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
     for name, description in (
-        ("wind", "Fetch the latest forecasts once."),
-        ("daemon", "Fetch forecasts as they are published, and any missing elevation."),
+        ("wind", "Fetch the latest forecasts, and any missing elevation, once."),
+        ("daemon", "Keep fetching forecasts as they are published."),
     ):
         command = commands.add_parser(name, help=description)
         command.add_argument(
@@ -86,7 +72,7 @@ def _parser():
             command.add_argument(
                 "--poll-seconds", type=int, default=600, help="Default: %(default)s."
             )
-    commands.add_parser("elevation", help="Build the ground elevation dataset.")
+    commands.add_parser("elevation", help="Rebuild the ground elevation dataset.")
     return parser
 
 
@@ -96,16 +82,17 @@ def main(arguments=None):
         level=logging.DEBUG if options.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    logging.getLogger("httpx2").setLevel(logging.WARNING)
+    for noisy in ("httpx2", "botocore", "boto3", "s3transfer", "urllib3"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     settings = Settings.from_environment()
+    blobs = open_store(settings.data)
+    elevation = ElevationIngestor(Downloader(), blobs)
     if options.command == "elevation":
-        ElevationIngestor(Downloader()).build(settings.elevation_dataset)
+        elevation.build()
         return 0
-    with _exclusive(settings.wind_dataset_dir):
-        ingestors = _ingestors(settings, options.provider or PROVIDER_NAMES)
-        if options.command == "wind":
-            return 0 if _update(ingestors) else 1
-        while True:
-            _ensure_elevation(settings.elevation_dataset)
-            _update(ingestors)
-            time.sleep(options.poll_seconds)
+    ingestors = _ingestors(settings, blobs, options.provider or PROVIDER_NAMES)
+    if options.command == "wind":
+        return 0 if _update(elevation, ingestors) else 1
+    while True:
+        _update(elevation, ingestors)
+        time.sleep(options.poll_seconds)

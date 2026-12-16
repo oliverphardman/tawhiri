@@ -33,9 +33,9 @@ Configuration
 
    * - Environment variable
      - Default
-   * - ``TAWHIRI_WIND_DATASET_DIR``
-     - ``/srv/tawhiri-datasets``
-   * - ``TAWHIRI_ELEVATION_DATASET``
-     - ``/srv/ruaumoko-dataset``
+   * - ``TAWHIRI_DATA``
+     - ``/srv/tawhiri-data``, a directory or ``s3://bucket/prefix``
+   * - ``TAWHIRI_CACHE_MB``
+     - ``512``, memory each process uses to keep data it has read
    * - ``TAWHIRI_MAX_WINDOW_DAYS``
      - ``14``, how far ahead a time may be requested

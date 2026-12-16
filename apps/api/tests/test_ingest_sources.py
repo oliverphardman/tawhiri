@@ -8,6 +8,8 @@ import numpy as np
 import pytest
 import tifffile
 
+from tawhiri.cache import ByteCache
+from tawhiri.elevation import ElevationDataset, ElevationLayout
 from tawhiri.ingest.ecmwf import EcmwfSource
 from tawhiri.ingest.elevation import ElevationIngestor
 from tawhiri.ingest.grib import decode
@@ -15,6 +17,7 @@ from tawhiri.ingest.http import DownloadError
 from tawhiri.ingest.metoffice import MetOfficeSource
 from tawhiri.ingest.noaa import NoaaSource
 from tawhiri.ingest.regrid import Resampler
+from tawhiri.storage import DirectoryStore
 
 RUN = datetime(2026, 1, 1, 0, tzinfo=UTC)
 RESOLUTION = 30.0
@@ -72,6 +75,7 @@ class FakeDownloader:
 class SmallNoaa(NoaaSource):
     pressures = (1000, 875)
     resolution = RESOLUTION
+    tile_degrees = 90.0
 
     def hours(self, run_time):
         return (0, 3)
@@ -80,6 +84,7 @@ class SmallNoaa(NoaaSource):
 class SmallEcmwf(EcmwfSource):
     pressures = (1000, 850)
     resolution = RESOLUTION
+    tile_degrees = 90.0
 
 
 def noaa_files(source):
@@ -124,7 +129,8 @@ def ecmwf_files(source, run_time=RUN):
 
 def written(source, workspace, run_time=RUN):
     values = np.zeros(source.grid(run_time).shape, dtype=np.float32)
-    source.write(run_time, values, workspace)
+    for step, hour in enumerate(source.hours(run_time)):
+        source.write_step(run_time, hour, values[step], workspace)
     return values
 
 
@@ -243,6 +249,7 @@ def netcdf(path, name, pressures, value):
 class SmallMetOffice(MetOfficeSource):
     pressures = (1000, 0.4)
     resolution = RESOLUTION
+    tile_degrees = 90.0
 
     def hours(self, run_time):
         return (0, 3)
@@ -304,33 +311,42 @@ def elevation_archives(directory, dtype=np.int16):
     return files
 
 
-def test_elevation_tiles_are_joined_in_order(tmp_path):
+LAYOUT = ElevationLayout(chunk_size=(5, 4), block=1)
+
+
+def elevation_ingestor(downloader, directory, layout=LAYOUT):
+    blobs = DirectoryStore(directory)
+    return ElevationIngestor(downloader, blobs, "https://dem", layout), blobs
+
+
+def test_elevation_chunks_can_be_read_back(tmp_path):
     downloader = FakeDownloader(elevation_archives(tmp_path))
-    target = tmp_path / "out" / "elevation"
+    ingestor, blobs = elevation_ingestor(downloader, tmp_path / "out")
+    assert not ingestor.is_built()
 
-    ElevationIngestor(downloader, "https://dem", tile_size=(5, 4)).build(target)
+    ingestor.build()
 
-    cells = np.fromfile(target, dtype=np.int16).reshape(24, 4, 5)
-    assert cells[:, 0, 0].tolist() == list(range(-2, 22))
-    assert list(target.parent.iterdir()) == [target]
+    assert ingestor.is_built()
+    dataset = ElevationDataset(blobs, ByteCache(2**20), LAYOUT)
+    assert dataset.get(89, -179) == -2
+    assert dataset.get(-89, 150) == 21
 
 
-@pytest.mark.parametrize("tile_size, dtype", [((9, 9), np.int16), ((5, 4), np.float32)])
-def test_unexpected_elevation_tiles_keep_the_old_file(tmp_path, tile_size, dtype):
+@pytest.mark.parametrize("chunk_size, dtype", [((9, 9), np.int16), ((5, 4), np.float32)])
+def test_unexpected_elevation_tiles_are_rejected(tmp_path, chunk_size, dtype):
     downloader = FakeDownloader(elevation_archives(tmp_path, dtype))
-    target = tmp_path / "out" / "elevation"
-    target.parent.mkdir()
-    target.write_bytes(b"previous")
+    layout = ElevationLayout(chunk_size=chunk_size, block=1)
+    ingestor, _ = elevation_ingestor(downloader, tmp_path / "out", layout)
 
     with pytest.raises(DownloadError):
-        ElevationIngestor(downloader, "https://dem", tile_size).build(target)
+        ingestor.build()
 
-    assert target.read_bytes() == b"previous"
-    assert list(target.parent.iterdir()) == [target]
+    assert not ingestor.is_built()
 
 
 def test_corrupt_elevation_archive(tmp_path):
     downloader = FakeDownloader({"https://dem/15-A.zip": b"not a zip"})
+    ingestor, _ = elevation_ingestor(downloader, tmp_path, None)
 
     with pytest.raises(DownloadError, match="unreadable"):
-        ElevationIngestor(downloader, "https://dem").build(tmp_path / "elevation")
+        ingestor.build()

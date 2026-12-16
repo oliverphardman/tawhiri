@@ -25,15 +25,16 @@ from tawhiri.interpolate import Forecast, WindField
 
 
 def steady_wind(u, v):
-    values = memoryview(bytearray(4 * 2 * 2 * 3 * 3 * 4)).cast("f", (2, 2, 3, 3, 4))
-    for hour in range(2):
-        for level in range(2):
-            for lat in range(3):
-                for lng in range(4):
-                    values[hour, level, 0, lat, lng] = 10_000 * level
-                    values[hour, level, 1, lat, lng] = u
-                    values[hour, level, 2, lat, lng] = v
-    return WindField([[Forecast(values, 0, array("d", [0, 1]), 90)]])
+    tile = memoryview(bytearray(4 * 2 * 3 * 2 * 2)).cast("f", (2, 3, 2, 2))
+    for level in range(2):
+        for lat in range(2):
+            for lng in range(2):
+                tile[level, 0, lat, lng] = 10_000 * level
+                tile[level, 1, lat, lng] = u
+                tile[level, 2, lat, lng] = v
+    data = tile.tobytes()
+    hours = array("d", [0, 1])
+    return WindField([[Forecast(lambda *_: data, 0, hours, 2, 90, 1)]])
 
 
 @pytest.mark.parametrize("rate", [0.0, 1.0, -1.0])
