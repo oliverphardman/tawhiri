@@ -1,12 +1,13 @@
 # Infrastructure
 
-Hosts the API at `https://api.tawhiri.oliverhardman.dev`, in AWS account
-`965619007778` (`eu-west-2`). See the [deployment diagram](../docs/deployment.puml).
+Hosts the API at `https://api.tawhiri.oliverhardman.dev` and the web client at
+`https://tawhiri.oliverhardman.dev`, in AWS account `965619007778`
+(`eu-west-2`). See the [deployment diagram](../docs/deployment.puml).
 
 | Directory | Applied | Holds |
 | --- | --- | --- |
 | `bootstrap/` | By hand, rarely | State bucket, container registry, GitHub deploy role |
-| `stack/` | By the Release workflow | DNS zone, data bucket, API function, downloader, CloudFront |
+| `stack/` | By the Release workflow | DNS zone, data bucket, API function, downloader, site bucket, CloudFront |
 | `modules/` | | The parts of `stack/` |
 
 The parent zone, `oliverhardman.dev`, is managed by the private `domains`
@@ -15,7 +16,9 @@ repository, which holds the `NS` and `DS` records delegating to this one.
 ## Releases
 
 Merging the release-please pull request publishes a release. The Release workflow
-then pushes the images to ECR and GHCR and applies `stack/` with that version. To
+then pushes the images to ECR and GHCR, applies `stack/` with that version, and
+builds the web client and uploads it to its bucket. Its fingerprinted files are
+cached for a year and the rest for five minutes. To
 redeploy a release, run the workflow by hand with its tag.
 
 It needs a GitHub environment named `Production`, limited to `main` and `v*`

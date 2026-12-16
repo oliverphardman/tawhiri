@@ -94,6 +94,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      api_url: ${{ steps.outputs.outputs.api_url }}
+      web_bucket: ${{ steps.outputs.outputs.web_bucket }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -119,3 +122,57 @@ jobs:
       - name: Apply
         run: terraform apply -auto-approve tfplan
         working-directory: infra/stack
+
+      - name: Read the outputs the site needs
+        id: outputs
+        run: |
+          {
+            echo "api_url=$(terraform output -raw api_url)"
+            echo "web_bucket=$(terraform output -raw web_bucket)"
+          } >> "$GITHUB_OUTPUT"
+        working-directory: infra/stack
+
+  web:
+    name: Web client (Production)
+    needs: terraform
+    runs-on: ubuntu-latest
+    environment: Production
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Build
+        run: pnpm install --frozen-lockfile && pnpm run build
+        env:
+          VITE_API_URL: ${{ needs.terraform.outputs.api_url }}
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Fingerprinted files never change, and earlier ones are kept for pages already loaded.
+      # Everything else is uploaded after them and cached briefly.
+      - name: Upload
+        run: |
+          aws s3 sync dist/assets "s3://$BUCKET/assets" \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 sync dist "s3://$BUCKET" --exclude "assets/*" \
+            --cache-control "public, max-age=300"
+        env:
+          BUCKET: ${{ needs.terraform.outputs.web_bucket }}

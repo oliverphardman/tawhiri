@@ -17,3 +17,7 @@ misconfigurations:
     statement: "Neither state nor forecast data holds secrets; SSE-S3 is enough."
   - id: AWS-0178
     statement: "Only the downloader runs in the VPC and it accepts no traffic, so flow logs add little."
+  - id: AWS-0011
+    paths:
+      - "infra/modules/web/main.tf"
+    statement: "A static site has nothing for a firewall to protect, and it has a monthly charge."

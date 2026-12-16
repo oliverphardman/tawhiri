@@ -13,6 +13,11 @@ variable "zone_id" {
   type        = string
 }
 
+variable "certificate_arn" {
+  description = "Certificate for the hostname, in us-east-1."
+  type        = string
+}
+
 variable "origin_domain" {
   description = "Hostname of the function URL."
   type        = string

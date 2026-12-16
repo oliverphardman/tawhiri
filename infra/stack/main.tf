@@ -84,13 +84,54 @@ module "ingest" {
   security_group_id = module.network.security_group_id
 }
 
+module "api_certificate" {
+  source = "../modules/certificate"
+
+  domain_name = local.api_domain
+  zone_id     = module.dns.zone_id
+}
+
 module "cdn" {
   source = "../modules/cdn"
 
-  name          = local.name
-  domain_name   = local.api_domain
-  zone_id       = module.dns.zone_id
-  origin_domain = module.api.url_domain
-  function_name = module.api.function_name
-  rate_limit    = var.rate_limit
+  name            = local.name
+  domain_name     = local.api_domain
+  certificate_arn = module.api_certificate.arn
+  zone_id         = module.dns.zone_id
+  origin_domain   = module.api.url_domain
+  function_name   = module.api.function_name
+  rate_limit      = var.rate_limit
+}
+
+module "web_certificate" {
+  source = "../modules/certificate"
+
+  domain_name = local.zone_name
+  zone_id     = module.dns.zone_id
+}
+
+module "web" {
+  source = "../modules/web"
+
+  name            = local.name
+  domain_name     = local.zone_name
+  zone_id         = module.dns.zone_id
+  certificate_arn = module.web_certificate.arn
+  api_origin      = "https://${local.api_domain}"
+}
+
+# The API's certificate moved out of the cdn module so the site could share the code.
+moved {
+  from = module.cdn.aws_acm_certificate.this
+  to   = module.api_certificate.aws_acm_certificate.this
+}
+
+moved {
+  from = module.cdn.aws_route53_record.validation
+  to   = module.api_certificate.aws_route53_record.validation
+}
+
+moved {
+  from = module.cdn.aws_acm_certificate_validation.this
+  to   = module.api_certificate.aws_acm_certificate_validation.this
 }
