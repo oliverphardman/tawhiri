@@ -100,19 +100,10 @@ new FlightsDialog(
 new BurstDialog((ascentRate, burstAltitude) =>
 	form.setFlight(ascentRate, burstAltitude),
 );
-const cursor = byId("cursor");
-const showReadout = () => {
-	cursor.hidden = !preferences.get("pointerReadout");
-};
-showReadout();
 bindOptionsDialog(preferences, () => {
-	showReadout();
 	form.showTime();
 	viewer.refresh();
 	results.showDatasets();
-});
-map.onPointerMove((position) => {
-	cursor.textContent = app.describeCursor(position);
 });
 byId("pick-position").addEventListener("click", () => {
 	void app.pickLaunchSite();

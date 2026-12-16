@@ -3,7 +3,6 @@ import { isTimeZone } from "../time/timeZone.ts";
 export interface Preferences {
 	animate: boolean;
 	follow: boolean;
-	pointerReadout: boolean;
 	panelCollapsed: boolean;
 	/** Where the panel has been dragged to. Null leaves it in its corner. */
 	panelPosition: { left: number; top: number } | null;
@@ -26,7 +25,6 @@ export class PreferenceStore {
 		this.values = {
 			animate: !reducedMotion,
 			follow: false,
-			pointerReadout: true,
 			panelCollapsed: false,
 			panelPosition: null,
 			playbackSpeed: 1,

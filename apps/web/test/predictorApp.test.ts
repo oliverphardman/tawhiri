@@ -98,9 +98,6 @@ describe("PredictorApp", () => {
 		expect(viewer.show).toHaveBeenCalled();
 		expect(byId<HTMLButtonElement>("open-export").disabled).toBe(false);
 		expect(shared().get("launch_datetime")).toBe(NOW.toISOString());
-		expect(app.describeCursor({ latitude: 52, longitude: 0 })).toContain(
-			"0.0 km from launch",
-		);
 	});
 
 	it("downloads each format", async () => {

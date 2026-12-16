@@ -109,13 +109,6 @@ export class PredictionMap {
 		});
 	}
 
-	onPointerMove(listener: (position: Position) => void): void {
-		this.map.on("mousemove", (event) => {
-			const { lat, lng } = event.latlng;
-			listener({ latitude: lat, longitude: normaliseLongitude(lng) });
-		});
-	}
-
 	clear(): void {
 		this.stopDrawing();
 		this.flights.clearLayers();

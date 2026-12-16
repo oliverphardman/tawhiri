@@ -5,7 +5,6 @@ import { byId, create } from "./dom.ts";
 const TOGGLES = [
 	["option-animate", "animate"],
 	["option-follow", "follow"],
-	["option-readout", "pointerReadout"],
 ] as const;
 
 export function bindOptionsDialog(

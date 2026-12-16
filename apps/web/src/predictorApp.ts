@@ -3,7 +3,6 @@ import type { SavedFlight } from "./flights/flightRepository.ts";
 import type { SavedFlights } from "./flights/savedFlights.ts";
 import type { PredictionMap } from "./map/predictionMap.ts";
 import type { FlightViewer } from "./player/flightViewer.ts";
-import { distanceKm, type Position } from "./prediction/geography.ts";
 import { fromPermalink, toPermalink } from "./prediction/permalink.ts";
 import { Prediction } from "./prediction/prediction.ts";
 import { hasPassed, predictionQuery } from "./prediction/query.ts";
@@ -13,7 +12,6 @@ import {
 	type LaunchSettings,
 } from "./prediction/settings.ts";
 import { StorageFull } from "./storage/storedList.ts";
-import { formatPosition } from "./ui/format.ts";
 import type { LaunchForm } from "./ui/launchForm.ts";
 import type { ResultsPanel } from "./ui/resultsPanel.ts";
 
@@ -84,18 +82,6 @@ export class PredictorApp {
 			null,
 		);
 		this.showLaunchSite();
-	}
-
-	describeCursor(cursor: Position): string {
-		const parts = [formatPosition(cursor)];
-		const flight = this.viewer.selected;
-		if (flight) {
-			parts.push(
-				`${distanceKm(flight.start, cursor).toFixed(1)} km from launch`,
-				`${distanceKm(flight.end, cursor).toFixed(1)} km from landing`,
-			);
-		}
-		return parts.join(" · ");
 	}
 
 	async predict(settings = this.form.read()): Promise<Prediction | null> {
