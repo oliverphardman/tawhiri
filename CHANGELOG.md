@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.7.0...v2.7.1) (2026-12-16)
+
+
+### Fixes
+
+* **web:** set the form headings in plain sentence case ([36effde](https://github.com/oliverphardman/tawhiri-batch/commit/36effdec3bf3938cc49d9a9be1210a9995b8acec))
+
 ## [2.7.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.6.0...v2.7.0) (2026-12-16)
 
 
