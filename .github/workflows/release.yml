@@ -49,9 +49,7 @@ jobs:
       - uses: docker/metadata-action@v6
         id: meta
         with:
-          images: |
-            ghcr.io/${{ github.repository }}/${{ matrix.target }}
-            ${{ steps.ecr.outputs.registry }}/tawhiri-prod/${{ matrix.target }}
+          images: ghcr.io/${{ github.repository }}/${{ matrix.target }}
           tags: type=semver,pattern={{version}},value=${{ env.TAG }}
 
       # ECR tags are immutable, so redeploying a tag reuses its image.
@@ -82,7 +80,10 @@ jobs:
           # Lambda cannot run an image published with an attestation index.
           provenance: false
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          # ECR gets no `latest` tag, as its tags cannot be moved.
+          tags: |
+            ${{ steps.meta.outputs.tags }}
+            ${{ steps.ecr.outputs.registry }}/tawhiri-prod/${{ matrix.target }}:${{ steps.meta.outputs.version }}
           labels: ${{ steps.meta.outputs.labels }}
 
   terraform:
