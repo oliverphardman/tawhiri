@@ -72,7 +72,13 @@ data "aws_iam_policy_document" "github_deploy" {
   }
 
   statement {
-    sid = "ManageDataBucket"
+    sid       = "UploadSite"
+    actions   = ["s3:PutObject"]
+    resources = ["arn:aws:s3:::${local.name}-web-${var.account_id}/*"]
+  }
+
+  statement {
+    sid = "ManageBuckets"
 
     actions = [
       "s3:CreateBucket",
@@ -90,6 +96,8 @@ data "aws_iam_policy_document" "github_deploy" {
     resources = [
       "arn:aws:s3:::${local.name}-data-${var.account_id}",
       "arn:aws:s3:::${local.name}-data-${var.account_id}/*",
+      "arn:aws:s3:::${local.name}-web-${var.account_id}",
+      "arn:aws:s3:::${local.name}-web-${var.account_id}/*",
     ]
   }
 

@@ -15,3 +15,12 @@ output "ds_record" {
 output "run_ingest_command" {
   value = module.ingest.run_command
 }
+
+output "web_url" {
+  value = "https://${local.zone_name}"
+}
+
+output "web_bucket" {
+  description = "Where the release workflow uploads the built site."
+  value       = module.web.bucket
+}

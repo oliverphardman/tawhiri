@@ -2,6 +2,7 @@
 title Tawhiri on AWS
 
 actor Client
+actor "Browser" as Browser
 cloud "Forecast and elevation\npublishers" as Publishers
 
 package "GitHub" {
@@ -16,6 +17,8 @@ node "AWS" {
   [CloudWatch Logs] as Logs
   database "Terraform state (S3)" as State
 
+  [CloudFront\nweb client] as SiteCDN
+  database "Built site (S3)" as Site
   [API\nLambda, container image] as API
   [EventBridge Scheduler\nhourly] as Schedule
   database "Forecasts and elevation (S3)" as Data
@@ -26,6 +29,9 @@ node "AWS" {
 }
 
 Client --> DNS : api.tawhiri.oliverhardman.dev
+Browser --> SiteCDN : https://tawhiri.oliverhardman.dev
+Browser --> CDN : predictions, from any origin
+SiteCDN --> Site : signed requests
 Client --> CDN : HTTPS
 CDN -- WAF
 CDN --> API : signed HTTPS to the function URL
@@ -38,6 +44,7 @@ Ingest --> Logs
 
 Release --> ECR : push images (OIDC role)
 Release --> State : terraform apply
+Release --> Site : uploads the build
 API --> ECR : image
 Ingest --> ECR : pull image
 @enduml
