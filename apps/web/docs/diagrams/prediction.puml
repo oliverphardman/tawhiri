@@ -5,12 +5,25 @@ actor User
 participant LaunchForm as Form
 participant PredictorApp as App
 participant "providerQueries()" as Query
+participant Prefetcher
 participant "fetchPredictions()" as Fetch
 participant TawhiriClient as Client
 participant "Tawhiri API" as API
 participant ResultsPanel as Results
 participant FlightViewer as Viewer
 
+opt prefetching is on
+  User -> Form : change a value
+  Form -> App : onEdit
+  App -> Prefetcher : edited()
+  note right of Prefetcher
+    after a pause, fetches in the background:
+    before the first run, only once the descent
+    rate or providers change; never for a change
+    to just the latitude or just the longitude
+  end note
+  Prefetcher -> Fetch : client, queries
+end
 User -> Form : Run prediction
 Form -> App : predict()
 App -> Form : read()
@@ -24,7 +37,8 @@ else
   Query --> App : queries
   note right: one averaging the providers, or one\nfor each provider predicted apart.\nA series is one request for a week.
   App -> App : put the settings in the page address
-  App -> Fetch : client, queries
+  App -> Prefetcher : load(settings, queries)
+  Prefetcher -> Fetch : client, queries, unless already fetched
   loop each query, in parallel
     Fetch -> Client : predict(query)
     Client -> API : GET /api/v2/predictions

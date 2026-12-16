@@ -13,7 +13,7 @@ import type { Position } from "../src/prediction/geography.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { ResultsPanel } from "../src/ui/resultsPanel.ts";
 import { entry, failed, NOW, predictions } from "./fixtures.ts";
-import { click, loadPage, utc } from "./page.ts";
+import { click, loadPage, type, utc } from "./page.ts";
 
 const flight = entry(
 	[
@@ -190,6 +190,16 @@ describe("PredictorApp", () => {
 		map.onClick.mock.calls[0]?.[0]({ latitude: 1, longitude: 2 });
 		expect(form.read()).toMatchObject({ latitude: 52, longitude: 0 });
 		expect(map.setLaunch).not.toHaveBeenCalled();
+	});
+
+	it("runs the prediction already fetched for an edited form", async () => {
+		const { app, client } = setUp();
+		app.start();
+		vi.useFakeTimers({ now: NOW });
+		type("descent-rate", "7", "change");
+		await vi.runAllTimersAsync();
+		await app.predict();
+		expect(client.predict).toHaveBeenCalledTimes(1);
 	});
 
 	it("copies a link to the flight on show", async () => {

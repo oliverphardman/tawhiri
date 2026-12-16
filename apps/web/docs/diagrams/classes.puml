@@ -21,6 +21,11 @@ package prediction {
   interface LaunchSettings
   class "predictionQuery()" as Query <<function>>
   class "providerQueries(), fetchPredictions()" as Request <<function>>
+  class Prefetcher {
+    edited()
+    ran(settings)
+    load(settings, queries)
+  }
   class "providerLabel(), providerColour()" as Providers <<function>>
   class Prediction {
     {static} fromResponse(response, settings)
@@ -116,6 +121,8 @@ PredictorApp --> FlightViewer
 PredictorApp --> PredictionMap
 PredictorApp --> SavedFlights
 PredictorApp ..> Request
+PredictorApp *-- Prefetcher
+Prefetcher ..> Request
 Request ..> Query
 Request --> TawhiriClient
 PredictionMap ..> Providers

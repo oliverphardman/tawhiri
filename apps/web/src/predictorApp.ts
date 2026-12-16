@@ -5,9 +5,10 @@ import type { PredictionMap } from "./map/predictionMap.ts";
 import type { FlightViewer } from "./player/flightViewer.ts";
 import type { Position } from "./prediction/geography.ts";
 import { fromPermalink, toPermalink } from "./prediction/permalink.ts";
+import { Prefetcher } from "./prediction/prefetcher.ts";
 import { Prediction } from "./prediction/prediction.ts";
 import { hasPassed } from "./prediction/query.ts";
-import { fetchPredictions, providerQueries } from "./prediction/request.ts";
+import { providerQueries } from "./prediction/request.ts";
 import {
 	DEFAULT_SETTINGS,
 	InvalidSettings,
@@ -26,6 +27,7 @@ export interface Browser {
 export class PredictorApp {
 	private prediction: Prediction | null = null;
 	private latestRequest = 0;
+	private readonly prefetcher: Prefetcher;
 
 	constructor(
 		private readonly client: TawhiriClient,
@@ -35,7 +37,9 @@ export class PredictorApp {
 		private readonly map: PredictionMap,
 		private readonly saved: SavedFlights,
 		private readonly browser: Browser,
-	) {}
+	) {
+		this.prefetcher = new Prefetcher(client, () => form.read());
+	}
 
 	get current(): Prediction | null {
 		return this.prediction;
@@ -46,6 +50,8 @@ export class PredictorApp {
 		this.form.onPositionChange(() => this.showLaunchSite());
 		this.map.onClick((position) => this.dropLaunchSite(position));
 		this.showLaunchSite();
+		this.prefetcher.rebase();
+		this.form.onEdit(() => this.prefetcher.edited());
 		void this.loadDatasets();
 	}
 
@@ -54,6 +60,7 @@ export class PredictorApp {
 		if (!link.has("launch_datetime")) {
 			this.form.apply(settings);
 			this.showLaunchSite();
+			this.prefetcher.rebase();
 			return;
 		}
 		const passed = settings.time && hasPassed(settings.time, new Date());
@@ -89,10 +96,11 @@ export class PredictorApp {
 		const request = this.beginRequest();
 		try {
 			const queries = providerQueries(settings, new Date());
+			this.prefetcher.ran(settings);
 			this.writeLink(settings);
 			this.form.setBusy(true);
-			const { response, failures } = await fetchPredictions(
-				this.client,
+			const { response, failures } = await this.prefetcher.load(
+				settings,
 				queries,
 			);
 			if (request !== this.latestRequest) {
@@ -126,6 +134,7 @@ export class PredictorApp {
 		this.form.apply(recall.settings);
 		this.showLaunchSite();
 		if (recall.prediction) {
+			this.prefetcher.ran(recall.settings);
 			this.writeLink(recall.settings);
 			if (this.show(recall.prediction)) {
 				this.results.showNotice(recall.notice);

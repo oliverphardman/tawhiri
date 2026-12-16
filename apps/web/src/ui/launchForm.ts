@@ -28,6 +28,7 @@ export class LaunchForm {
 	/** Null launches now. */
 	private launchTime: Date | null = null;
 	private sites: readonly Site[] = [];
+	private edited = () => {};
 
 	constructor(private readonly zone: TimeZone) {
 		this.profile.addEventListener("change", () => this.showProfileFields());
@@ -70,6 +71,13 @@ export class LaunchForm {
 		}
 	}
 
+	/** Called when the user changes any launch value. */
+	onEdit(listener: () => void): void {
+		this.edited = listener;
+		this.form.addEventListener("change", listener);
+		this.pointSeconds.addEventListener("change", listener);
+	}
+
 	setSites(sites: readonly Site[]): void {
 		this.sites = sites;
 		this.site.replaceChildren(
@@ -93,6 +101,7 @@ export class LaunchForm {
 		this.latitude.value = String(latitude);
 		this.longitude.value = String(longitude);
 		this.altitude.value = altitude === null ? "" : String(altitude);
+		this.edited();
 	}
 
 	/** Moves to a place that is not one of the listed sites, at ground level. */
@@ -104,6 +113,7 @@ export class LaunchForm {
 	setFlight(ascentRate: number, burstAltitude: number): void {
 		this.ascentRate.value = ascentRate.toFixed(2);
 		this.targetAltitude.value = burstAltitude.toFixed(0);
+		this.edited();
 	}
 
 	apply(settings: Partial<LaunchSettings>): void {

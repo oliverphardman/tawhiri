@@ -33,6 +33,9 @@ pnpm run build
 - Single launches or a week of repeated launches, from any mix of forecast
   providers, with the credit each provider's licence requires shown beside the
   data.
+- Predictions fetched in the background while values are changed, so that they
+  show sooner. `PREFETCH_PREDICTIONS` in `src/prediction/prefetcher.ts` turns
+  this off.
 - Providers averaged into one path, or predicted individually with a colour for
   each.
 - Times in the device's time zone, or any other chosen under Advanced options.
