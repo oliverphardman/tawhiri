@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.9.0...v2.10.0) (2026-12-17)
+
+
+### Features
+
+* **web:** shimmer the run button and keep the timeline while predicting ([#21](https://github.com/oliverphardman/tawhiri-batch/issues/21)) ([bda6012](https://github.com/oliverphardman/tawhiri-batch/commit/bda6012ad83ca7e895d19ca1fee2ea79a715bd82))
+
 ## [2.9.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.8.0...v2.9.0) (2026-12-17)
 
 
