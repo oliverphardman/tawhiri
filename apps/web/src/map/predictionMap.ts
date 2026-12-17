@@ -19,7 +19,8 @@ const OSM_ATTRIBUTION =
 	'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const DRAW_MILLISECONDS = 1400;
 const SELECTED: L.PathOptions = { color: "#ff6b35", weight: 4, opacity: 1 };
-const FADED: L.PathOptions = { color: "#3b5b7a", weight: 2, opacity: 0.25 };
+const DESELECTED = { weight: 3, opacity: 0.45 };
+const HOVERED = { weight: 4, opacity: 0.9 };
 /** Flights starting this close together are the same launch. */
 const SAME_LAUNCH_MILLISECONDS = 60_000;
 const LAUNCH_PIN = L.icon({
@@ -45,6 +46,7 @@ export class PredictionMap {
 	private readonly flights = L.layerGroup();
 	private readonly events = L.layerGroup();
 	private paths: L.Polyline[] = [];
+	private colours: string[] = [];
 	private shown: readonly Flight[] = [];
 	private launch: L.Marker | null = null;
 	private payload: L.Marker | null = null;
@@ -127,6 +129,7 @@ export class PredictionMap {
 		this.payload?.remove();
 		this.payload = null;
 		this.paths = [];
+		this.colours = [];
 		this.shown = [];
 		this.selected = -1;
 	}
@@ -138,6 +141,9 @@ export class PredictionMap {
 		this.clear();
 		this.shown = flights;
 		const series = flights.length > 1;
+		this.colours = flights.map((flight, index) =>
+			flightColour(flight, index, flights.length),
+		);
 		for (const provider of new Set(flights.map((flight) => flight.provider))) {
 			const ends = flights
 				.filter((flight) => flight.provider === provider)
@@ -150,7 +156,7 @@ export class PredictionMap {
 		}
 		this.paths = flights.map((flight, index) => {
 			const path = L.polyline(flight.points.map(toLatLng), {
-				...pathStyle(flight),
+				...pathStyle(flight, this.colours[index] as string),
 				bubblingMouseEvents: false,
 			});
 			const launch =
@@ -161,6 +167,12 @@ export class PredictionMap {
 				{ sticky: true },
 			);
 			path.on("click", () => picked(index));
+			path.on("mouseover", () => {
+				if (index !== this.selected) {
+					path.setStyle(HOVERED).bringToFront();
+				}
+			});
+			path.on("mouseout", () => this.restyle(index));
 			return path.addTo(this.flights);
 		});
 		if (series) {
@@ -171,10 +183,7 @@ export class PredictionMap {
 					weight: 1,
 					fillOpacity: 1,
 					bubblingMouseEvents: false,
-					// Blue for the earliest launch through to red for the latest.
-					fillColor: flight.provider
-						? providerColour(flight.provider)
-						: `hsl(${240 - (240 * index) / (flights.length - 1)} 90% 50%)`,
+					fillColor: this.colours[index] as string,
 				})
 					.bindTooltip(
 						() =>
@@ -202,9 +211,7 @@ export class PredictionMap {
 			this.paths[this.selected]?.setLatLngs(previous.points.map(toLatLng));
 		}
 		this.selected = index;
-		this.paths.forEach((other, position) =>
-			other.setStyle(pathStyle(this.shown[position] as Flight, flight)),
-		);
+		this.paths.forEach((_, position) => this.restyle(position));
 		path.bringToFront();
 		this.events.clearLayers();
 		const reverse = flight.profile === "reverse";
@@ -262,6 +269,16 @@ export class PredictionMap {
 		}
 	}
 
+	private restyle(index: number): void {
+		const flight = this.shown[index];
+		const colour = this.colours[index];
+		if (flight && colour) {
+			this.paths[index]?.setStyle(
+				pathStyle(flight, colour, this.shown[this.selected]),
+			);
+		}
+	}
+
 	private describe(event: string, point: Point): string {
 		const time = this.zone.format(point.time);
 		return `${event}: ${formatPosition(point)} at ${time}`;
@@ -305,19 +322,33 @@ export class PredictionMap {
 	}
 }
 
-function pathStyle(flight: Flight, selected?: Flight): L.PathOptions {
-	if (!flight.provider) {
-		return flight === selected ? SELECTED : FADED;
+/** Providers keep their own colour; a series of launches runs from blue (earliest) to red (latest). */
+function flightColour(flight: Flight, index: number, count: number): string {
+	if (flight.provider) {
+		return providerColour(flight.provider);
 	}
-	const color = providerColour(flight.provider);
+	if (count < 2) {
+		return SELECTED.color as string;
+	}
+	return `hsl(${240 - (240 * index) / (count - 1)} 90% 50%)`;
+}
+
+function pathStyle(
+	flight: Flight,
+	color: string,
+	selected?: Flight,
+): L.PathOptions {
 	if (flight === selected) {
 		return { ...SELECTED, color, weight: 5 };
 	}
 	const sameLaunch =
-		!selected ||
-		Math.abs(flight.start.time.getTime() - selected.start.time.getTime()) <
-			SAME_LAUNCH_MILLISECONDS;
-	return sameLaunch ? { color, weight: 3, opacity: 0.85 } : { ...FADED, color };
+		!!flight.provider &&
+		(!selected ||
+			Math.abs(flight.start.time.getTime() - selected.start.time.getTime()) <
+				SAME_LAUNCH_MILLISECONDS);
+	return sameLaunch
+		? { color, weight: 3, opacity: 0.85 }
+		: { color, ...DESELECTED };
 }
 
 function prefix({ provider }: Flight): string {
