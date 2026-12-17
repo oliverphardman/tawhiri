@@ -44,7 +44,7 @@ resource "aws_cloudfront_response_headers_policy" "this" {
     }
 
     access_control_allow_methods {
-      items = ["GET", "HEAD", "OPTIONS"]
+      items = ["GET", "HEAD", "OPTIONS", "POST"]
     }
 
     access_control_allow_origins {
@@ -96,9 +96,10 @@ resource "aws_cloudfront_distribution" "this" {
   }
 
   default_cache_behavior {
-    target_origin_id           = var.name
-    viewer_protocol_policy     = "redirect-to-https"
-    allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+    target_origin_id       = var.name
+    viewer_protocol_policy = "redirect-to-https"
+    # CloudFront only offers this set or the three read-only ones. The API answers the rest with 405.
+    allowed_methods            = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = aws_cloudfront_cache_policy.this.id
