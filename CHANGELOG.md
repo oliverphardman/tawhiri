@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.7.2...v2.8.0) (2026-12-17)
+
+
+### Features
+
+* **web:** show warnings and notices as toasts ([d1e1c1b](https://github.com/oliverphardman/tawhiri-batch/commit/d1e1c1b68f4e8c560fef9c5cf50108e68436af4b))
+
 ## [2.7.2](https://github.com/oliverphardman/tawhiri-batch/compare/v2.7.1...v2.7.2) (2026-12-17)
 
 
