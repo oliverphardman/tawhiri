@@ -10,6 +10,7 @@ participant "fetchPredictions()" as Fetch
 participant "PinningClient,\nTawhiriClient" as Client
 participant "Tawhiri API" as API
 participant ResultsPanel as Results
+participant Toaster
 participant FlightViewer as Viewer
 
 opt prefetching is on
@@ -32,6 +33,7 @@ Form -> App : predict()
 App -> Form : read()
 App -> Viewer : clear()
 App -> Results : clear()
+App -> Toaster : clear()
 App -> Query : settings, now
 alt a value is missing or in the past
   Query --> App : InvalidSettings
@@ -60,7 +62,10 @@ else
     Fetch --> App : merged response, failures
     note right of App: ignored if a newer request was made
     App -> App : Prediction.fromResponse()
-    App -> Results : show(prediction, failures)
+    App -> Results : show(prediction)
+    loop each of prediction.warnings(failures)
+      App -> Toaster : warn(warning, not dismissable)
+    end
     App -> Viewer : show(prediction)
     Viewer -> Viewer : draw the flights, coloured by provider,\nand select the first
     App -> App : pin the launch time in the page address

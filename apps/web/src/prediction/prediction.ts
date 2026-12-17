@@ -37,6 +37,21 @@ export class Prediction {
 		);
 	}
 
+	warnings(failures: readonly string[]): string[] {
+		const warnings = new Set([
+			...failures,
+			...this.flights.flatMap((flight) => flight.warnings),
+		]);
+		const missing = this.requested - this.flights.length;
+		if (missing > 0) {
+			const kind = this.settings.individual ? "predictions" : "launch times";
+			warnings.add(
+				`${missing} of ${this.requested} ${kind} could not be predicted.`,
+			);
+		}
+		return [...warnings];
+	}
+
 	get pinnedSettings(): LaunchSettings {
 		const first = this.response.output.predictions[0];
 		return this.settings.time || !first

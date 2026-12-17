@@ -17,6 +17,7 @@ import {
 import { StorageFull } from "./storage/storedList.ts";
 import type { LaunchForm } from "./ui/launchForm.ts";
 import type { ResultsPanel } from "./ui/resultsPanel.ts";
+import type { Toaster } from "./ui/toaster.ts";
 
 export interface Browser {
 	history: History;
@@ -33,6 +34,7 @@ export class PredictorApp {
 		private readonly client: PredictionClient,
 		private readonly form: LaunchForm,
 		private readonly results: ResultsPanel,
+		private readonly toaster: Toaster,
 		private readonly viewer: FlightViewer,
 		private readonly map: PredictionMap,
 		private readonly saved: SavedFlights,
@@ -74,7 +76,7 @@ export class PredictorApp {
 		this.showLaunchSite();
 		await this.predict();
 		if (passed) {
-			this.results.showNotice(
+			this.toaster.inform(
 				"The linked launch time has passed, so this launches now.",
 			);
 		}
@@ -137,13 +139,13 @@ export class PredictorApp {
 			this.prefetcher.ran(recall.settings);
 			this.writeLink(recall.settings);
 			if (this.show(recall.prediction)) {
-				this.results.showNotice(recall.notice);
+				this.toaster.inform(recall.notice);
 			}
 			return;
 		}
 		const prediction = await this.predict(recall.settings);
 		if (prediction) {
-			this.results.showNotice(recall.notice);
+			this.toaster.inform(recall.notice);
 			this.remember(flight.name, prediction);
 		}
 	}
@@ -154,9 +156,9 @@ export class PredictorApp {
 		const url = `${origin}${pathname}?${toPermalink(settings)}`;
 		try {
 			await this.browser.clipboard.writeText(url);
-			this.results.showNotice("Link copied to the clipboard.");
+			this.toaster.inform("Link copied to the clipboard.");
 		} catch {
-			this.results.showNotice(`Copy this link: ${url}`);
+			this.toaster.warn(`Copy this link: ${url}`, { dismissable: true });
 		}
 	}
 
@@ -164,6 +166,7 @@ export class PredictorApp {
 		this.prediction = null;
 		this.viewer.clear();
 		this.results.clear();
+		this.toaster.clear();
 		return ++this.latestRequest;
 	}
 
@@ -176,7 +179,10 @@ export class PredictorApp {
 			return false;
 		}
 		this.prediction = prediction;
-		this.results.show(prediction, failures);
+		this.results.show(prediction);
+		for (const warning of prediction.warnings(failures)) {
+			this.toaster.warn(warning, { dismissable: false });
+		}
 		this.viewer.show(prediction);
 		this.writeLink(prediction.pinnedSettings);
 		return true;

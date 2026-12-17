@@ -193,14 +193,7 @@
 			</div>
 
 			<div id="panel-actions">
-				<div id="messages" aria-live="polite">
-					<p id="error" class="problem" role="alert" hidden></p>
-					<p id="notice" hidden></p>
-					<details id="warnings" hidden>
-						<summary id="warning-count"></summary>
-						<ul id="warning-list"></ul>
-					</details>
-				</div>
+				<p id="error" class="problem" role="alert" hidden></p>
 				<div class="row">
 					<button type="submit" form="launch-form" id="run" class="primary">
 						Run prediction
@@ -295,6 +288,8 @@
 			</p>
 			<p id="data-credits"></p>
 		</section>
+
+		<div id="toasts" aria-live="polite"></div>
 
 		<dialog id="sites-dialog">
 			<h2>My launch sites</h2>

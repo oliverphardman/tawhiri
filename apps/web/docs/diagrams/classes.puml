@@ -37,6 +37,7 @@ package prediction {
     flights
     attributions
     pinnedSettings
+    warnings(failures)
   }
   class Flight {
     start
@@ -87,6 +88,11 @@ package ui {
   class LaunchForm
   class ProviderPicker
   class ResultsPanel
+  class Toaster {
+    inform(message)
+    warn(message, dismissable)
+    clear()
+  }
   class ExportDialog {
     offer(prediction)
   }
@@ -125,6 +131,7 @@ PredictionClient <|.. TawhiriClient
 PinningClient --> PredictionClient
 PredictorApp --> LaunchForm
 PredictorApp --> ResultsPanel
+PredictorApp --> Toaster
 PredictorApp --> FlightViewer
 PredictorApp --> PredictionMap
 PredictorApp --> SavedFlights

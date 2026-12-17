@@ -12,6 +12,7 @@ import { byId } from "../src/ui/dom.ts";
 import type { Position } from "../src/prediction/geography.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { ResultsPanel } from "../src/ui/resultsPanel.ts";
+import { Toaster } from "../src/ui/toaster.ts";
 import { entry, failed, NOW, predictions } from "./fixtures.ts";
 import { click, loadPage, type, utc } from "./page.ts";
 
@@ -65,6 +66,7 @@ function setUp() {
 		client as unknown as TawhiriClient,
 		form,
 		new ResultsPanel(utc),
+		new Toaster(byId("toasts")),
 		viewer as unknown as FlightViewer,
 		map as unknown as PredictionMap,
 		saved,
@@ -73,6 +75,12 @@ function setUp() {
 	app.start();
 	return { app, client, map, form, viewer, clipboard, saved };
 }
+
+const toasts = (kind: "information" | "warning") =>
+	[...byId("toasts").querySelectorAll(`.${kind} > p`)].map(
+		(message) => message.textContent,
+	);
+const information = () => toasts("information").join();
 
 const shared = () => new URLSearchParams(window.location.search);
 
@@ -126,10 +134,20 @@ describe("PredictorApp", () => {
 		const { app, client } = setUp();
 		client.predict.mockResolvedValue(predictions(flight, failed));
 		await app.predict();
-		expect(byId("warning-count").textContent).toBe("1 warning");
-		expect(byId("warning-list").textContent).toBe(
+		expect(toasts("warning")).toEqual([
 			"1 of 2 launch times could not be predicted.",
-		);
+		]);
+		expect(byId("toasts").querySelector("button")).toBeNull();
+	});
+
+	it("keeps data warnings until the next run", async () => {
+		const { app, client } = setUp();
+		client.predict.mockResolvedValueOnce(predictions(flight, failed));
+		await app.predict();
+		await app.share();
+		expect(toasts("warning")).toHaveLength(1);
+		await app.predict();
+		expect(toasts("warning")).toEqual([]);
 	});
 
 	it("explains why nothing was predicted", async () => {
@@ -208,14 +226,14 @@ describe("PredictorApp", () => {
 		await app.share();
 		const copied = new URL(clipboard.writeText.mock.calls[0]?.[0] ?? "");
 		expect(copied.searchParams.get("launch_datetime")).toBe(NOW.toISOString());
-		expect(byId("notice").textContent).toContain("copied");
+		expect(information()).toContain("copied");
 	});
 
 	it("shows the link when it cannot be copied", async () => {
 		const { app, clipboard } = setUp();
 		clipboard.writeText.mockRejectedValue(new Error("denied"));
 		await app.share();
-		expect(byId("notice").textContent).toContain("launch_latitude=52");
+		expect(toasts("warning").join()).toContain("launch_latitude=52");
 	});
 
 	it("runs a shared link", async () => {
@@ -227,7 +245,7 @@ describe("PredictorApp", () => {
 		);
 		expect(client.predict).toHaveBeenCalled();
 		expect(form.read()).toMatchObject({ latitude: 1, providers: ["noaa"] });
-		expect(byId("notice").hidden).toBe(true);
+		expect(information()).toBe("");
 	});
 
 	it("launches now when a shared time has passed", async () => {
@@ -236,7 +254,7 @@ describe("PredictorApp", () => {
 			new URLSearchParams("launch_datetime=2020-01-01T00:00:00Z"),
 		);
 		expect(form.read().time).toBeNull();
-		expect(byId("notice").textContent).toContain("has passed");
+		expect(information()).toContain("has passed");
 	});
 
 	it("only fills in a link that names no launch", async () => {
@@ -256,7 +274,7 @@ describe("PredictorApp", () => {
 		}
 		await app.runSaved(stored);
 		expect(client.predict).toHaveBeenCalledTimes(1);
-		expect(byId("notice").textContent).toContain("saved prediction");
+		expect(information()).toContain("saved prediction");
 
 		client.latestDatasets.mockResolvedValue([
 			{
@@ -273,7 +291,7 @@ describe("PredictorApp", () => {
 		});
 		await app.runSaved(stored);
 		expect(client.predict).toHaveBeenCalledTimes(2);
-		expect(byId("notice").textContent).toContain("newer forecast");
+		expect(information()).toContain("newer forecast");
 		expect(saved.list()[0]?.datasets.noaa).toBe("2026-05-01T12:00:00Z");
 	});
 });
