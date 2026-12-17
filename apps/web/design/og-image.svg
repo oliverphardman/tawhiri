@@ -1,8 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
-	<rect width="1200" height="630" fill="#0d1117" />
-	<g font-family="Inter, 'Liberation Sans', 'DejaVu Sans', sans-serif">
-		<text x="80" y="285" font-size="110" font-weight="700" fill="#e6edf3">Tawhiri</text>
-		<text x="80" y="395" font-size="110" font-weight="700" fill="#00ccff">Predictor</text>
-		<text x="80" y="470" font-size="34" fill="#9da7b3">Where will your high altitude balloon land?</text>
+	<defs>
+		<linearGradient id="f0" gradientUnits="userSpaceOnUse" x1="118" y1="0" x2="330" y2="0"><stop stop-color="#ff6b35" stop-opacity="0.30"/><stop offset="1" stop-color="#ff6b35" stop-opacity="0.35"/></linearGradient>
+		<linearGradient id="f1" gradientUnits="userSpaceOnUse" x1="118" y1="0" x2="475" y2="0"><stop stop-color="#0a8f4e" stop-opacity="0.34"/><stop offset="1" stop-color="#0a8f4e" stop-opacity="0.46"/></linearGradient>
+		<linearGradient id="f2" gradientUnits="userSpaceOnUse" x1="118" y1="0" x2="608" y2="0"><stop stop-color="#7048e8" stop-opacity="0.38"/><stop offset="1" stop-color="#7048e8" stop-opacity="0.57"/></linearGradient>
+		<linearGradient id="f3" gradientUnits="userSpaceOnUse" x1="118" y1="0" x2="737" y2="0"><stop stop-color="#ff6b35" stop-opacity="0.42"/><stop offset="1" stop-color="#ff6b35" stop-opacity="0.68"/></linearGradient>
+		<linearGradient id="f4" gradientUnits="userSpaceOnUse" x1="118" y1="0" x2="863" y2="0"><stop stop-color="#0a8f4e" stop-opacity="0.47"/><stop offset="1" stop-color="#0a8f4e" stop-opacity="0.78"/></linearGradient>
+		<linearGradient id="f5" gradientUnits="userSpaceOnUse" x1="118" y1="0" x2="987" y2="0"><stop stop-color="#7048e8" stop-opacity="0.51"/><stop offset="1" stop-color="#7048e8" stop-opacity="0.89"/></linearGradient>
+		<linearGradient id="f6" gradientUnits="userSpaceOnUse" x1="118" y1="0" x2="1110" y2="0"><stop stop-color="#ff6b35" stop-opacity="0.55"/><stop offset="1" stop-color="#ff6b35" stop-opacity="1.00"/></linearGradient>
+	</defs>
+	<rect width="1200" height="630" fill="#0a0a0e"/>
+	<circle cx="600" cy="3040" r="2530" fill="#00ccff"/>
+	<g fill="none" stroke-linecap="round">
+		<path d="M118 578C129 353 177 215 237 215S319 350 330 536" stroke="url(#f0)" stroke-width="2.5"/>
+		<path d="M118 578C144 340 219 180 318 180S457 327 475 529" stroke="url(#f1)" stroke-width="3.2"/>
+		<path d="M118 578C164 333 258 155 392 155S583 313 608 531" stroke="url(#f2)" stroke-width="3.8"/>
+		<path d="M118 578C189 328 297 132 464 132S706 303 737 539" stroke="url(#f3)" stroke-width="4.5"/>
+		<path d="M118 578C220 326 336 110 535 110S826 296 863 553" stroke="url(#f4)" stroke-width="5.2"/>
+		<path d="M118 578C256 324 376 90 605 90S944 293 987 573" stroke="url(#f5)" stroke-width="5.8"/>
+		<path d="M118 578C297 324 416 70 674 70S1060 293 1110 600" stroke="url(#f6)" stroke-width="6.5"/>
 	</g>
 </svg>

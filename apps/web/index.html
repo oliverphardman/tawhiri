@@ -43,7 +43,7 @@
 		<meta property="og:image:height" content="630" />
 		<meta
 			property="og:image:alt"
-			content="A balloon at the top of a dotted flight path from a launch site to a landing site."
+			content="Coloured flight paths arcing over the Earth from one launch site to several landing sites."
 		/>
 
 		<meta name="twitter:card" content="summary_large_image" />
@@ -55,7 +55,7 @@
 		<meta name="twitter:image" content="%SITE_URL%/og-image.png" />
 		<meta
 			name="twitter:image:alt"
-			content="A balloon at the top of a dotted flight path from a launch site to a landing site."
+			content="Coloured flight paths arcing over the Earth from one launch site to several landing sites."
 		/>
 
 		<script type="application/ld+json">
@@ -93,14 +93,13 @@
 				<circle cx="12" cy="12" r="9" />
 				<path d="M12 11v5m0-8h.01" />
 			</symbol>
-			<symbol id="icon-bookmark" viewBox="0 0 24 24">
-				<path d="M6 4h12v17l-6-4-6 4z" />
+			<symbol id="icon-save" viewBox="0 0 24 24">
+				<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6" />
 			</symbol>
-			<symbol id="icon-share" viewBox="0 0 24 24">
-				<circle cx="18" cy="5" r="3" />
-				<circle cx="6" cy="12" r="3" />
-				<circle cx="18" cy="19" r="3" />
-				<path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4" />
+			<symbol id="icon-link" viewBox="0 0 24 24">
+				<path
+					d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+				/>
 			</symbol>
 			<symbol id="icon-download" viewBox="0 0 24 24">
 				<path d="M12 4v11m-5-4 5 5 5-5M5 20h14" />
@@ -270,30 +269,12 @@
 					</button>
 					<button
 						type="button"
-						id="open-flights"
-						class="icon"
-						aria-label="Saved flights"
-						title="Saved flights"
-					>
-						<svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
-					</button>
-					<button
-						type="button"
 						id="share"
 						class="icon"
-						aria-label="Share link"
-						title="Share link"
+						aria-label="Copy link"
+						title="Copy link"
 					>
-						<svg aria-hidden="true"><use href="#icon-share" /></svg>
-					</button>
-					<button
-						type="button"
-						id="open-export"
-						class="icon"
-						aria-label="Export prediction"
-						title="Export prediction"
-					>
-						<svg aria-hidden="true"><use href="#icon-download" /></svg>
+						<svg aria-hidden="true"><use href="#icon-link" /></svg>
 					</button>
 				</div>
 			</div>
@@ -322,6 +303,24 @@
 				></div>
 				<span id="flight-stats" title="Flight time and range"></span>
 				<output id="clock"></output>
+				<button
+					type="button"
+					id="open-flights"
+					class="icon"
+					aria-label="Saved flights"
+					title="Saved flights"
+				>
+					<svg aria-hidden="true"><use href="#icon-save" /></svg>
+				</button>
+				<button
+					type="button"
+					id="open-export"
+					class="icon"
+					aria-label="Export prediction"
+					title="Export prediction"
+				>
+					<svg aria-hidden="true"><use href="#icon-download" /></svg>
+				</button>
 			</div>
 			<div
 				id="window-track"
