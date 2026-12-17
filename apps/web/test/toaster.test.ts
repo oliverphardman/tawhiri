@@ -33,6 +33,16 @@ describe("Toaster", () => {
 		).toEqual(["Information", "Warning"]);
 	});
 
+	it("keeps an error until it is dismissed", () => {
+		toaster().fail("Down.");
+		vi.advanceTimersByTime(INFORMATION_MILLISECONDS * 2);
+		expect(shown()[0]?.className).toContain("error");
+		expect(shown()[0]?.querySelector("strong")?.textContent).toBe("Error");
+		dismiss()?.click();
+		finishAnimations();
+		expect(shown()).toEqual([]);
+	});
+
 	it("closes information by itself, but not warnings", () => {
 		const toasts = toaster();
 		toasts.inform("Copied.");

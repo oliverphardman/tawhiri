@@ -2,7 +2,7 @@ import { create } from "./dom.ts";
 
 export const INFORMATION_MILLISECONDS = 5000;
 
-type Kind = "Information" | "Warning";
+type Kind = "Information" | "Warning" | "Error";
 
 export class Toaster {
 	constructor(private readonly region: HTMLElement) {}
@@ -13,6 +13,10 @@ export class Toaster {
 
 	warn(message: string, { dismissable }: { dismissable: boolean }): void {
 		this.show("Warning", message, dismissable);
+	}
+
+	fail(message: string): void {
+		this.show("Error", message, true);
 	}
 
 	clear(): void {

@@ -113,12 +113,12 @@ export class PredictorApp {
 		} catch (error) {
 			if (!(error instanceof ApiError || error instanceof InvalidSettings)) {
 				this.viewer.clear();
-				this.results.showError("Something went wrong showing the prediction.");
+				this.toaster.fail("Something went wrong showing the prediction.");
 				throw error;
 			}
 			if (request === this.latestRequest) {
 				this.viewer.clear();
-				this.results.showError(error.message);
+				this.toaster.fail(error.message);
 			}
 			return null;
 		} finally {
@@ -180,7 +180,7 @@ export class PredictorApp {
 	): boolean {
 		if (prediction.flights.length === 0) {
 			this.viewer.clear();
-			this.results.showError(prediction.failure);
+			this.toaster.fail(prediction.failure);
 			return false;
 		}
 		this.prediction = prediction;
@@ -200,7 +200,7 @@ export class PredictorApp {
 			if (!(error instanceof StorageFull)) {
 				throw error;
 			}
-			this.results.showError(error.message);
+			this.toaster.fail(error.message);
 		}
 	}
 
@@ -217,7 +217,7 @@ export class PredictorApp {
 			if (!(error instanceof ApiError)) {
 				throw error;
 			}
-			this.results.showError(error.message);
+			this.toaster.fail(error.message);
 		}
 	}
 }
