@@ -9,17 +9,20 @@ from tawhiri import __version__
 from tawhiri.api import caching, problems
 from tawhiri.api.handlers import PredictionHandler
 from tawhiri.api.query import ElevationQuery, PredictionQuery
-from tawhiri.api.renderers import RENDERERS
+from tawhiri.api.renderers import RENDERERS, render_plan
 from tawhiri.api.schemas import (
     DatasetResponse,
     ElevationResponse,
     ForecastDataset,
+    PlanResponse,
     PredictionResponse,
     Problem,
 )
 from tawhiri.cache import ByteCache
 from tawhiri.config import Settings
 from tawhiri.elevation import ElevationDataset
+from tawhiri.planning.plan import PlanRequest
+from tawhiri.planning.service import PlanService
 from tawhiri.providers import COMBINED
 from tawhiri.storage import open_store
 from tawhiri.timestamps import format_datetime, format_timestamp
@@ -56,6 +59,9 @@ def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)
         elevation,
         timedelta(days=settings.max_window_days),
         clock,
+    )
+    planner = PlanService(
+        catalogue, elevation, timedelta(days=settings.max_window_days), clock
     )
 
     app = FastAPI(
@@ -95,6 +101,20 @@ def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)
             caching.PERMANENT if query.is_reproducible else caching.NEVER
         )
         return response
+
+    @app.post(
+        f"{_PREFIX}/plans/search",
+        operation_id="searchPlans",
+        summary="Find flights that satisfy rules",
+        description="Searches a launch window, and the ranges given for the "
+        "parameters, for flights that satisfy every rule. A rule says that when its "
+        "if conditions hold, its then conditions must too.",
+        response_model=PlanResponse,
+        responses=_problem_responses(400, 404, 503),
+    )
+    def search_plans(plan: PlanRequest, response: Response):
+        response.headers["Cache-Control"] = caching.NEVER
+        return render_plan(planner.search(plan))
 
     @app.get(
         f"{_PREFIX}/elevation",

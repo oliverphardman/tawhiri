@@ -12,6 +12,9 @@ Endpoints
 
 ``GET /api/v2/predictions``
     Predict one flight, or one per commencement time in a window.
+``POST /api/v2/plans/search``
+    Find flights that satisfy rules, adjusting parameter ranges within a launch
+    window. See :doc:`flight_plans`.
 ``GET /api/v2/elevation``
     Ground elevation at a location.
 ``GET /api/v2/datasets/latest``

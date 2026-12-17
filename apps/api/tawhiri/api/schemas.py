@@ -43,6 +43,43 @@ class PredictionResponse(BaseModel):
     output: Output
 
 
+class PlanRuleResult(BaseModel):
+    applied: bool = Field(description="Whether the rule's if conditions held.")
+
+
+class PlanFlight(BaseModel):
+    commence_datetime: datetime
+    parameters: dict[str, float] = Field(
+        description="The values the search chose for each adjustable parameter."
+    )
+    adjustment: float = Field(
+        description="0 when every parameter is the middle of its range, 1 at its limits."
+    )
+    rules: list[PlanRuleResult] = Field(description="One entry for each rule, in order.")
+    trajectory: Trajectory
+
+
+class PlanOutput(BaseModel):
+    flights: list[PlanFlight] = Field(
+        description="Flights satisfying every rule, needing the least adjustment first."
+    )
+    attributions: list[str]
+
+
+class PlanSummary(BaseModel):
+    launch_times: int = Field(description="Launch times in the window.")
+    skipped: int = Field(description="Launch times outside the forecast.")
+    evaluations: int = Field(description="Flights predicted during the search.")
+    matched: int = Field(description="Launch times with a flight satisfying the rules.")
+
+
+class PlanResponse(BaseModel):
+    datasets: dict[str, datetime] = Field(description="Run time of each forecast used.")
+    summary: PlanSummary
+    warnings: list[str]
+    output: PlanOutput
+
+
 class ElevationResponse(BaseModel):
     latitude: float
     longitude: float

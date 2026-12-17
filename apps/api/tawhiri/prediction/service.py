@@ -64,7 +64,7 @@ class PredictionService:
         predictions = []
         remaining_points = limits.MAX_TRAJECTORY_POINTS
         for commencement in job.commencements:
-            prediction, cost = self._predict_one(job, commencement)
+            prediction, cost = self.predict_one(job, commencement)
             remaining_points -= cost
             if remaining_points < 0:
                 raise InvalidRequest(
@@ -75,7 +75,7 @@ class PredictionService:
             predictions.append(prediction)
         return predictions
 
-    def _predict_one(self, job, commencement):
+    def predict_one(self, job, commencement):
         forecast = job.forecast
         outside = Prediction(commencement, error=_COVERAGE_MESSAGES["hour"])
         if error := job.profile.commencement_error(commencement):

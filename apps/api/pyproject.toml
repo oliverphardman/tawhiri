@@ -40,7 +40,13 @@ dev = [
 ]
 
 [tool.setuptools]
-packages = ["tawhiri", "tawhiri.api", "tawhiri.ingest", "tawhiri.prediction"]
+packages = [
+    "tawhiri",
+    "tawhiri.api",
+    "tawhiri.ingest",
+    "tawhiri.planning",
+    "tawhiri.prediction",
+]
 
 [tool.setuptools.dynamic]
 version = { attr = "tawhiri.__version__" }

@@ -5,6 +5,15 @@ from xml.etree import ElementTree
 from fastapi import Response
 from pydantic_core import to_json
 
+from tawhiri.api.schemas import (
+    PlanFlight,
+    PlanOutput,
+    PlanResponse,
+    PlanRuleResult,
+    PlanSummary,
+    Trajectory,
+    TrajectoryPoint,
+)
 from tawhiri.timestamps import format_timestamp
 
 _FAILED_TITLE = "Prediction failed"
@@ -129,3 +138,42 @@ def render_kml(result):
 
 
 RENDERERS = {"json": render_json, "csv": render_csv, "kml": render_kml}
+
+
+def render_plan(result):
+    def flight(planned):
+        evaluation = planned.evaluation
+        prediction = evaluation.prediction
+        return PlanFlight(
+            commence_datetime=format_timestamp(evaluation.commencement),
+            parameters=evaluation.values,
+            adjustment=planned.adjustment,
+            rules=[PlanRuleResult(applied=o.applied) for o in evaluation.outcomes],
+            trajectory=Trajectory(
+                apex=prediction.apex,
+                points=[
+                    TrajectoryPoint(
+                        datetime=format_timestamp(point.time),
+                        latitude=point.latitude,
+                        longitude=point.longitude,
+                        altitude=point.altitude,
+                    )
+                    for point in prediction.points
+                ],
+            ),
+        )
+
+    return PlanResponse(
+        datasets=result.datasets,
+        summary=PlanSummary(
+            launch_times=result.launch_times,
+            skipped=result.skipped,
+            evaluations=result.evaluations,
+            matched=result.matched,
+        ),
+        warnings=result.warnings,
+        output=PlanOutput(
+            flights=[flight(planned) for planned in result.flights],
+            attributions=result.attributions,
+        ),
+    )

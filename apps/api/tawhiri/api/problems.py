@@ -44,7 +44,7 @@ def _domain_error(request, error):
 def _validation_error(request, error):
     errors = [
         ParameterError(
-            parameter=str(item["loc"][-1]),
+            parameter=".".join(map(str, item["loc"][1:])) or str(item["loc"][-1]),
             message="Unknown parameter."
             if item["type"] == "extra_forbidden"
             else item["msg"],
