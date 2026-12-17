@@ -36,7 +36,8 @@ describe("TawhiriClient", () => {
 			),
 			"Invalid. ascent_rate: Too low.",
 		],
-		[new Response("<html>", { status: 502 }), "HTTP 502"],
+		[new Response("<html>", { status: 502 }), "ran into a problem"],
+		[new Response("<html>", { status: 400 }), "HTTP 400"],
 		[new Response("", { status: 403 }), "Too many requests"],
 		[new TypeError("offline"), "could not be reached"],
 	])("explains a failure", async (response, message) => {

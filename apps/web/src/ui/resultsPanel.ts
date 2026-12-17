@@ -6,19 +6,12 @@ import { byId, create } from "./dom.ts";
 import { ExportDialog } from "./exportDialog.ts";
 
 export class ResultsPanel {
-	private readonly error = byId("error");
 	private readonly exporter = new ExportDialog();
 	private datasets: readonly ForecastDataset[] = [];
 
 	constructor(private readonly zone: TimeZone) {}
 
-	showError(message: string): void {
-		this.error.textContent = message;
-		this.error.hidden = false;
-	}
-
 	clear(): void {
-		this.error.hidden = true;
 		this.exporter.offer(null);
 	}
 

@@ -38,9 +38,12 @@ export class TawhiriClient {
 		try {
 			response = await this.fetcher(this.baseUrl + path);
 		} catch (cause) {
-			throw new ApiError("The prediction service could not be reached.", {
-				cause,
-			});
+			throw new ApiError(
+				"The prediction service could not be reached. Check your connection and try again.",
+				{
+					cause,
+				},
+			);
 		}
 		if (!response.ok) {
 			throw new ApiError(await describeFailure(response), {
@@ -55,6 +58,9 @@ async function describeFailure(response: Response): Promise<string> {
 	if (response.status === 429 || response.status === 403) {
 		return "Too many requests. Please wait a few minutes and try again.";
 	}
+	if (response.status >= 500) {
+		return "The prediction service ran into a problem. Please try again in a moment.";
+	}
 	try {
 		const problem = (await response.json()) as Problem;
 		const parameters = problem.errors?.map(
@@ -62,6 +68,6 @@ async function describeFailure(response: Response): Promise<string> {
 		);
 		return [problem.detail, ...(parameters ?? [])].join(" ");
 	} catch {
-		return `The prediction service failed (HTTP ${response.status}).`;
+		return `The prediction service could not handle that request (HTTP ${response.status}).`;
 	}
 }

@@ -458,12 +458,6 @@ footer {
 	padding-inline: 0.4rem;
 }
 
-#error {
-	max-height: 7rem;
-	margin: 0;
-	overflow-y: auto;
-}
-
 .problem {
 	color: light-dark(#a40e26, #ff8b95);
 }
@@ -532,6 +526,10 @@ footer {
 		opacity: 0;
 		transform: translateY(var(--shift));
 	}
+}
+
+.toast.error {
+	--tone: light-dark(#a40e26, #ff8b95);
 }
 
 .toast.warning {

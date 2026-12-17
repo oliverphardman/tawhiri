@@ -77,7 +77,7 @@ function setUp() {
 	return { app, client, map, form, viewer, clipboard, saved };
 }
 
-const toasts = (kind: "information" | "warning") =>
+const toasts = (kind: "information" | "warning" | "error") =>
 	[...byId("toasts").querySelectorAll(`.${kind}:not(.leaving) > p`)].map(
 		(message) => message.textContent,
 	);
@@ -130,6 +130,7 @@ describe("PredictorApp", () => {
 		const { app } = setUp();
 		const pending = app.predict();
 		expect(byId("run").classList.contains("busy")).toBe(true);
+		expect(byId("run").textContent?.trim()).toBe("Run prediction");
 		await pending;
 		expect(byId("run").classList.contains("busy")).toBe(false);
 	});
@@ -178,14 +179,14 @@ describe("PredictorApp", () => {
 		const { app, client } = setUp();
 		client.predict.mockResolvedValue(predictions(failed));
 		await app.predict();
-		expect(byId("error").textContent).toBe("Outside the forecast.");
+		expect(toasts("error")).toEqual(["Outside the forecast."]);
 	});
 
 	it("reports an API failure and allows another run", async () => {
 		const { app, client } = setUp();
 		client.predict.mockRejectedValue(new ApiError("Unavailable."));
 		await app.predict();
-		expect(byId("error").textContent).toBe("Unavailable.");
+		expect(toasts("error")).toEqual(["Unavailable."]);
 		expect(byId<HTMLButtonElement>("run").disabled).toBe(false);
 	});
 
@@ -194,7 +195,7 @@ describe("PredictorApp", () => {
 		byId<HTMLInputElement>("ascent-rate").value = "";
 		await app.predict();
 		expect(client.predict).not.toHaveBeenCalled();
-		expect(byId("error").hidden).toBe(false);
+		expect(toasts("error")).toHaveLength(1);
 	});
 
 	it("shows only the newest request's answer", async () => {
@@ -207,7 +208,7 @@ describe("PredictorApp", () => {
 		await app.predict();
 		answer(predictions(flight));
 		await older;
-		expect(byId("error").textContent).toBe("Newer.");
+		expect(toasts("error")).toEqual(["Newer."]);
 		expect(byId<HTMLButtonElement>("open-export").disabled).toBe(true);
 	});
 

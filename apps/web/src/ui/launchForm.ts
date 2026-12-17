@@ -167,7 +167,6 @@ export class LaunchForm {
 	setBusy(busy: boolean): void {
 		this.submit.disabled = busy;
 		this.submit.classList.toggle("busy", busy);
-		this.submit.textContent = busy ? "Predicting…" : "Run prediction";
 	}
 
 	setTime(time: Date | null): void {
