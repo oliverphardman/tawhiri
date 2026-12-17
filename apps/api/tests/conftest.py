@@ -6,6 +6,7 @@ from synthetic import RUN_TIME, FlatElevation, run_directory, write_dataset
 
 from tawhiri.api.app import create_app
 from tawhiri.config import Settings
+from tawhiri.records.dispatch import InlineDispatcher
 
 NOW = RUN_TIME + timedelta(hours=1)
 
@@ -15,6 +16,7 @@ def client_for(directory, *, elevation=None, now=NOW, **settings):
         Settings(data=str(directory), **settings),
         elevation=elevation or FlatElevation(),
         clock=lambda: now,
+        dispatcher=InlineDispatcher,
     )
     return TestClient(app, raise_server_exceptions=False)
 

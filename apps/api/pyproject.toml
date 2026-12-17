@@ -46,6 +46,7 @@ packages = [
     "tawhiri.ingest",
     "tawhiri.planning",
     "tawhiri.prediction",
+    "tawhiri.records",
 ]
 
 [tool.setuptools.dynamic]

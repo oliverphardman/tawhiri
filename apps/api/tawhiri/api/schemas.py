@@ -1,6 +1,10 @@
 from datetime import datetime
+from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
+
+from tawhiri.planning.plan import PlanRequest
 
 
 class TrajectoryPoint(BaseModel):
@@ -23,6 +27,7 @@ class PredictionError(BaseModel):
 
 
 class PredictionEntry(BaseModel):
+    id: UUID = Field(description="Identifies this flight, from this forecast, for good.")
     commence_datetime: datetime
     trajectory: Trajectory | None = Field(None, description="Absent if it failed.")
     error: PredictionError | None = Field(None, description="Present if it failed.")
@@ -33,6 +38,9 @@ class Output(BaseModel):
     predictions: list[PredictionEntry]
     attributions: list[str] = Field(
         description="Credit required by the licences of the data used."
+    )
+    flight_set_id: UUID | None = Field(
+        None, description="Present when there is more than one flight."
     )
 
 
@@ -47,23 +55,30 @@ class PlanRuleResult(BaseModel):
     applied: bool = Field(description="Whether the rule's if conditions held.")
 
 
-class PlanFlight(BaseModel):
+class FlightResponse(BaseModel):
+    id: UUID = Field(description="Identifies this flight, from this forecast, for good.")
+    profile: Literal["standard", "float", "reverse"]
     commence_datetime: datetime
     parameters: dict[str, float] = Field(
-        description="The values the search chose for each adjustable parameter."
+        description="The launch position and flight parameters the flight was "
+        "predicted with. Durations are in seconds."
     )
-    adjustment: float = Field(
-        description="0 when every parameter is the middle of its range, 1 at its limits."
-    )
-    rules: list[PlanRuleResult] = Field(description="One entry for each rule, in order.")
-    trajectory: Trajectory
-
-
-class PlanOutput(BaseModel):
-    flights: list[PlanFlight] = Field(
-        description="Flights satisfying every rule, needing the least adjustment first."
-    )
+    datasets: dict[str, datetime] = Field(description="Run time of each forecast used.")
     attributions: list[str]
+    warnings: list[str]
+    trajectory: Trajectory | None = Field(None, description="Absent if it failed.")
+    error: PredictionError | None = Field(None, description="Present if it failed.")
+
+
+class SetFlight(FlightResponse):
+    adjustment: float | None = Field(
+        None,
+        description="For flights found by a plan: 0 when every parameter is the "
+        "middle of its range, 1 at its limits.",
+    )
+    rules: list[PlanRuleResult] | None = Field(
+        None, description="For flights found by a plan: one entry for each rule."
+    )
 
 
 class PlanSummary(BaseModel):
@@ -73,11 +88,30 @@ class PlanSummary(BaseModel):
     matched: int = Field(description="Launch times with a flight satisfying the rules.")
 
 
-class PlanResponse(BaseModel):
+class FlightSetResponse(BaseModel):
+    id: UUID
+    plan_id: UUID | None = None
     datasets: dict[str, datetime] = Field(description="Run time of each forecast used.")
-    summary: PlanSummary
+    attributions: list[str]
     warnings: list[str]
-    output: PlanOutput
+    summary: PlanSummary | None = Field(
+        None, description="Present for the flights found by a plan."
+    )
+    flights: list[SetFlight] = Field(
+        description="Needing the least adjustment first, for a plan. Otherwise in "
+        "launch order."
+    )
+
+
+class PlanStatus(BaseModel):
+    id: UUID
+    status: Literal["pending", "running", "complete", "failed"]
+    created: datetime
+    request: PlanRequest
+    flight_set_id: UUID | None = Field(
+        None, description="Present when complete. Expires with the forecast used."
+    )
+    error: str | None = Field(None, description="Present when failed.")
 
 
 class ElevationResponse(BaseModel):
@@ -110,3 +144,8 @@ class Problem(BaseModel):
     status: int
     detail: str
     errors: list[ParameterError] | None = None
+
+
+class WorkRequest(BaseModel):
+    plan_id: str
+    token: str

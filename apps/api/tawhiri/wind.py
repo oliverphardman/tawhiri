@@ -161,6 +161,10 @@ class ForecastSelection:
         return {source.provider.name: source.latest.run_time for source in self.sources}
 
     @property
+    def versions(self):
+        return {source.provider.name: source.version for source in self.sources}
+
+    @property
     def attributions(self):
         return [source.provider.attribution for source in self.sources]
 
@@ -253,6 +257,16 @@ class WindCatalogue:
                 )
             sources.append(ForecastSource(provider, [available[t] for t in wanted]))
         return ForecastSelection(sources, self._executor)
+
+    def is_outdated(self, run_times):
+        """Whether a provider has published a run after the one that was used."""
+        for name, used in run_times.items():
+            provider = self._providers.get(name)
+            if provider is None:
+                return True
+            if any(run.run_time > used for run in self._runs(provider)):
+                return True
+        return False
 
     @staticmethod
     def _by_run_time(runs):

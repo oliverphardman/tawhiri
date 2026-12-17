@@ -4,10 +4,10 @@ from synthetic import GROUND_ALTITUDE
 from test_api import assert_problem
 
 from tawhiri import limits
-from tawhiri.api.schemas import PlanResponse
+from tawhiri.api.schemas import FlightSetResponse
 from tawhiri.planning import geometry
 
-URL = "/api/v2/plans/search"
+URL = "/api/v2/plans"
 WINDOW = {"start_time": "01:00", "end_time": "04:00", "interval": 3600}
 LAUNCH = {"launch_latitude": 52.2, "launch_longitude": 0.1}
 BASE = {
@@ -33,13 +33,22 @@ def landing_distance(limit, comparator="lte"):
 
 
 def search(client, plan=None, **changes):
-    return client.post(URL, json={**(plan or BASE), **changes})
+    """The flight set if the plan completes, otherwise the response that said why not."""
+    created = client.post(URL, json={**(plan or BASE), **changes})
+    if created.status_code != 201:
+        return created
+    plan_id = created.json()["id"]
+    assert created.headers["location"] == f"/api/v2/plans/{plan_id}"
+    plan_response = client.get(f"{URL}/{plan_id}")
+    if plan_response.json()["status"] != "complete":
+        return plan_response
+    return client.get(f"/api/v2/flight-sets/{plan_response.json()['flight_set_id']}")
 
 
 def flights_of(response):
     assert response.status_code == 200, response.text
-    PlanResponse.model_validate(response.json())
-    return response.json()["output"]["flights"]
+    FlightSetResponse.model_validate(response.json())
+    return response.json()["flights"]
 
 
 def landing_of(flight):
@@ -61,17 +70,21 @@ def test_without_rules_every_launch_time_has_a_flight(client):
         "evaluations": 4,
         "matched": 4,
     }
-    assert [f["commence_datetime"] for f in body["output"]["flights"]] == [
+    assert [f["commence_datetime"] for f in body["flights"]] == [
         f"2026-01-01T0{hour}:00:00Z" for hour in range(1, 5)
     ]
     assert body["datasets"] == {"noaa": "2026-01-01T00:00:00Z"}
-    assert body["output"]["attributions"]
+    assert body["attributions"]
 
 
 def test_flights_report_the_parameters_used_and_their_trajectory(client):
     flight = flights_of(search(client))[0]
 
     assert flight["parameters"] == {
+        "launch_latitude": 52.2,
+        "launch_longitude": 0.1,
+        "launch_altitude": GROUND_ALTITUDE,
+        "trajectory_prediction_interval": 60,
         "ascent_rate": 5,
         "burst_altitude": 30000,
         "descent_rate": 6,
@@ -89,7 +102,7 @@ def test_flights_report_the_parameters_used_and_their_trajectory(client):
 def test_a_rule_that_cannot_be_met_leaves_no_flights(client):
     body = search(client, rules=[landing_distance(1)]).json()
 
-    assert body["output"]["flights"] == []
+    assert body["flights"] == []
     assert body["summary"]["matched"] == 0
     assert body["summary"]["evaluations"] == 4
 
@@ -200,14 +213,16 @@ def test_launch_times_outside_the_forecast_are_skipped(client):
     assert body["summary"]["matched"] == 1
 
 
-def test_nothing_covered_is_a_bad_request(client):
+def test_nothing_covered_fails_the_plan(client):
     window = {"start_date": "2026-01-10", "start_time": "10:00"}
-    assert_problem(search(client, window=window), 400)
+    body = search(client, window=window).json()
+    assert body["status"] == "failed"
+    assert "No launch time in the window is covered" in body["error"]
 
 
 def test_max_results_truncates_but_matched_still_counts_everything(client):
     body = search(client, max_results=2).json()
-    assert len(body["output"]["flights"]) == 2
+    assert len(body["flights"]) == 2
     assert body["summary"]["matched"] == 4
 
 
@@ -255,7 +270,7 @@ def test_a_search_that_hits_its_limit_returns_what_it_found(client, monkeypatch)
     monkeypatch.setattr(limits, "MAX_PLAN_EVALUATIONS", 2)
     body = search(client).json()
 
-    assert len(body["output"]["flights"]) == 2
+    assert len(body["flights"]) == 2
     assert body["summary"]["evaluations"] == 2
     assert any("stopped after 2 of 4 launch times" in w for w in body["warnings"])
 
@@ -301,9 +316,10 @@ def test_a_bad_rule_names_where_in_the_plan_the_fault_is(client):
     assert "does not apply" in problem.errors[0].message
 
 
-def test_forecast_unavailable_is_reported(tmp_path):
-    response = client_for(tmp_path).post(URL, json=BASE)
-    assert_problem(response, 503)
+def test_forecast_unavailable_fails_the_plan(tmp_path):
+    body = search(client_for(tmp_path)).json()
+    assert body["status"] == "failed"
+    assert "data is available" in body["error"]
 
 
 def test_the_response_is_not_cached(client):

@@ -1,11 +1,41 @@
 Flight plans
 ============
 
-``POST /api/v2/plans/search`` looks for flights that satisfy a set of rules. It takes
+``POST /api/v2/plans`` looks for flights that satisfy a set of rules. It takes
 the parameters of an ordinary prediction, but each may be given as ``{"min": ..,
 "max": ..}`` instead of a number, and the search chooses a value within it. The
-launch time is searched too, across a window. The diagrams in ``diagrams/plan_search.puml``
-and ``diagrams/plan_rules.puml`` show the flow and the classes.
+launch time is searched too, across a window. The diagrams in ``diagrams/plan_search.puml``,
+``diagrams/plan_rules.puml`` and ``diagrams/records.puml`` show the flow and the classes.
+
+Plans, flight sets and flights
+------------------------------
+
+A search can be slow, so the request only starts it. ``POST /api/v2/plans`` checks the
+plan, answers ``201`` with its ``id`` and a ``Location``, and runs the search in the
+background. ``GET /api/v2/plans/{id}`` shows the plan's ``status``: ``pending``,
+``running``, ``complete`` or ``failed`` (with an ``error``). The request is returned
+too, so a plan's link can fill in its form again. A plan that is neither complete nor
+failed three minutes after it was last updated is reported as failed.
+
+A complete plan names its ``flight_set_id``. ``GET /api/v2/flight-sets/{id}`` returns the
+flights that were found, each with the ``adjustment`` and ``rules`` the plan gave it.
+A flight set is also what ``GET /api/v2/predictions`` returns when it predicts more than
+one launch time (``output.flight_set_id``). A flight set expires when a provider
+publishes a forecast run later than the one it used, and is then ``410 Gone``.
+
+Every flight has an ``id``, for predictions as well as plans. It is derived from the
+profile, parameters, forecast versions and launch time, so predicting the same flight
+again gives the same ``id``, and a plan's flight is the same as one predicted directly.
+``GET /api/v2/flights/{id}`` returns it, whichever way it was predicted. Plans and flights
+are kept for 30 days.
+
+Plans, flight sets and flights are kept in three DynamoDB tables, or in memory when
+``TAWHIRI_RECORDS`` is ``memory``. ``TAWHIRI_RECORDS=dynamodb://<prefix>`` names tables
+``<prefix>-plans``, ``<prefix>-flight-sets`` and ``<prefix>-flights``, each keyed by
+``id`` with ``expires_at`` as its time to live. In Lambda the function invokes itself
+asynchronously to run a plan, passing the plan's id and a secret token made for that plan, which the worker
+endpoint checks. Elsewhere plans run in
+a thread of the server.
 
 Adjustable parameters
 ---------------------

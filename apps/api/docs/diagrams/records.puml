@@ -1,0 +1,61 @@
+@startuml
+title Plans, flight sets and flights
+
+actor Client
+participant "FastAPI routes" as Route
+participant PlanJobs as Jobs
+participant PlanService as Planner
+participant PlanDispatcher as Dispatcher
+participant "Lambda (itself)" as Worker
+participant RecordRepository as Repository
+participant RecordService as Records
+participant WindCatalogue as Catalogue
+
+== POST /api/v2/plans ==
+Client -> Route : plan (JSON body)
+Route -> Jobs : submit(request)
+Jobs -> Planner : validate(request)
+note right: launch times and altitudes,\nso a plan with dates that have\npassed is refused with 400
+Jobs -> Repository : save_plan(pending, token hash)
+Jobs -> Dispatcher : dispatch(plan id, token)
+Dispatcher ->> Worker : invoke asynchronously\n(a thread outside Lambda)
+Route --> Client : 201 Created, Location, plan id
+
+== In the background ==
+Worker -> Route : POST /internal/plans/run
+Route -> Jobs : run(plan id, token)
+Jobs -> Repository : plan(id)
+alt not pending, or the token does not match
+  Jobs --> Route : nothing happens
+end
+Jobs -> Repository : save_plan(running)
+Jobs -> Planner : search(request)
+Planner --> Jobs : PlanResult
+Jobs -> Repository : save_flights(one record per flight)
+Jobs -> Repository : save_flight_set(members, summary)
+Jobs -> Repository : save_plan(complete, flight set id)\nor failed with the error
+
+== Polling ==
+loop until complete or failed
+  Client -> Route : GET /api/v2/plans/{id}
+  Route -> Jobs : get(id)
+  note right: pending or running for more than\n3 minutes is reported as failed
+  Route --> Client : status
+end
+Client -> Route : GET /api/v2/flight-sets/{id}
+Route -> Records : flight_set(id)
+Records -> Repository : flight_set(id)
+Records -> Catalogue : is_outdated(datasets used)
+alt a provider has a newer run
+  Route --> Client : 410 Gone
+end
+Records -> Repository : flights(member ids)
+Route --> Client : the flights with adjustment and rules
+
+== GET /api/v2/predictions ==
+Client -> Route : query
+Route -> Route : PredictionHandler predicts
+Route -> Repository : save_flights, and save_flight_set\nwhen there is more than one
+note right: ids are derived from the flight,\nso asking again gives the same ones.\nFailing to keep them does not fail the request
+Route --> Client : predictions with ids, flight_set_id
+@enduml

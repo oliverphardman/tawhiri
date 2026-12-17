@@ -1,5 +1,5 @@
 @startuml
-title POST /api/v2/plans/search
+title Searching for a plan (the worker side of POST /api/v2/plans)
 
 actor Client
 participant "FastAPI route" as Route
@@ -16,19 +16,14 @@ participant FlightTrack as Track
 participant Rule
 participant Allowance
 
-Client -> Route : plan (JSON body)
-Route -> PlanRequest : validate
-note right: ranges, profile parameters,\nup to 10 rules of 10 conditions each
-alt a field or rule is invalid
-  Route --> Client : 400 problem+json\n(names the field, e.g. rules.0.then.0.value)
-end
+Client -> Route : plan ids (see records.puml)
 Route -> Planner : search(request)
 Planner -> Window : launch_times(now, max window)
 note right: at most 300, filtered by weekday
 Planner -> Catalogue : select(dataset_providers)
 Catalogue --> Planner : ForecastSelection
 alt no launch time is covered by the forecast
-  Planner --> Client : 400 problem+json
+  Planner --> Route : InvalidRequest\n(the plan is marked failed)
 end
 Planner -> Selection : prefetch(launch position, first and last launch time)
 Planner -> Planner : budget per launch time =\nmin(2000 / launch times, 64)
@@ -41,7 +36,7 @@ loop each launch time
     Evaluator -> Allowance : begin()
     alt evaluations, points or time used up
       Allowance --> Planner : SearchExhausted
-      Planner --> Client : flights found so far,\nwith a warning
+      Allowance --> Planner : flights found so far,\nwith a warning
     end
     Evaluator -> Service : predict_one(job)
     Service --> Evaluator : prediction
@@ -65,5 +60,5 @@ loop each launch time
 end
 Planner -> Planner : rank by adjustment, then time\nkeep max_results
 Planner --> Route : PlanResult
-Route --> Client : flights, summary, warnings
+Route --> Client : stored as a flight set (see records.puml)
 @enduml

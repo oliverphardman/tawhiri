@@ -12,14 +12,17 @@ class Result:
     predictions: list
     parameters: dict
     attributions: list
+    flight_ids: list
+    flight_set_id: str | None
 
 
 class PredictionHandler:
-    def __init__(self, catalogue, elevation, max_window, clock):
+    def __init__(self, catalogue, elevation, max_window, clock, recorder):
         self._catalogue = catalogue
         self._elevation = elevation
         self._max_window = max_window
         self._clock = clock
+        self._recorder = recorder
         self._service = PredictionService(elevation)
 
     def handle(self, query):
@@ -65,7 +68,41 @@ class PredictionHandler:
         if not chosen and (stale := forecast.stale_warnings(now)):
             predictions = [replace(p, warnings=p.warnings + stale) for p in predictions]
         parameters = self._resolved_parameters(query, now, altitude, forecast)
-        return Result(predictions, parameters, forecast.attributions)
+        flight_ids, flight_set_id = self._recorder.record_predictions(
+            self._flight_profile(query),
+            lambda prediction: self._flight_parameters(query, altitude, prediction),
+            forecast,
+            predictions,
+        )
+        return Result(
+            predictions, parameters, forecast.attributions, flight_ids, flight_set_id
+        )
+
+    @staticmethod
+    def _flight_profile(query):
+        if query.time_direction is TimeDirection.REVERSE:
+            return "reverse"
+        return query.profile
+
+    @staticmethod
+    def _flight_parameters(query, altitude, prediction):
+        parameters = {
+            "launch_latitude": query.launch_latitude,
+            "launch_longitude": query.launch_longitude,
+            "launch_altitude": altitude,
+            "ascent_rate": query.ascent_rate,
+            "trajectory_prediction_interval": query.trajectory_prediction_interval,
+        }
+        if query.burst_altitude is not None:
+            parameters["burst_altitude"] = query.burst_altitude
+        if query.descent_rate is not None:
+            parameters["descent_rate"] = query.descent_rate
+        if query.float_altitude is not None:
+            parameters["float_altitude"] = query.float_altitude
+            parameters["float_duration"] = (
+                query.conclude_datetime.timestamp() - prediction.commencement
+            )
+        return parameters
 
     def _launch_altitude(self, query):
         if query.launch_altitude is not None:

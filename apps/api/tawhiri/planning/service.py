@@ -29,6 +29,8 @@ class PlanResult:
     evaluations: int
     datasets: dict
     attributions: list
+    forecast: object
+    altitude: float
     warnings: list = field(default_factory=list)
 
 
@@ -40,6 +42,10 @@ class PlanService:
         self._clock = clock
         self._monotonic = monotonic
         self._predictions = PredictionService(elevation)
+
+    def validate(self, request):
+        request.window.launch_times(self._clock(), self._max_window)
+        request.require_above_launch(self._launch_altitude(request))
 
     def search(self, request):
         now = self._clock()
@@ -122,6 +128,8 @@ class PlanService:
                 for name, run_time in forecast.run_times.items()
             },
             attributions=forecast.attributions,
+            forecast=forecast,
+            altitude=altitude,
             warnings=warnings,
         )
 

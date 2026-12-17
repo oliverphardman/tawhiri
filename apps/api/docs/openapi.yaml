@@ -268,7 +268,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '404':
-          description: Dataset not found
+          description: Not found
           content:
             application/problem+json:
               schema:
@@ -279,13 +279,14 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-  /api/v2/plans/search:
+  /api/v2/plans:
     post:
-      summary: Find flights that satisfy rules
-      description: Searches a launch window, and the ranges given for the parameters, for
+      summary: Start searching for flights that satisfy rules
+      description: 'Searches a launch window, and the ranges given for the parameters, for
         flights that satisfy every rule. A rule says that when its if conditions hold, its
-        then conditions must too.
-      operationId: searchPlans
+        then conditions must too. The search runs in the background: get the plan until it
+        is complete, then get its flight set.'
+      operationId: createPlan
       requestBody:
         content:
           application/json:
@@ -293,12 +294,37 @@ paths:
               $ref: '#/components/schemas/PlanRequest'
         required: true
       responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanStatus'
+        '400':
+          description: Invalid parameters
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v2/plans/{plan_id}:
+    get:
+      summary: A plan and how its search is going
+      operationId: getPlan
+      parameters:
+      - name: plan_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Plan Id
+      responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlanResponse'
+                $ref: '#/components/schemas/PlanStatus'
         '400':
           description: Invalid parameters
           content:
@@ -306,13 +332,75 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '404':
-          description: Dataset not found
+          description: Not found
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '503':
-          description: Required data is unavailable
+  /api/v2/flight-sets/{set_id}:
+    get:
+      summary: Flights that were predicted together
+      operationId: getFlightSet
+      parameters:
+      - name: set_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Set Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightSetResponse'
+        '400':
+          description: Invalid parameters
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Expired
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v2/flights/{flight_id}:
+    get:
+      summary: A flight that was predicted
+      operationId: getFlight
+      parameters:
+      - name: flight_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Flight Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightResponse'
+        '400':
+          description: Invalid parameters
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not found
           content:
             application/problem+json:
               schema:
@@ -600,6 +688,117 @@ components:
       - longitude
       - altitude
       title: ElevationResponse
+    FlightResponse:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+          description: Identifies this flight, from this forecast, for good.
+        profile:
+          type: string
+          enum:
+          - standard
+          - float
+          - reverse
+          title: Profile
+        commence_datetime:
+          type: string
+          format: date-time
+          title: Commence Datetime
+        parameters:
+          additionalProperties:
+            type: number
+          type: object
+          title: Parameters
+          description: The launch position and flight parameters the flight was predicted
+            with. Durations are in seconds.
+        datasets:
+          additionalProperties:
+            type: string
+            format: date-time
+          type: object
+          title: Datasets
+          description: Run time of each forecast used.
+        attributions:
+          items:
+            type: string
+          type: array
+          title: Attributions
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+        trajectory:
+          anyOf:
+          - $ref: '#/components/schemas/Trajectory'
+          - type: 'null'
+          description: Absent if it failed.
+        error:
+          anyOf:
+          - $ref: '#/components/schemas/PredictionError'
+          - type: 'null'
+          description: Present if it failed.
+      type: object
+      required:
+      - id
+      - profile
+      - commence_datetime
+      - parameters
+      - datasets
+      - attributions
+      - warnings
+      title: FlightResponse
+    FlightSetResponse:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        plan_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Plan Id
+        datasets:
+          additionalProperties:
+            type: string
+            format: date-time
+          type: object
+          title: Datasets
+          description: Run time of each forecast used.
+        attributions:
+          items:
+            type: string
+          type: array
+          title: Attributions
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+        summary:
+          anyOf:
+          - $ref: '#/components/schemas/PlanSummary'
+          - type: 'null'
+          description: Present for the flights found by a plan.
+        flights:
+          items:
+            $ref: '#/components/schemas/SetFlight'
+          type: array
+          title: Flights
+          description: Needing the least adjustment first, for a plan. Otherwise in launch
+            order.
+      type: object
+      required:
+      - id
+      - datasets
+      - attributions
+      - warnings
+      - flights
+      title: FlightSetResponse
     ForecastDataset:
       properties:
         provider:
@@ -647,61 +846,18 @@ components:
           type: array
           title: Attributions
           description: Credit required by the licences of the data used.
+        flight_set_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Flight Set Id
+          description: Present when there is more than one flight.
       type: object
       required:
       - predictions
       - attributions
       title: Output
-    PlanFlight:
-      properties:
-        commence_datetime:
-          type: string
-          format: date-time
-          title: Commence Datetime
-        parameters:
-          additionalProperties:
-            type: number
-          type: object
-          title: Parameters
-          description: The values the search chose for each adjustable parameter.
-        adjustment:
-          type: number
-          title: Adjustment
-          description: 0 when every parameter is the middle of its range, 1 at its limits.
-        rules:
-          items:
-            $ref: '#/components/schemas/PlanRuleResult'
-          type: array
-          title: Rules
-          description: One entry for each rule, in order.
-        trajectory:
-          $ref: '#/components/schemas/Trajectory'
-      type: object
-      required:
-      - commence_datetime
-      - parameters
-      - adjustment
-      - rules
-      - trajectory
-      title: PlanFlight
-    PlanOutput:
-      properties:
-        flights:
-          items:
-            $ref: '#/components/schemas/PlanFlight'
-          type: array
-          title: Flights
-          description: Flights satisfying every rule, needing the least adjustment first.
-        attributions:
-          items:
-            type: string
-          type: array
-          title: Attributions
-      type: object
-      required:
-      - flights
-      - attributions
-      title: PlanOutput
     PlanRequest:
       properties:
         profile:
@@ -845,31 +1001,6 @@ components:
       - launch_longitude
       - ascent_rate
       title: PlanRequest
-    PlanResponse:
-      properties:
-        datasets:
-          additionalProperties:
-            type: string
-            format: date-time
-          type: object
-          title: Datasets
-          description: Run time of each forecast used.
-        summary:
-          $ref: '#/components/schemas/PlanSummary'
-        warnings:
-          items:
-            type: string
-          type: array
-          title: Warnings
-        output:
-          $ref: '#/components/schemas/PlanOutput'
-      type: object
-      required:
-      - datasets
-      - summary
-      - warnings
-      - output
-      title: PlanResponse
     PlanRuleResult:
       properties:
         applied:
@@ -880,6 +1011,46 @@ components:
       required:
       - applied
       title: PlanRuleResult
+    PlanStatus:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        status:
+          type: string
+          enum:
+          - pending
+          - running
+          - complete
+          - failed
+          title: Status
+        created:
+          type: string
+          format: date-time
+          title: Created
+        request:
+          $ref: '#/components/schemas/PlanRequest'
+        flight_set_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Flight Set Id
+          description: Present when complete. Expires with the forecast used.
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+          description: Present when failed.
+      type: object
+      required:
+      - id
+      - status
+      - created
+      - request
+      title: PlanStatus
     PlanSummary:
       properties:
         launch_times:
@@ -944,6 +1115,11 @@ components:
       title: Polygon
     PredictionEntry:
       properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+          description: Identifies this flight, from this forecast, for good.
         commence_datetime:
           type: string
           format: date-time
@@ -965,6 +1141,7 @@ components:
           title: Warnings
       type: object
       required:
+      - id
       - commence_datetime
       - warnings
       title: PredictionEntry
@@ -1060,6 +1237,83 @@ components:
       - then
       title: Rule
       description: When every if condition holds, every then condition must hold.
+    SetFlight:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+          description: Identifies this flight, from this forecast, for good.
+        profile:
+          type: string
+          enum:
+          - standard
+          - float
+          - reverse
+          title: Profile
+        commence_datetime:
+          type: string
+          format: date-time
+          title: Commence Datetime
+        parameters:
+          additionalProperties:
+            type: number
+          type: object
+          title: Parameters
+          description: The launch position and flight parameters the flight was predicted
+            with. Durations are in seconds.
+        datasets:
+          additionalProperties:
+            type: string
+            format: date-time
+          type: object
+          title: Datasets
+          description: Run time of each forecast used.
+        attributions:
+          items:
+            type: string
+          type: array
+          title: Attributions
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+        trajectory:
+          anyOf:
+          - $ref: '#/components/schemas/Trajectory'
+          - type: 'null'
+          description: Absent if it failed.
+        error:
+          anyOf:
+          - $ref: '#/components/schemas/PredictionError'
+          - type: 'null'
+          description: Present if it failed.
+        adjustment:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Adjustment
+          description: 'For flights found by a plan: 0 when every parameter is the middle
+            of its range, 1 at its limits.'
+        rules:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/PlanRuleResult'
+            type: array
+          - type: 'null'
+          title: Rules
+          description: 'For flights found by a plan: one entry for each rule.'
+      type: object
+      required:
+      - id
+      - profile
+      - commence_datetime
+      - parameters
+      - datasets
+      - attributions
+      - warnings
+      title: SetFlight
     StageMoment:
       properties:
         stage:

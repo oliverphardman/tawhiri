@@ -217,3 +217,14 @@ def test_response_credits_the_data_used(client):
     assert response.json()["output"]["attributions"] == [
         "Wind data from the NOAA Global Forecast System."
     ]
+
+
+def test_a_run_is_outdated_once_a_newer_one_exists(dataset_directory):
+    catalogue = catalogue_of(dataset_directory)
+    assert not catalogue.is_outdated({"noaa": RUN_TIME})
+    assert catalogue.is_outdated({"noaa": RUN_TIME - timedelta(hours=6)})
+
+
+def test_a_provider_that_is_unknown_is_outdated(dataset_directory):
+    catalogue = catalogue_of(dataset_directory)
+    assert catalogue.is_outdated({"moon": RUN_TIME})

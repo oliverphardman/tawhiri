@@ -10,6 +10,8 @@ from tawhiri.errors import (
     ForecastNotFound,
     ForecastUnavailable,
     InvalidRequest,
+    RecordExpired,
+    RecordNotFound,
     TawhiriError,
 )
 
@@ -19,6 +21,8 @@ _STATUSES = {
     InvalidRequest: HTTPStatus.BAD_REQUEST,
     ForecastNotFound: HTTPStatus.NOT_FOUND,
     ForecastUnavailable: HTTPStatus.SERVICE_UNAVAILABLE,
+    RecordNotFound: HTTPStatus.NOT_FOUND,
+    RecordExpired: HTTPStatus.GONE,
     ElevationUnavailable: HTTPStatus.SERVICE_UNAVAILABLE,
 }
 
