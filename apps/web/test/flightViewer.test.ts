@@ -160,6 +160,19 @@ describe("FlightViewer", () => {
 		expect(map.select).toHaveBeenLastCalledWith(1, false);
 	});
 
+	it("keeps the timeline, dimmed and unusable, while busy", () => {
+		const { viewer, frames } = setUp(0, 6);
+		byId("play").click();
+		viewer.setBusy(true);
+		expect(byId("dock").hidden).toBe(false);
+		expect(byId("dock").classList.contains("busy")).toBe(true);
+		expect(byId("dock").inert).toBe(true);
+		expect(frames.pending).toBe(0);
+		viewer.setBusy(false);
+		expect(byId("dock").classList.contains("busy")).toBe(false);
+		expect(byId("dock").inert).toBe(false);
+	});
+
 	it("puts everything away", () => {
 		const { viewer, map, frames } = setUp(0);
 		byId("play").click();
