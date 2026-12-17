@@ -32,6 +32,10 @@ export class ProviderPicker {
 		(individual ? this.individual : this.combined).checked = true;
 	}
 
+	reportValidity(): boolean {
+		return this.list.querySelector("input")?.reportValidity() ?? true;
+	}
+
 	setDatasets(datasets: readonly ForecastDataset[]): void {
 		const checked = this.checked;
 		const all = checked.length === this.names.length;
@@ -65,12 +69,12 @@ export class ProviderPicker {
 		this.enforceChoices();
 	}
 
-	/** Keeps one provider checked, and offers a mode only between several. */
+	/** Requires a provider to run, and offers a mode only between several. */
 	private enforceChoices(): void {
 		const count = this.checked.length;
-		for (const input of this.list.querySelectorAll("input")) {
-			input.disabled = input.checked && count === 1;
-		}
+		this.list
+			.querySelector("input")
+			?.setCustomValidity(count ? "" : "Choose at least one provider.");
 		this.combined.disabled = this.individual.disabled = count < 2;
 	}
 }

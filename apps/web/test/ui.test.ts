@@ -112,14 +112,14 @@ describe("LaunchForm", () => {
 		});
 	});
 
-	it("offers no mode for one provider, which stays checked", () => {
+	it("offers no mode for one provider", () => {
 		const form = new LaunchForm(utc);
 		input("individual").click();
 		providerBox("noaa")?.click();
 		providerBox("ecmwf")?.click();
 		expect(input("combined").disabled).toBe(true);
 		expect(input("individual").disabled).toBe(true);
-		expect(providerBox("metoffice")?.disabled).toBe(true);
+		expect(providerBox("metoffice")?.disabled).toBe(false);
 		expect(form.read()).toMatchObject({
 			providers: ["metoffice"],
 			individual: false,
@@ -127,6 +127,23 @@ describe("LaunchForm", () => {
 		providerBox("noaa")?.click();
 		expect(input("individual").disabled).toBe(false);
 		expect(form.read().individual).toBe(true);
+	});
+
+	it("runs only once a provider is chosen", () => {
+		const form = new LaunchForm(utc);
+		const submitted = vi.fn();
+		form.onSubmit(submitted);
+		for (const name of ["noaa", "ecmwf", "metoffice"]) {
+			providerBox(name)?.click();
+		}
+		byId("run").click();
+		expect(submitted).not.toHaveBeenCalled();
+		expect(providerBox("noaa")?.validationMessage).toBe(
+			"Choose at least one provider.",
+		);
+		providerBox("ecmwf")?.click();
+		byId("run").click();
+		expect(submitted).toHaveBeenCalledOnce();
 	});
 
 	it("keeps a linked forecast choice once the datasets load", () => {

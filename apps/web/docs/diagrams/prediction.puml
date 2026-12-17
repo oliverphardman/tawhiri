@@ -25,6 +25,9 @@ opt prefetching is on
   Prefetcher -> Fetch : client, queries
 end
 User -> Form : Run prediction
+break no provider is checked
+  Form --> User : "Choose at least one provider."
+end
 Form -> App : predict()
 App -> Form : read()
 App -> Viewer : clear()

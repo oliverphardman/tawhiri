@@ -50,7 +50,9 @@ export class LaunchForm {
 	onSubmit(listener: () => void): void {
 		this.form.addEventListener("submit", (event) => {
 			event.preventDefault();
-			listener();
+			if (this.providers.reportValidity()) {
+				listener();
+			}
 		});
 	}
 
