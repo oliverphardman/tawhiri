@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.9.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.8.0...v2.9.0) (2026-12-17)
+
+
+### Features
+
+* **web:** add Open Graph, JSON-LD, meta tags and a web manifest ([e3aa79a](https://github.com/oliverphardman/tawhiri-batch/commit/e3aa79a27e04d80337e7fa46b909902ae022d0b1))
+* **web:** animate toasts in and out ([8b8be8a](https://github.com/oliverphardman/tawhiri-batch/commit/8b8be8acda986ae6ee84cfc2345af264d1ee3370))
+
+
+### Fixes
+
+* **web:** keep toasts clear of the map controls ([4f1b51e](https://github.com/oliverphardman/tawhiri-batch/commit/4f1b51ea8cabf8088f46e84a9ebddea82f7e766c))
+
 ## [2.8.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.7.2...v2.8.0) (2026-12-17)
 
 
