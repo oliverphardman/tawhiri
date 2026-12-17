@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+	<defs>
+		<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#0d1117" />
+			<stop offset="1" stop-color="#10324a" />
+		</linearGradient>
+		<pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+			<path d="M60 0H0v60" fill="none" stroke="#4cc2f0" stroke-opacity="0.08" />
+		</pattern>
+	</defs>
+	<rect width="1200" height="630" fill="url(#sky)" />
+	<rect width="1200" height="630" fill="url(#grid)" />
+	<path
+		d="M560 560C640 170 860 90 930 230C970 310 1030 440 1090 560"
+		fill="none"
+		stroke="#4cc2f0"
+		stroke-width="8"
+		stroke-linecap="round"
+		stroke-dasharray="2 22"
+	/>
+	<circle cx="560" cy="560" r="12" fill="#4cc2f0" />
+	<circle cx="1090" cy="560" r="12" fill="none" stroke="#4cc2f0" stroke-width="6" />
+	<circle cx="905" cy="195" r="64" fill="#e8590c" />
+	<path d="M905 259v40" stroke="#e6edf3" stroke-width="6" stroke-linecap="round" />
+	<rect x="890" y="299" width="30" height="24" rx="4" fill="#e6edf3" />
+	<g font-family="Inter, 'Liberation Sans', 'DejaVu Sans', sans-serif" fill="#e6edf3">
+		<text x="80" y="290" font-size="92" font-weight="700">Tawhiri</text>
+		<text x="80" y="380" font-size="92" font-weight="700" fill="#4cc2f0">Predictor</text>
+		<text x="80" y="450" font-size="32" fill="#9da7b3">Where will your high altitude</text>
+		<text x="80" y="494" font-size="32" fill="#9da7b3">balloon land?</text>
+	</g>
+</svg>

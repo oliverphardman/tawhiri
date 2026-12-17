@@ -96,6 +96,7 @@ resource "aws_cloudfront_response_headers_policy" "this" {
         "base-uri 'none'",
         "form-action 'self'",
         "frame-ancestors 'none'",
+        "manifest-src 'self'",
       ])
     }
 
