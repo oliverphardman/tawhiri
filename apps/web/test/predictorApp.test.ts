@@ -77,7 +77,7 @@ function setUp() {
 }
 
 const toasts = (kind: "information" | "warning") =>
-	[...byId("toasts").querySelectorAll(`.${kind} > p`)].map(
+	[...byId("toasts").querySelectorAll(`.${kind}:not(.leaving) > p`)].map(
 		(message) => message.textContent,
 	);
 const information = () => toasts("information").join();
