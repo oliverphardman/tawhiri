@@ -3,7 +3,7 @@
 	<circle cx="256" cy="990" r="566" fill="#00ccff" fill-opacity="0.25" />
 	<circle cx="256" cy="990" r="550" fill="#00ccff" />
 	<path
-		transform="translate(235 350) rotate(45) scale(2.2)"
+		transform="translate(140 390) rotate(45) scale(2)"
 		d="M0-150C85-150 118-85 100-15C86 40 30 78 10 100V112H-10V100C-30 78-86 40-100-15C-118-85-85-150 0-150Z"
 		fill="#ff6b35"
 	/>
