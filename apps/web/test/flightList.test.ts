@@ -5,7 +5,7 @@ import { byId } from "../src/ui/dom.ts";
 import { plannedFlights } from "../src/plans/plannedFlights.ts";
 import { Prediction } from "../src/prediction/prediction.ts";
 import { entry, predictions, settings } from "./fixtures.ts";
-import { planFlight, planResponse } from "./plans.ts";
+import { planFlight, planRequest, planResponse } from "./plans.ts";
 import { loadPage, utc } from "./page.ts";
 
 beforeEach(() => {
@@ -24,17 +24,7 @@ function setUp() {
 function planned(...hours: number[]) {
 	return plannedFlights(
 		planResponse(...hours.map((hour) => planFlight(hour))),
-		{
-			profile: "standard",
-			launch_latitude: 52,
-			launch_longitude: 0,
-			ascent_rate: 5,
-			descent_rate: { min: 4, max: 10 },
-			window: { interval: 3600 },
-			rules: [],
-			max_results: 50,
-			trajectory_prediction_interval: 60,
-		},
+		planRequest(),
 	);
 }
 

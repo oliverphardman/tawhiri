@@ -1,10 +1,12 @@
 import { PinningClient } from "./api/pinningClient.ts";
 import { TawhiriClient } from "./api/tawhiriClient.ts";
 import { FlightRepository } from "./flights/flightRepository.ts";
+import { isIdentifier } from "./flights/identifier.ts";
 import { SavedFlights } from "./flights/savedFlights.ts";
 import { PredictionMap } from "./map/predictionMap.ts";
 import type { FrameScheduler } from "./playback/playback.ts";
 import { PlanApp } from "./plans/planApp.ts";
+import { SavedPlans } from "./plans/savedPlans.ts";
 import { overlays } from "./plans/overlays.ts";
 import { FlightViewer } from "./player/flightViewer.ts";
 import { PredictorApp } from "./predictorApp.ts";
@@ -23,6 +25,7 @@ import { mapInsets } from "./ui/layout.ts";
 import { ModeTabs } from "./ui/modeTabs.ts";
 import { bindOptionsDialog } from "./ui/optionsDialog.ts";
 import { PlanForm } from "./ui/planForm.ts";
+import { PlansDialog } from "./ui/plansDialog.ts";
 import { ResultsPanel } from "./ui/resultsPanel.ts";
 import { RuleBuilder } from "./ui/ruleBuilder.ts";
 import { SidePanel } from "./ui/sidePanel.ts";
@@ -100,10 +103,13 @@ const plans = new PlanApp(
 	tawhiri,
 	form,
 	planForm,
+	rules,
 	results,
 	toaster,
 	viewer,
 	zone,
+	tabs,
+	window.history,
 );
 const flightList = new FlightList(zone, {
 	select: (index) => viewer.select(index),
@@ -150,6 +156,10 @@ new FlightsDialog(
 	},
 	zone,
 );
+new PlansDialog(new SavedPlans(window.localStorage), {
+	current: () => plans.request(),
+	use: (request, run) => void plans.load(request, run),
+});
 new BurstDialog((ascentRate, burstAltitude) =>
 	form.setFlight(ascentRate, burstAltitude),
 );
@@ -175,4 +185,11 @@ for (const [button, dialog] of [
 app.start();
 map.onClick(showRegions);
 plans.start();
-void app.openLink(new URLSearchParams(window.location.search));
+const link = new URLSearchParams(window.location.search);
+const planId = link.get("plan");
+if (isIdentifier(planId)) {
+	const flightId = link.get("flight");
+	void plans.open(planId, isIdentifier(flightId) ? flightId : null);
+} else {
+	void app.openLink(link);
+}

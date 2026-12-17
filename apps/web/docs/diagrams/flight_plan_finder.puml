@@ -37,12 +37,28 @@ alt the plan is not valid
   Builder --> PlanApp : InvalidSettings
   PlanApp --> User : error toast
 end
-PlanApp -> Client : searchPlans(request)
-Client -> Client : POST /plans/search\nwith the body's SHA-256
+PlanApp -> PlanApp : elapsedDates(draft)
+alt a date has passed
+  PlanApp -> PlanForm : highlight(fields)
+  PlanApp --> User : error toast, nothing is sent
+end
+PlanApp -> Client : createPlan(request)
+Client -> Client : POST /plans\nwith the body's SHA-256
 alt refused or unreachable
   Client --> PlanApp : ApiError
   PlanApp --> User : error toast
-else
+else 201, plan id
+  PlanApp -> PlanApp : URL gets ?plan=id
+end
+loop until complete or failed
+  PlanApp -> Client : plan(id)
+  Client --> PlanApp : status
+  PlanApp -> PlanApp : wait 1s, growing to 5s
+end
+alt failed
+  PlanApp --> User : the error
+else complete
+  PlanApp -> Client : flightSet(flight set id)
   Client --> PlanApp : flights, summary, warnings
 end
 PlanApp -> Viewer : show(flights in launch order, notes)
@@ -52,6 +68,8 @@ note right: also used for predictions\nwith several flights
 Viewer -> Viewer : select(0)
 Viewer -> Map : highlight at full opacity
 Viewer -> FlightList : select(0)
+Viewer -> PlanApp : select(0)
+PlanApp -> PlanApp : the URL gets &flight=id,\nExportDialog offers that flight
 
 User -> FlightList : choose a flight
 FlightList -> Viewer : select(index)

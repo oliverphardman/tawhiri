@@ -1,21 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { PlanRequest } from "../src/api/types.ts";
 import { plannedFlights } from "../src/plans/plannedFlights.ts";
-import { planFlight, planResponse } from "./plans.ts";
+import { flightId, planFlight, planRequest, planResponse } from "./plans.ts";
 
-const request = (overrides: Partial<PlanRequest> = {}): PlanRequest => ({
-	profile: "standard",
-	launch_latitude: 52,
-	launch_longitude: 0,
-	ascent_rate: 5,
-	burst_altitude: 30_000,
-	descent_rate: { min: 4, max: 10 },
-	window: { interval: 3600 },
-	rules: [],
-	max_results: 50,
-	trajectory_prediction_interval: 60,
-	...overrides,
-});
+const request = planRequest;
 
 describe("plannedFlights", () => {
 	it("orders the flights by launch time, whatever order they were ranked in", () => {
@@ -57,6 +44,7 @@ describe("plannedFlights", () => {
 
 	it("shows a float duration in hours", () => {
 		const flight = planFlight(0, {
+			profile: "float",
 			parameters: { float_altitude: 12_000, float_duration: 5400 },
 			trajectory: {
 				apex: null,
@@ -110,5 +98,22 @@ describe("plannedFlights", () => {
 		const empty = planFlight(0, { trajectory: { points: [] } });
 
 		expect(plannedFlights(planResponse(empty), request()).flights).toEqual([]);
+	});
+
+	it("gives each flight an identifier and a prediction of its own to export", () => {
+		const planned = plannedFlights(
+			planResponse(planFlight(1), planFlight(0)),
+			request(),
+		);
+
+		expect(planned.flights.map((flight) => flight.id)).toEqual([
+			flightId(0),
+			flightId(1),
+		]);
+		expect(planned.predictions.map((p) => p.flights.length)).toEqual([1, 1]);
+		expect(planned.predictions[0]?.flights[0]).toBe(planned.flights[0]);
+		expect(planned.predictions[0]?.response.output.predictions[0]?.id).toBe(
+			flightId(0),
+		);
 	});
 });

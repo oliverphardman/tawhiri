@@ -22,6 +22,23 @@ export class Prediction {
 		return new Prediction(settings, response, flights);
 	}
 
+	/** Just the flight at an index, as when only that one is exported. */
+	only(index: number): Prediction {
+		const flight = this.flights[index];
+		const entry = this.response.output.predictions.filter(
+			(candidate) => candidate.trajectory?.points.length,
+		)[index];
+		if (!flight || !entry) {
+			return this;
+		}
+		const { output } = this.response;
+		return new Prediction(
+			this.settings,
+			{ ...this.response, output: { ...output, predictions: [entry] } },
+			[flight],
+		);
+	}
+
 	get requested(): number {
 		return this.response.output.predictions.length;
 	}

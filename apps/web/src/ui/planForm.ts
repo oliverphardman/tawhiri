@@ -2,6 +2,7 @@ import type { PlanDraft, RangeDraft, WindowDraft } from "../plans/draft.ts";
 import type { Weekday } from "../api/types.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import type { LaunchForm } from "./launchForm.ts";
+import { WINDOW_FIELDS } from "../plans/elapsedDates.ts";
 import { byId, create } from "./dom.ts";
 import type { RuleBuilder } from "./ruleBuilder.ts";
 import { weekdayChecks } from "./ruleBuilder.ts";
@@ -10,6 +11,8 @@ const DAY = 86_400_000;
 const DEFAULT_START_TIME = "09:00";
 const DEFAULT_END_TIME = "17:00";
 const SEARCH_DAYS = 3;
+
+const ELAPSABLE_FIELDS = Object.values(WINDOW_FIELDS);
 
 interface RangeRow {
 	row: HTMLElement;
@@ -49,14 +52,66 @@ export class PlanForm {
 			this.descent.row,
 			this.duration.row,
 		);
-		byId("plan-weekdays").replaceChildren(
-			create("span", { className: "hint", textContent: "Only on" }),
-			weekdayChecks(this.weekdays, () => {}),
-		);
+		this.showWeekdays();
 		this.setDefaultWindow(now);
+		for (const id of ELAPSABLE_FIELDS) {
+			byId(id).addEventListener("input", () =>
+				byId(id).removeAttribute("aria-invalid"),
+			);
+		}
 		this.profile.addEventListener("change", () => this.showProfile());
 		this.showProfile();
 		this.showZone();
+	}
+
+	/** Fills in the fields from a draft, replacing what they hold. */
+	apply(draft: PlanDraft): void {
+		this.launch.apply({
+			latitude: draft.latitude,
+			longitude: draft.longitude,
+			altitude: draft.altitude,
+			profile: draft.profile,
+			providers: draft.providers,
+			pointSeconds: draft.pointSeconds,
+		});
+		show(this.ascent, draft.ascentRate);
+		show(this.target, draft.targetAltitude);
+		show(this.descent, draft.descentRate);
+		show(this.duration, draft.floatDuration);
+		const { window } = draft;
+		byId<HTMLInputElement>("plan-start-date").value = window.startDate;
+		byId<HTMLInputElement>("plan-end-date").value = window.endDate;
+		byId<HTMLInputElement>("plan-start-time").value = window.startTime;
+		byId<HTMLInputElement>("plan-end-time").value = window.endTime;
+		const interval = byId<HTMLSelectElement>("plan-interval");
+		if (
+			![...interval.options].some((o) => o.value === window.intervalMinutes)
+		) {
+			interval.append(
+				create("option", {
+					value: window.intervalMinutes,
+					textContent: `${window.intervalMinutes} minutes`,
+				}),
+			);
+		}
+		interval.value = window.intervalMinutes;
+		this.weekdays.splice(0, this.weekdays.length, ...window.weekdays);
+		this.showWeekdays();
+		this.rules.set(draft.rules);
+		this.highlight([]);
+		this.showProfile();
+	}
+
+	/** Marks the fields with these ids as needing to be changed. */
+	highlight(ids: readonly string[]): void {
+		for (const id of ELAPSABLE_FIELDS) {
+			const field = byId<HTMLInputElement>(id);
+			if (ids.includes(id)) {
+				field.setAttribute("aria-invalid", "true");
+			} else {
+				field.removeAttribute("aria-invalid");
+			}
+		}
 	}
 
 	/** Shows the zone the window is written in, again after it changes. */
@@ -83,6 +138,13 @@ export class PlanForm {
 			providers: settings.providers,
 			pointSeconds: settings.pointSeconds,
 		};
+	}
+
+	private showWeekdays(): void {
+		byId("plan-weekdays").replaceChildren(
+			create("span", { className: "hint", textContent: "Only on" }),
+			weekdayChecks(this.weekdays, () => {}),
+		);
 	}
 
 	private window(): WindowDraft {
@@ -118,6 +180,11 @@ export class PlanForm {
 		this.duration.row.hidden = profile !== "float";
 		this.target.row.hidden = profile === "reverse";
 	}
+}
+
+function show(row: RangeRow, draft: RangeDraft): void {
+	row.min.value = draft.min;
+	row.max.value = draft.max;
 }
 
 function valueOf({ min, max }: RangeRow): RangeDraft {

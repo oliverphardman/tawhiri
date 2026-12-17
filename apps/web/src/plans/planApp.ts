@@ -1,40 +1,89 @@
 import { ApiError, type PlanClient } from "../api/tawhiriClient.ts";
-import type { PlanResponse } from "../api/types.ts";
+import type { PlanRequest, PlanStatus } from "../api/types.ts";
 import type { FlightViewer } from "../player/flightViewer.ts";
 import { InvalidSettings } from "../prediction/settings.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import type { LaunchForm } from "../ui/launchForm.ts";
+import type { Mode } from "../ui/modeTabs.ts";
 import type { PlanForm } from "../ui/planForm.ts";
 import type { ResultsPanel } from "../ui/resultsPanel.ts";
+import type { RuleBuilder } from "../ui/ruleBuilder.ts";
 import type { Toaster } from "../ui/toaster.ts";
+import { draftFromRequest } from "./draftFromRequest.ts";
+import { elapsedDates, hasElapsed } from "./elapsedDates.ts";
 import { buildPlanRequest } from "./planRequest.ts";
-import { plannedFlights } from "./plannedFlights.ts";
+import { plannedFlights, type PlannedFlights } from "./plannedFlights.ts";
 
-/** Finds the flights that satisfy a plan's rules. */
+const FIRST_POLL_MILLISECONDS = 1000;
+const LAST_POLL_MILLISECONDS = 5000;
+const GIVE_UP_MILLISECONDS = 4 * 60_000;
+const GONE = 410;
+
+export interface PlanTiming {
+	clock: () => Date;
+	sleep: (milliseconds: number) => Promise<void>;
+}
+
+const REAL_TIMING: PlanTiming = {
+	clock: () => new Date(),
+	sleep: (milliseconds) =>
+		new Promise((resolve) => setTimeout(resolve, milliseconds)),
+};
+
+/** Finds the flights that satisfy a plan's rules, and opens plans that were shared. */
 export class PlanApp {
 	private latestRequest = 0;
+	private planned: PlannedFlights | null = null;
+	private planId: string | null = null;
+	private active = false;
 
 	constructor(
 		private readonly client: PlanClient,
 		private readonly form: LaunchForm,
 		private readonly plan: PlanForm,
+		private readonly rules: Pick<RuleBuilder, "highlight">,
 		private readonly results: ResultsPanel,
 		private readonly toaster: Toaster,
-		private readonly viewer: Pick<FlightViewer, "show" | "clear" | "setBusy">,
+		private readonly viewer: Pick<
+			FlightViewer,
+			| "show"
+			| "clear"
+			| "setBusy"
+			| "select"
+			| "onShow"
+			| "onSelect"
+			| "onClear"
+		>,
 		private readonly zone: TimeZone,
-		private readonly clock: () => Date = () => new Date(),
+		private readonly tabs: { set(mode: Mode): void },
+		private readonly history: Pick<History, "replaceState">,
+		private readonly timing: PlanTiming = REAL_TIMING,
 	) {}
 
 	start(): void {
 		this.form.onAdvancedSubmit(() => void this.search());
+		this.viewer.onShow((set) => {
+			this.active = set === this.planned;
+		});
+		this.viewer.onClear(() => {
+			this.active = false;
+		});
+		this.viewer.onSelect((index) => this.selected(index));
+	}
+
+	/** The plan the form describes. Throws InvalidSettings if it is not complete. */
+	request(): PlanRequest {
+		return buildPlanRequest(this.plan.read(), this.zone, this.timing.clock());
 	}
 
 	async search(): Promise<void> {
-		const request = ++this.latestRequest;
 		this.toaster.clear();
+		if (this.flagElapsed()) {
+			return;
+		}
 		let body;
 		try {
-			body = buildPlanRequest(this.plan.read(), this.zone, this.clock());
+			body = this.request();
 		} catch (error) {
 			if (!(error instanceof InvalidSettings)) {
 				throw error;
@@ -42,13 +91,84 @@ export class PlanApp {
 			this.toaster.fail(error.message);
 			return;
 		}
-		this.results.clear();
-		this.viewer.setBusy(true);
-		this.form.setBusy(true);
+		await this.run(body, null);
+	}
+
+	/** Fills in the form from a plan, and runs it unless it has dates to update. */
+	async load(request: PlanRequest, run: boolean): Promise<void> {
+		this.toaster.clear();
+		this.fill(request);
+		if (!this.flagElapsed() && run) {
+			await this.search();
+		}
+	}
+
+	/** Opens a plan from a link, showing its flights if the forecast is still current. */
+	async open(planId: string, flightId: string | null): Promise<void> {
+		const request = ++this.latestRequest;
+		this.toaster.clear();
+		this.setBusy(true);
+		let replaced = false;
 		try {
-			const response = await this.client.searchPlans(body);
+			const status = await this.client.plan(planId);
+			this.fill(status.request);
+			const finished = await this.finish(status, request);
+			if (finished) {
+				await this.showSet(finished, request, flightId);
+			}
+		} catch (error) {
+			if (!(error instanceof ApiError)) {
+				throw error;
+			}
+			replaced = error.status === GONE;
+			if (!replaced) {
+				this.toaster.fail(error.message);
+			}
+		} finally {
 			if (request === this.latestRequest) {
-				this.show(response, plannedFlights(response, body));
+				this.setBusy(false);
+			}
+		}
+		if (replaced && request === this.latestRequest) {
+			await this.search();
+		}
+	}
+
+	private fill(request: PlanRequest): void {
+		this.tabs.set("advanced");
+		this.plan.apply(draftFromRequest(request, this.zone, this.timing.clock()));
+		this.planId = null;
+	}
+
+	/** Highlights dates that have passed, and says whether there were any. */
+	private flagElapsed(): boolean {
+		const elapsed = elapsedDates(
+			this.plan.read(),
+			this.zone,
+			this.timing.clock(),
+		);
+		this.plan.highlight(elapsed.fields);
+		this.rules.highlight(elapsed.whens);
+		if (!hasElapsed(elapsed)) {
+			return false;
+		}
+		this.toaster.fail(
+			"Some dates have passed. Update the highlighted dates, then find flights.",
+		);
+		return true;
+	}
+
+	private async run(body: PlanRequest, flightId: string | null): Promise<void> {
+		const request = ++this.latestRequest;
+		this.results.clear();
+		this.setBusy(true);
+		try {
+			const status = await this.client.createPlan(body);
+			this.planId = status.id;
+			this.writeLink(null);
+			const finished = await this.finish(status, request);
+			if (finished) {
+				await this.showSet(finished, request, flightId);
 			}
 		} catch (error) {
 			if (!(error instanceof ApiError)) {
@@ -62,34 +182,104 @@ export class PlanApp {
 			}
 		} finally {
 			if (request === this.latestRequest) {
-				this.form.setBusy(false);
-				this.viewer.setBusy(false);
+				this.setBusy(false);
 			}
 		}
 	}
 
-	private show(
-		response: PlanResponse,
-		planned: ReturnType<typeof plannedFlights>,
-	): void {
-		const { summary } = response;
+	/** The plan once it has stopped, or null if another search has replaced it. */
+	private async finish(
+		first: PlanStatus,
+		request: number,
+	): Promise<PlanStatus | null> {
+		let status = first;
+		let wait = FIRST_POLL_MILLISECONDS;
+		let waited = 0;
+		while (status.status === "pending" || status.status === "running") {
+			if (waited > GIVE_UP_MILLISECONDS) {
+				throw new ApiError("The search is taking too long. Try it again.");
+			}
+			await this.timing.sleep(wait);
+			waited += wait;
+			wait = Math.min(wait * 1.5, LAST_POLL_MILLISECONDS);
+			if (request !== this.latestRequest) {
+				return null;
+			}
+			status = await this.client.plan(first.id);
+		}
+		this.planId = status.id;
+		return request === this.latestRequest ? status : null;
+	}
+
+	private async showSet(
+		status: PlanStatus,
+		request: number,
+		flightId: string | null,
+	): Promise<void> {
+		if (status.status === "failed" || !status.flight_set_id) {
+			this.viewer.clear();
+			this.toaster.fail(status.error ?? "That search did not finish.");
+			return;
+		}
+		const set = await this.client.flightSet(status.flight_set_id);
+		if (request !== this.latestRequest) {
+			return;
+		}
+		const planned = plannedFlights(set, status.request);
+		this.planned = planned;
+		this.planId = status.id;
+		const matched = set.summary?.matched ?? planned.flights.length;
 		if (planned.flights.length === 0) {
 			this.viewer.clear();
+			const searched =
+				(set.summary?.launch_times ?? 0) - (set.summary?.skipped ?? 0);
 			this.toaster.fail(
-				`No flight satisfied the rules, from ${summary.launch_times - summary.skipped} ` +
-					"launch times searched. Widen a range, or relax a rule.",
+				`No flight satisfied the rules, from ${searched} launch times searched. ` +
+					"Widen a range, or relax a rule.",
 			);
 		} else {
 			this.viewer.show(planned);
+			const index = planned.flights.findIndex(
+				(flight) => flight.id === flightId,
+			);
+			if (index > 0) {
+				this.viewer.select(index);
+			}
 			const shown = planned.flights.length;
 			this.toaster.inform(
-				shown < summary.matched
-					? `Showing ${shown} of ${summary.matched} flights that satisfy the rules.`
+				shown < matched
+					? `Showing ${shown} of ${matched} flights that satisfy the rules.`
 					: `Found ${shown} ${shown === 1 ? "flight" : "flights"} that ${shown === 1 ? "satisfies" : "satisfy"} the rules.`,
 			);
 		}
-		for (const warning of response.warnings) {
+		for (const warning of set.warnings) {
 			this.toaster.warn(warning, { dismissable: false });
 		}
+	}
+
+	private selected(index: number): void {
+		const planned = this.planned;
+		const prediction = planned?.predictions[index];
+		if (!this.active || !prediction) {
+			return;
+		}
+		this.results.show(prediction);
+		this.writeLink(planned?.flights[index]?.id ?? null);
+	}
+
+	private writeLink(flightId: string | null): void {
+		if (!this.planId) {
+			return;
+		}
+		const link = new URLSearchParams({ plan: this.planId });
+		if (flightId) {
+			link.set("flight", flightId);
+		}
+		this.history.replaceState(null, "", `?${link}`);
+	}
+
+	private setBusy(busy: boolean): void {
+		this.viewer.setBusy(busy);
+		this.form.setBusy(busy);
 	}
 }

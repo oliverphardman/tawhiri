@@ -6,6 +6,8 @@ export interface TrajectoryPoint {
 }
 
 export interface PredictionEntry {
+	/** Identifies the flight. Flights saved by older versions have none. */
+	id?: string;
 	/** Set by this client when each provider is predicted separately. */
 	provider?: string;
 	commence_datetime: string;
@@ -23,6 +25,8 @@ export interface PredictionResponse {
 	output: {
 		predictions: PredictionEntry[];
 		attributions: string[];
+		/** Present when there is more than one flight. */
+		flight_set_id?: string;
 	};
 }
 
@@ -118,23 +122,42 @@ export interface PlanRequest {
 	dataset_providers?: string;
 }
 
-export interface PlanFlight {
+export interface SetFlight {
+	id: string;
+	profile: "standard" | "float" | "reverse";
 	commence_datetime: string;
-	/** The values chosen for each adjustable parameter. */
 	parameters: Record<string, number>;
-	adjustment: number;
-	rules: { applied: boolean }[];
-	trajectory: { apex?: number | null; points: TrajectoryPoint[] };
+	datasets: Record<string, string>;
+	attributions: string[];
+	warnings: string[];
+	trajectory?: { apex?: number | null; points: TrajectoryPoint[] };
+	error?: { title: string; detail: string };
+	adjustment?: number;
+	rules?: { applied: boolean }[];
 }
 
-export interface PlanResponse {
+export interface FlightSetResponse {
+	id: string;
+	plan_id?: string;
 	datasets: Record<string, string>;
-	summary: {
+	attributions: string[];
+	warnings: string[];
+	summary?: {
 		launch_times: number;
 		skipped: number;
 		evaluations: number;
 		matched: number;
 	};
-	warnings: string[];
-	output: { flights: PlanFlight[]; attributions: string[] };
+	flights: SetFlight[];
+}
+
+export type PlanProgress = "pending" | "running" | "complete" | "failed";
+
+export interface PlanStatus {
+	id: string;
+	status: PlanProgress;
+	created: string;
+	request: PlanRequest;
+	flight_set_id?: string;
+	error?: string;
 }

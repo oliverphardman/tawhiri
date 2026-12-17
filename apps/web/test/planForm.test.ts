@@ -118,3 +118,93 @@ describe("PlanForm", () => {
 		expect(plan.read().rules).toHaveLength(1);
 	});
 });
+
+describe("PlanForm filling and highlighting", () => {
+	const filled = {
+		latitude: 10.5,
+		longitude: -20.25,
+		altitude: 50,
+		profile: "float" as const,
+		ascentRate: { min: "3", max: "7" },
+		targetAltitude: { min: "12000", max: "14000" },
+		descentRate: { min: "6", max: "" },
+		floatDuration: { min: "2", max: "4" },
+		window: {
+			startDate: "2026-06-01",
+			endDate: "2026-06-03",
+			startTime: "08:15",
+			endTime: "12:45",
+			weekdays: ["tue" as const, "fri" as const],
+			intervalMinutes: "90",
+		},
+		rules: [],
+		providers: ["noaa"],
+		pointSeconds: 120,
+	};
+
+	it("shows a draft in the fields, and reads it back", () => {
+		const { plan } = setUp();
+
+		plan.apply(filled);
+
+		expect(plan.read()).toEqual(filled);
+		expect(input("plan-interval").value).toBe("90");
+	});
+
+	it("shows the weekdays that were chosen", () => {
+		const { plan } = setUp();
+
+		plan.apply(filled);
+
+		const checked = [...byId("plan-weekdays").querySelectorAll("input")]
+			.filter((box) => box.checked)
+			.map((box) => box.value);
+		expect(checked).toEqual(["tue", "fri"]);
+	});
+
+	it("shows only the fields of the profile", () => {
+		const { plan } = setUp();
+
+		plan.apply(filled);
+
+		expect(byId("plan-duration-min").closest(".range-row")).toHaveProperty(
+			"hidden",
+			false,
+		);
+		expect(byId("plan-descent-min").closest(".range-row")).toHaveProperty(
+			"hidden",
+			true,
+		);
+	});
+
+	it("replaces the rules", () => {
+		const { plan, rules } = setUp();
+		byId("add-rule").click();
+		expect(rules.read()).toHaveLength(1);
+
+		plan.apply({ ...filled, rules: [] });
+
+		expect(rules.read()).toEqual([]);
+	});
+
+	it("highlights fields until they are changed", () => {
+		const { plan } = setUp();
+
+		plan.highlight(["plan-start-date", "plan-end-date"]);
+		expect(input("plan-start-date").getAttribute("aria-invalid")).toBe("true");
+		expect(input("plan-end-date").getAttribute("aria-invalid")).toBe("true");
+
+		type("plan-start-date", "2026-06-02");
+		expect(input("plan-start-date").hasAttribute("aria-invalid")).toBe(false);
+		expect(input("plan-end-date").getAttribute("aria-invalid")).toBe("true");
+	});
+
+	it("stops highlighting what was filled in again", () => {
+		const { plan } = setUp();
+		plan.highlight(["plan-start-time"]);
+
+		plan.apply(filled);
+
+		expect(input("plan-start-time").hasAttribute("aria-invalid")).toBe(false);
+	});
+});

@@ -334,6 +334,14 @@
 						<div id="rules" class="wide"></div>
 						<button type="button" id="add-rule" class="wide">Add rule</button>
 					</fieldset>
+					<button
+						type="button"
+						id="open-plans"
+						class="wide"
+						data-mode="advanced"
+					>
+						Saved plans
+					</button>
 				</form>
 
 				<footer>
@@ -410,8 +418,8 @@
 					type="button"
 					id="open-export"
 					class="icon"
-					aria-label="Export prediction"
-					title="Export prediction"
+					aria-label="Export flight"
+					title="Export flight"
 				>
 					<svg aria-hidden="true"><use href="#icon-download" /></svg>
 				</button>
@@ -506,8 +514,40 @@
 			<form method="dialog"><button>Close</button></form>
 		</dialog>
 
+		<dialog id="plans-dialog">
+			<h2>Saved plans</h2>
+			<p>
+				Plans are stored in this browser only. Export one to keep or share it as
+				a file, and import a file to fill in the form again. The link to a plan
+				shares its flights too.
+			</p>
+			<ul id="saved-plans" class="saved"></ul>
+			<form id="plan-form" class="row">
+				<input
+					id="plan-name"
+					maxlength="40"
+					placeholder="Name"
+					aria-label="Name of the plan"
+					required
+				/>
+				<button type="submit">Save plan</button>
+			</form>
+			<div class="buttons">
+				<button type="button" id="export-plan">Export plan</button>
+				<button type="button" id="import-plan-button">Import plan</button>
+				<input
+					id="import-plan"
+					type="file"
+					accept="application/json,.json"
+					hidden
+				/>
+			</div>
+			<p id="plan-error" class="problem" role="alert" hidden></p>
+			<form method="dialog"><button>Close</button></form>
+		</dialog>
+
 		<dialog id="export-dialog">
-			<h2>Export the prediction</h2>
+			<h2>Export the flight</h2>
 			<p>Choose a format. Times in the file are in UTC.</p>
 			<div id="export-formats" class="buttons"></div>
 			<form method="dialog"><button>Cancel</button></form>

@@ -4,6 +4,11 @@ import type { SavedFlights } from "./flights/savedFlights.ts";
 import type { PredictionMap } from "./map/predictionMap.ts";
 import type { FlightViewer } from "./player/flightViewer.ts";
 import type { Position } from "./prediction/geography.ts";
+import {
+	predictionOfFlight,
+	settingsOfFlight,
+} from "./flights/flightPrediction.ts";
+import { isIdentifier } from "./flights/identifier.ts";
 import { fromPermalink, toPermalink } from "./prediction/permalink.ts";
 import { Prefetcher } from "./prediction/prefetcher.ts";
 import { Prediction } from "./prediction/prediction.ts";
@@ -28,6 +33,7 @@ export interface Browser {
 export class PredictorApp {
 	private prediction: Prediction | null = null;
 	private latestRequest = 0;
+	private active = false;
 	private readonly prefetcher: Prefetcher;
 
 	constructor(
@@ -55,11 +61,23 @@ export class PredictorApp {
 		this.prefetcher.rebase();
 		this.form.onEdit(() => this.prefetcher.edited());
 		void this.loadDatasets();
+		this.viewer.onShow((set) => {
+			this.active = set === this.prediction;
+		});
+		this.viewer.onClear(() => {
+			this.active = false;
+		});
+		this.viewer.onSelect((index) => this.selected(index));
 	}
 
 	async openLink(link: URLSearchParams): Promise<void> {
 		const settings = fromPermalink(link);
+		const flightId = link.get("flight");
 		if (!link.has("launch_datetime")) {
+			if (isIdentifier(flightId)) {
+				await this.openFlight(flightId);
+				return;
+			}
 			this.form.apply(settings);
 			this.showLaunchSite();
 			this.prefetcher.rebase();
@@ -74,11 +92,44 @@ export class PredictorApp {
 			...(passed && { time: null }),
 		});
 		this.showLaunchSite();
-		await this.predict();
+		const prediction = await this.predict();
+		const index =
+			prediction?.flights.findIndex((flight) => flight.id === flightId) ?? -1;
+		if (index > 0) {
+			this.viewer.select(index);
+		}
 		if (passed) {
 			this.toaster.inform(
 				"The linked launch time has passed, so this launches now.",
 			);
+		}
+	}
+
+	/** Shows a single flight that was predicted earlier, by its identifier. */
+	async openFlight(id: string): Promise<void> {
+		const request = this.beginRequest();
+		try {
+			const flight = await this.client.flight(id);
+			if (request !== this.latestRequest) {
+				return;
+			}
+			const settings = settingsOfFlight(flight);
+			this.form.apply(settings);
+			this.showLaunchSite();
+			this.show(predictionOfFlight(flight, settings));
+		} catch (error) {
+			if (!(error instanceof ApiError)) {
+				throw error;
+			}
+			if (request === this.latestRequest) {
+				this.viewer.clear();
+				this.toaster.fail(error.message);
+			}
+		} finally {
+			if (request === this.latestRequest) {
+				this.form.setBusy(false);
+				this.viewer.setBusy(false);
+			}
 		}
 	}
 
@@ -184,13 +235,20 @@ export class PredictorApp {
 			return false;
 		}
 		this.prediction = prediction;
-		this.results.show(prediction);
 		for (const warning of prediction.warnings(failures)) {
 			this.toaster.warn(warning, { dismissable: false });
 		}
 		this.viewer.show(prediction);
-		this.writeLink(prediction.pinnedSettings);
 		return true;
+	}
+
+	private selected(index: number): void {
+		const prediction = this.prediction;
+		if (!this.active || !prediction) {
+			return;
+		}
+		this.results.show(prediction.only(index));
+		this.writeLink(prediction.pinnedSettings, prediction.flights[index]?.id);
 	}
 
 	private remember(name: string, prediction: Prediction): void {
@@ -204,8 +262,12 @@ export class PredictorApp {
 		}
 	}
 
-	private writeLink(settings: LaunchSettings): void {
-		this.browser.history.replaceState(null, "", `?${toPermalink(settings)}`);
+	private writeLink(settings: LaunchSettings, flightId?: string | null): void {
+		const link = toPermalink(settings);
+		if (flightId) {
+			link.set("flight", flightId);
+		}
+		this.browser.history.replaceState(null, "", `?${link}`);
 	}
 
 	private async loadDatasets(): Promise<void> {

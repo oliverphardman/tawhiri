@@ -20,12 +20,15 @@ describe("TawhiriClient", () => {
 		expect(fetcher).toHaveBeenCalledWith("/api/v2/predictions?ascent_rate=5");
 	});
 
-	it("searches plans by posting them", async () => {
-		const { api, fetcher } = client(Response.json({ output: { flights: [] } }));
+	it("creates plans by posting them", async () => {
+		const { api, fetcher } = client(
+			Response.json({ id: "plan", status: "pending" }, { status: 201 }),
+		);
 		const plan = { profile: "standard", ascent_rate: 5 } as never;
 
-		await expect(api.searchPlans(plan)).resolves.toEqual({
-			output: { flights: [] },
+		await expect(api.createPlan(plan)).resolves.toEqual({
+			id: "plan",
+			status: "pending",
 		});
 
 		const body = JSON.stringify(plan);
@@ -33,7 +36,7 @@ describe("TawhiriClient", () => {
 			"SHA-256",
 			new TextEncoder().encode(body),
 		);
-		expect(fetcher).toHaveBeenCalledWith("/api/v2/plans/search", {
+		expect(fetcher).toHaveBeenCalledWith("/api/v2/plans", {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
@@ -56,9 +59,53 @@ describe("TawhiriClient", () => {
 			),
 		);
 
-		await expect(api.searchPlans({} as never)).rejects.toThrow(
+		await expect(api.createPlan({} as never)).rejects.toThrow(
 			"rules.0.then.0: Value error, bad.",
 		);
+	});
+
+	it.each([
+		["plan", "/api/v2/plans/an-id", (api: TawhiriClient) => api.plan("an-id")],
+		[
+			"flight set",
+			"/api/v2/flight-sets/an-id",
+			(api: TawhiriClient) => api.flightSet("an-id"),
+		],
+		[
+			"flight",
+			"/api/v2/flights/an-id",
+			(api: TawhiriClient) => api.flight("an-id"),
+		],
+	])("gets a %s by its identifier", async (_name, url, get) => {
+		const { api, fetcher } = client(Response.json({ id: "an-id" }));
+
+		await expect(get(api)).resolves.toEqual({ id: "an-id" });
+
+		expect(fetcher).toHaveBeenCalledWith(url);
+	});
+
+	it("does not let an identifier change the path", async () => {
+		const { api, fetcher } = client(Response.json({}));
+
+		await api.plan("../datasets/latest?x=1");
+
+		expect(fetcher).toHaveBeenCalledWith(
+			"/api/v2/plans/..%2Fdatasets%2Flatest%3Fx%3D1",
+		);
+	});
+
+	it("reports a flight set that has expired", async () => {
+		const { api } = client(
+			Response.json(
+				{ detail: "A newer forecast has replaced it." },
+				{ status: 410 },
+			),
+		);
+
+		await expect(api.flightSet("an-id")).rejects.toMatchObject({
+			status: 410,
+			message: "A newer forecast has replaced it.",
+		});
 	});
 
 	it("lists the latest datasets", async () => {

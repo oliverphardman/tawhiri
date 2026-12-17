@@ -462,6 +462,11 @@ footer {
 	color: light-dark(#a40e26, #ff8b95);
 }
 
+[aria-invalid="true"] {
+	outline: 2px solid light-dark(#c0162f, #ff6b78);
+	outline-offset: 1px;
+}
+
 #toasts {
 	--shift: 0.5rem;
 

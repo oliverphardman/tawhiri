@@ -72,6 +72,7 @@ export class RuleBuilder {
 	private readonly add = byId<HTMLButtonElement>("add-rule");
 	private readonly listeners: (() => void)[] = [];
 	private readonly editing: RegionHandlers["editing"] = { stop: null };
+	private readonly elapsed = new Set<WhenDraft>();
 
 	constructor(private readonly tool: RegionTool) {
 		this.add.addEventListener("click", () => {
@@ -96,6 +97,13 @@ export class RuleBuilder {
 		this.rules = rules;
 		this.render();
 		this.changed();
+	}
+
+	/** Marks the dates of these conditions as needing to be changed. */
+	highlight(whens: readonly WhenDraft[]): void {
+		this.elapsed.clear();
+		whens.forEach((when) => this.elapsed.add(when));
+		this.render();
 	}
 
 	private changed(): void {
@@ -410,21 +418,28 @@ export class RuleBuilder {
 							{ type: "time" },
 						),
 					),
-					line(
-						"On",
-						numberInput(
-							when.date,
-							(value) => {
-								when.date = value;
-								this.changed();
-							},
-							"Date, or blank for every day",
-							{ type: "date" },
-						),
-					),
+					line("On", this.dateInput(when)),
 					weekdayChecks(when.weekdays, () => this.changed()),
 				];
 		}
+	}
+
+	private dateInput(when: Extract<WhenDraft, { kind: "clock" }>): HTMLElement {
+		const input = numberInput(
+			when.date,
+			(value) => {
+				when.date = value;
+				this.elapsed.delete(when);
+				input.removeAttribute("aria-invalid");
+				this.changed();
+			},
+			"Date, or blank for every day",
+			{ type: "date" },
+		);
+		if (this.elapsed.has(when)) {
+			input.setAttribute("aria-invalid", "true");
+		}
+		return input;
 	}
 
 	private momentView(moment: MomentDraft, prefix: string): HTMLElement {

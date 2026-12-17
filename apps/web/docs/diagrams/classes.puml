@@ -18,7 +18,10 @@ package api {
   class TawhiriClient {
     predict(query)
     latestDatasets()
-    searchPlans(plan)
+    createPlan(plan)
+    plan(id)
+    flightSet(id)
+    flight(id)
   }
   interface PlanClient
   class ApiError
@@ -57,7 +60,14 @@ package plans {
   class PlanApp {
     start()
     search()
+    open(planId, flightId)
+    load(request, run)
+    request()
   }
+  class "draftFromRequest()" as DraftFromRequest <<function>>
+  class "elapsedDates()" as ElapsedDates <<function>>
+  class "parsePlan(), serialisePlan()" as PlanFile <<function>>
+  class SavedPlans
   class "buildPlanRequest(), buildCondition()" as PlanRequest <<function>>
   class "buildWindow()" as Window <<function>>
   class "plannedFlights()" as PlannedFlights <<function>>
@@ -148,6 +158,7 @@ package ui {
     edit(vertices, changed)
   }
   class SitesDialog
+  class PlansDialog
   class FlightsDialog
   class BurstDialog
 }
@@ -231,6 +242,12 @@ PlanApp --> Toaster
 PlanApp --> FlightViewer
 PlanApp ..> PlanRequest
 PlanApp ..> PlannedFlights
+PlanApp ..> DraftFromRequest
+PlanApp ..> ElapsedDates
+PlansDialog --> SavedPlans
+PlansDialog --> PlanApp
+PlansDialog ..> PlanFile
+SavedPlans ..> PlanFile
 PlanRequest ..> Window
 PlanRequest ..> Catalogue
 PlanForm --> LaunchForm

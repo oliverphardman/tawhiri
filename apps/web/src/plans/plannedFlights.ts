@@ -1,5 +1,11 @@
-import type { PlanFlight, PlanRequest, PlanResponse } from "../api/types.ts";
-import { Flight } from "../prediction/flight.ts";
+import type {
+	FlightSetResponse,
+	PlanRequest,
+	SetFlight,
+} from "../api/types.ts";
+import { predictionOfFlight } from "../flights/flightPrediction.ts";
+import type { Flight } from "../prediction/flight.ts";
+import type { Prediction } from "../prediction/prediction.ts";
 
 const LABELS: Record<string, { label: string; unit: string; scale?: number }> =
 	{
@@ -16,21 +22,31 @@ export interface PlannedFlights {
 	/** The parameter values the search chose for each flight. */
 	notes: string[];
 	attributions: string[];
+	/** Each flight on its own, as exported. */
+	predictions: Prediction[];
 }
 
 export function plannedFlights(
-	response: PlanResponse,
+	set: FlightSetResponse,
 	request: PlanRequest,
 ): PlannedFlights {
 	const adjusted = Object.keys(LABELS).filter((name) => {
 		const value = request[name as keyof PlanRequest];
 		return typeof value === "object" && value !== null && "min" in value;
 	});
-	const planned = response.output.flights
-		.map((plan) => ({ plan, flight: toFlight(plan, request.profile) }))
+	const planned = set.flights
+		.map((plan) => {
+			const prediction = predictionOfFlight(plan);
+			return { plan, prediction, flight: prediction.flights[0] };
+		})
 		.filter(
-			(entry): entry is { plan: PlanFlight; flight: Flight } =>
-				entry.flight !== null,
+			(
+				entry,
+			): entry is {
+				plan: SetFlight;
+				prediction: Prediction;
+				flight: Flight;
+			} => entry.flight !== undefined,
 		)
 		.sort(
 			(a, b) => a.flight.start.time.getTime() - b.flight.start.time.getTime(),
@@ -38,23 +54,12 @@ export function plannedFlights(
 	return {
 		flights: planned.map(({ flight }) => flight),
 		notes: planned.map(({ plan }) => describe(plan, adjusted)),
-		attributions: response.output.attributions,
+		attributions: set.attributions,
+		predictions: planned.map(({ prediction }) => prediction),
 	};
 }
 
-function toFlight(plan: PlanFlight, profile: PlanRequest["profile"]) {
-	return Flight.fromEntry(
-		{
-			commence_datetime: plan.commence_datetime,
-			trajectory: plan.trajectory,
-			warnings: [],
-		},
-		profile,
-		plan.parameters.float_altitude ?? 0,
-	);
-}
-
-function describe(plan: PlanFlight, adjusted: readonly string[]): string {
+function describe(plan: SetFlight, adjusted: readonly string[]): string {
 	return adjusted
 		.flatMap((name) => {
 			const value = plan.parameters[name];

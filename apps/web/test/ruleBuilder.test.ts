@@ -348,3 +348,51 @@ describe("RuleBuilder", () => {
 		expect(changed).toHaveBeenCalledTimes(2);
 	});
 });
+
+describe("RuleBuilder highlighting", () => {
+	function withDate() {
+		const { builder } = setUp();
+		byId("add-rule").click();
+		const condition = builder.read()[0]?.requirements[0];
+		if (!condition) {
+			throw new Error("No condition.");
+		}
+		condition.when = {
+			kind: "clock",
+			startTime: "10:00",
+			endTime: "11:00",
+			date: "2026-01-01",
+			weekdays: [],
+		};
+		builder.set(builder.read());
+		return { builder, when: condition.when };
+	}
+
+	const dateInput = () =>
+		byId("rules").querySelector<HTMLInputElement>('input[type="date"]');
+
+	it("marks the date of a condition until it is changed", () => {
+		const { builder, when } = withDate();
+
+		builder.highlight([when]);
+		expect(dateInput()?.getAttribute("aria-invalid")).toBe("true");
+
+		if (dateInput()) {
+			(dateInput() as HTMLInputElement).value = "2030-01-01";
+			dateInput()?.dispatchEvent(new Event("input", { bubbles: true }));
+		}
+		expect(dateInput()?.hasAttribute("aria-invalid")).toBe(false);
+		expect(builder.read()[0]?.requirements[0]?.when).toMatchObject({
+			date: "2030-01-01",
+		});
+	});
+
+	it("marks nothing when nothing is given", () => {
+		const { builder, when } = withDate();
+		builder.highlight([when]);
+
+		builder.highlight([]);
+
+		expect(dateInput()?.hasAttribute("aria-invalid")).toBe(false);
+	});
+});

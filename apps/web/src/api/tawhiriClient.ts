@@ -1,8 +1,10 @@
 import type {
+	FlightSetResponse,
 	ForecastDataset,
 	PlanRequest,
-	PlanResponse,
+	PlanStatus,
 	PredictionResponse,
+	SetFlight,
 	Problem,
 } from "./types.ts";
 
@@ -19,10 +21,13 @@ export class ApiError extends Error {
 
 export type PredictionClient = Pick<
 	TawhiriClient,
-	"predict" | "latestDatasets"
+	"predict" | "latestDatasets" | "flight"
 >;
 
-export type PlanClient = Pick<TawhiriClient, "searchPlans">;
+export type PlanClient = Pick<
+	TawhiriClient,
+	"createPlan" | "plan" | "flightSet" | "flight"
+>;
 
 export class TawhiriClient {
 	constructor(
@@ -34,9 +39,22 @@ export class TawhiriClient {
 		return this.get(`/predictions?${query}`);
 	}
 
-	async searchPlans(plan: PlanRequest): Promise<PlanResponse> {
+	plan(id: string): Promise<PlanStatus> {
+		return this.get(`/plans/${encodeURIComponent(id)}`);
+	}
+
+	flightSet(id: string): Promise<FlightSetResponse> {
+		return this.get(`/flight-sets/${encodeURIComponent(id)}`);
+	}
+
+	flight(id: string): Promise<SetFlight> {
+		return this.get(`/flights/${encodeURIComponent(id)}`);
+	}
+
+	/** Starts the search, which the plan's status then reports on. */
+	async createPlan(plan: PlanRequest): Promise<PlanStatus> {
 		const body = JSON.stringify(plan);
-		return this.request("/plans/search", {
+		return this.request("/plans", {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",

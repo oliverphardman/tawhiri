@@ -15,6 +15,7 @@ const dataset = (provider: string, version: string, stale = false) =>
 
 function setUp(...datasets: ForecastDataset[]) {
 	const inner = {
+		flight: vi.fn<PredictionClient["flight"]>(),
 		latestDatasets: vi.fn<PredictionClient["latestDatasets"]>(
 			async () => datasets,
 		),
