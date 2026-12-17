@@ -2,17 +2,17 @@
 	<rect width="512" height="512" fill="#0a0a0e" />
 	<circle cx="256" cy="990" r="566" fill="#00ccff" fill-opacity="0.25" />
 	<circle cx="256" cy="990" r="550" fill="#00ccff" />
-	<g transform="translate(178 322) rotate(45) scale(1.7)">
+	<g transform="translate(145 385) rotate(45) scale(1.85)">
 		<path
-			d="M0-150C85-150 118-85 100-15C86 40 30 78 10 100L18 124H-18L-10 100C-30 78-86 40-100-15C-118-85-85-150 0-150Z"
+			d="M0-150C83-150 135-90 135-10C135 60 70 100 12 112L18 124H-18L-12 112C-70 100-135 60-135-10C-135-90-83-150 0-150Z"
 			fill="#ff6b35"
 		/>
 		<ellipse
-			cx="-48"
-			cy="-70"
-			rx="20"
-			ry="42"
-			transform="rotate(25 -48 -70)"
+			cx="-55"
+			cy="-72"
+			rx="22"
+			ry="44"
+			transform="rotate(25 -55 -72)"
 			fill="#fff"
 			fill-opacity="0.3"
 		/>
