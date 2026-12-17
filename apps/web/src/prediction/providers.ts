@@ -1,5 +1,5 @@
 const PROVIDERS: Record<string, { label: string; colour: string }> = {
-	noaa: { label: "NOAA GFS", colour: "#e8590c" },
+	noaa: { label: "NOAA GFS", colour: "#ff6b35" },
 	ecmwf: { label: "ECMWF", colour: "#7048e8" },
 	metoffice: { label: "Met Office", colour: "#0a8f4e" },
 };
