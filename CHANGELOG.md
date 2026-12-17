@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.11.0...v2.11.1) (2026-12-17)
+
+
+### Fixes
+
+* **web:** colour alternate launch paths and fade them when deselected ([0e53b02](https://github.com/oliverphardman/tawhiri-batch/commit/0e53b025258945b7042f916964de082ceb0f3e59))
+
 ## [2.11.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.10.0...v2.11.0) (2026-12-17)
 
 
