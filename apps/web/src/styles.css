@@ -423,36 +423,69 @@ footer {
 	padding-inline: 0.4rem;
 }
 
-#messages {
+#error {
 	max-height: 7rem;
-	overflow-y: auto;
-}
-
-#messages:not(:has(> :not([hidden]))) {
-	display: none;
-}
-
-#messages > * {
 	margin: 0;
+	overflow-y: auto;
 }
 
 .problem {
 	color: light-dark(#a40e26, #ff8b95);
 }
 
-#notice {
-	padding: 0.2rem 0 0.2rem 0.75rem;
-	border-left: 3px solid var(--accent);
+/* Inset from the right to leave the map's controls clear. */
+#toasts {
+	position: absolute;
+	z-index: 1100;
+	top: 10px;
+	right: 8rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	width: min(22rem, calc(100% - var(--panel-width) - 9rem));
+	max-height: 50%;
+	overflow-y: auto;
+	pointer-events: none;
+}
+
+.toast {
+	--tone: var(--accent);
+
+	display: grid;
+	grid-template-columns: 1fr auto;
+	column-gap: 0.5rem;
+	align-items: start;
+	padding: 0.6rem 0.75rem;
+	border: 1px solid var(--line);
+	border-left: 4px solid var(--tone);
+	border-radius: var(--radius);
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: var(--shadow);
 	overflow-wrap: anywhere;
+	pointer-events: auto;
 }
 
-#warnings {
-	color: light-dark(#8a5300, #e3b341);
+.toast.warning {
+	--tone: light-dark(#8a5300, #e3b341);
 }
 
-#warning-list {
-	margin: 0.4rem 0 0;
-	padding-left: 1.2rem;
+.toast > strong {
+	color: var(--tone);
+}
+
+.toast > p {
+	grid-column: 1;
+	margin: 0;
+}
+
+.toast > button {
+	grid-area: 1 / 2 / span 2;
+	min-height: 0;
+	padding: 0 0.35rem;
+	border-color: transparent;
+	background: none;
+	font-size: 1.2rem;
 }
 
 #dock {
@@ -758,6 +791,13 @@ dialog > form[method="dialog"] {
 	#panel-actions {
 		gap: 0.4rem;
 		padding-block: 0.6rem;
+	}
+
+	#toasts {
+		top: calc(var(--dock-height) + 12px);
+		left: 6px;
+		right: auto;
+		width: calc(100% - 8.5rem);
 	}
 
 	#dock {

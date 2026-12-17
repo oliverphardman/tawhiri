@@ -7,6 +7,7 @@ participant PredictorApp as App
 participant SavedFlights as Saved
 participant TawhiriClient as Client
 participant FlightViewer as Viewer
+participant Toaster
 
 User -> Dialog : Run
 Dialog -> App : runSaved(flight)
@@ -24,5 +25,5 @@ else newer
   App -> Saved : save(name, prediction)
 end
 App -> Viewer : show(prediction)
-App -> App : explain which prediction this is
+App -> Toaster : inform(which prediction this is)
 @enduml

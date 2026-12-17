@@ -21,6 +21,7 @@ import { bindOptionsDialog } from "./ui/optionsDialog.ts";
 import { ResultsPanel } from "./ui/resultsPanel.ts";
 import { SidePanel } from "./ui/sidePanel.ts";
 import { SitesDialog } from "./ui/sitesDialog.ts";
+import { Toaster } from "./ui/toaster.ts";
 
 const scheduler: FrameScheduler = {
 	request: (frame) => window.requestAnimationFrame(frame),
@@ -68,12 +69,22 @@ const saved = new SavedFlights(
 	client,
 );
 const results = new ResultsPanel(zone);
+const toaster = new Toaster(byId("toasts"));
 const viewer = new FlightViewer(map, preferences, scheduler, zone);
-const app = new PredictorApp(client, form, results, viewer, map, saved, {
-	history: window.history,
-	location: window.location,
-	clipboard: window.navigator.clipboard,
-});
+const app = new PredictorApp(
+	client,
+	form,
+	results,
+	toaster,
+	viewer,
+	map,
+	saved,
+	{
+		history: window.history,
+		location: window.location,
+		clipboard: window.navigator.clipboard,
+	},
+);
 
 const sites = new SiteRepository(window.localStorage);
 const listSites = () => form.setSites([...presets, ...sites.list()]);
