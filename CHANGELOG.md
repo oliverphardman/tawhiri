@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.2](https://github.com/oliverphardman/tawhiri-batch/compare/v2.7.1...v2.7.2) (2026-12-17)
+
+
+### Fixes
+
+* **web:** let the last provider be unchecked ([3a01477](https://github.com/oliverphardman/tawhiri-batch/commit/3a014779548a15f5439c8862afc092e770ba31ec))
+
 ## [2.7.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.7.0...v2.7.1) (2026-12-16)
 
 
