@@ -433,16 +433,18 @@ footer {
 	color: light-dark(#a40e26, #ff8b95);
 }
 
-/* Inset from the right to leave the map's controls clear. */
 #toasts {
+	--shift: 0.5rem;
+
 	position: absolute;
 	z-index: 1100;
-	top: 10px;
-	right: 8rem;
+	bottom: calc(var(--dock-height) + 10px);
+	left: calc(var(--panel-width) + 10px);
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;
-	width: min(22rem, calc(100% - var(--panel-width) - 9rem));
+	justify-content: flex-end;
+	width: min(24rem, calc(100% - var(--panel-width) - 20px));
 	max-height: 50%;
 	overflow-y: auto;
 	pointer-events: none;
@@ -477,7 +479,7 @@ footer {
 @keyframes toast-in {
 	from {
 		opacity: 0;
-		transform: translateY(-0.5rem);
+		transform: translateY(var(--shift));
 	}
 }
 
@@ -493,7 +495,7 @@ footer {
 		padding-block: 0;
 		border-block-width: 0;
 		opacity: 0;
-		transform: translateY(-0.5rem);
+		transform: translateY(var(--shift));
 	}
 }
 
@@ -825,9 +827,11 @@ dialog > form[method="dialog"] {
 	}
 
 	#toasts {
+		--shift: -0.5rem;
+
 		top: calc(var(--dock-height) + 12px);
+		bottom: auto;
 		left: 6px;
-		right: auto;
 		width: calc(100% - 8.5rem);
 	}
 
