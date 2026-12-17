@@ -3,8 +3,12 @@
 	font-family: "Inter Variable", system-ui, sans-serif;
 	font-size: 14px;
 	line-height: 1.45;
-	--accent: light-dark(#0b6e99, #4cc2f0);
-	--accent-text: light-dark(#fff, #06222f);
+	--accent: #0cf;
+	--accent-text: #06222f;
+	--accent-ink: light-dark(
+		color-mix(in srgb, var(--accent) 55%, black),
+		var(--accent)
+	);
 	--highlight: #e8590c;
 	--text: light-dark(#1f2328, #e6edf3);
 	--surface: light-dark(rgb(255 255 255 / 96%), rgb(22 27 34 / 96%));
@@ -165,7 +169,7 @@ select:disabled {
 	}
 
 	option:checked {
-		color: var(--accent);
+		color: var(--accent-ink);
 		font-weight: 600;
 	}
 }
@@ -216,7 +220,7 @@ button.link {
 	padding: 0;
 	border: 0;
 	background: none;
-	color: var(--accent);
+	color: var(--accent-ink);
 	text-decoration: underline;
 }
 
@@ -451,7 +455,7 @@ footer {
 }
 
 .toast {
-	--tone: var(--accent);
+	--tone: var(--accent-ink);
 
 	display: grid;
 	grid-template-columns: 1fr auto;
