@@ -455,6 +455,7 @@ footer {
 	grid-template-columns: 1fr auto;
 	column-gap: 0.5rem;
 	align-items: start;
+	box-sizing: border-box;
 	padding: 0.6rem 0.75rem;
 	border: 1px solid var(--line);
 	border-left: 4px solid var(--tone);
@@ -463,7 +464,37 @@ footer {
 	color: var(--text);
 	box-shadow: var(--shadow);
 	overflow-wrap: anywhere;
+	animation: toast-in 0.25s ease-out;
 	pointer-events: auto;
+}
+
+.toast.leaving {
+	overflow: hidden;
+	animation: toast-out 0.25s ease-in forwards;
+	pointer-events: none;
+}
+
+@keyframes toast-in {
+	from {
+		opacity: 0;
+		transform: translateY(-0.5rem);
+	}
+}
+
+/* Closing the gap the toast leaves is why it needs a height to shrink from. */
+@keyframes toast-out {
+	from {
+		height: var(--height);
+	}
+
+	to {
+		height: 0;
+		margin-bottom: -0.5rem;
+		padding-block: 0;
+		border-block-width: 0;
+		opacity: 0;
+		transform: translateY(-0.5rem);
+	}
 }
 
 .toast.warning {
@@ -860,5 +891,9 @@ dialog > form[method="dialog"] {
 @media (prefers-reduced-motion: reduce) {
 	button {
 		transition: none;
+	}
+
+	.toast {
+		animation-duration: 0.01ms;
 	}
 }

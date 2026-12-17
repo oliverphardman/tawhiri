@@ -16,7 +16,9 @@ export class Toaster {
 	}
 
 	clear(): void {
-		this.region.replaceChildren();
+		for (const toast of [...this.region.children]) {
+			this.leave(toast as HTMLElement);
+		}
 	}
 
 	private show(kind: Kind, message: string, dismissable: boolean): HTMLElement {
@@ -31,7 +33,7 @@ export class Toaster {
 				ariaLabel: "Dismiss",
 				title: "Dismiss",
 			});
-			close.addEventListener("click", () => toast.remove());
+			close.addEventListener("click", () => this.leave(toast));
 			toast.append(close);
 		}
 		for (const shown of [...this.region.children]) {
@@ -43,12 +45,26 @@ export class Toaster {
 		return toast;
 	}
 
+	private leave(toast: HTMLElement): void {
+		if (toast.classList.contains("leaving")) {
+			return;
+		}
+		toast.style.setProperty("--height", `${toast.offsetHeight}px`);
+		toast.classList.add("leaving");
+		toast.addEventListener("animationend", () => toast.remove(), {
+			once: true,
+		});
+	}
+
 	private expire(toast: HTMLElement): void {
 		let timer: number | undefined;
 		const hold = () => window.clearTimeout(timer);
 		const count = () => {
 			hold();
-			timer = window.setTimeout(() => toast.remove(), INFORMATION_MILLISECONDS);
+			timer = window.setTimeout(
+				() => this.leave(toast),
+				INFORMATION_MILLISECONDS,
+			);
 		};
 		toast.addEventListener("pointerenter", hold);
 		toast.addEventListener("focusin", hold);

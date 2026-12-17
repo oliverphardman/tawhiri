@@ -13,6 +13,11 @@ afterEach(() => vi.useRealTimers());
 const toaster = () => new Toaster(byId("toasts"));
 const shown = () => [...byId("toasts").children];
 const dismiss = () => byId("toasts").querySelector("button");
+const finishAnimations = () => {
+	for (const toast of shown()) {
+		toast.dispatchEvent(new Event("animationend"));
+	}
+};
 const send = (event: string) => shown()[0]?.dispatchEvent(new Event(event));
 
 describe("Toaster", () => {
@@ -33,6 +38,7 @@ describe("Toaster", () => {
 		toasts.inform("Copied.");
 		toasts.warn("Out of date.", { dismissable: true });
 		vi.advanceTimersByTime(INFORMATION_MILLISECONDS);
+		finishAnimations();
 		expect(shown()).toHaveLength(1);
 		expect(shown()[0]?.className).toContain("warning");
 	});
@@ -44,6 +50,7 @@ describe("Toaster", () => {
 		expect(shown()).toHaveLength(1);
 		send("pointerleave");
 		vi.advanceTimersByTime(INFORMATION_MILLISECONDS);
+		finishAnimations();
 		expect(shown()).toHaveLength(0);
 	});
 
@@ -55,6 +62,7 @@ describe("Toaster", () => {
 		expect(shown()).toHaveLength(1);
 		dismiss()?.blur();
 		vi.advanceTimersByTime(INFORMATION_MILLISECONDS);
+		finishAnimations();
 		expect(shown()).toHaveLength(0);
 	});
 
@@ -64,6 +72,7 @@ describe("Toaster", () => {
 		expect(dismiss()).toBeNull();
 		toasts.warn("Goes.", { dismissable: true });
 		dismiss()?.click();
+		finishAnimations();
 		expect(shown().map((toast) => toast.textContent)).toEqual([
 			"WarningStays.",
 		]);
@@ -80,6 +89,17 @@ describe("Toaster", () => {
 		const toasts = toaster();
 		toasts.warn("Out of date.", { dismissable: false });
 		toasts.clear();
+		expect(shown()[0]?.classList).toContain("leaving");
+		finishAnimations();
+		expect(shown()).toHaveLength(0);
+	});
+
+	it("keeps a closed toast until its animation ends", () => {
+		toaster().warn("Goes.", { dismissable: true });
+		dismiss()?.click();
+		dismiss()?.click();
+		expect(shown()).toHaveLength(1);
+		finishAnimations();
 		expect(shown()).toHaveLength(0);
 	});
 });
