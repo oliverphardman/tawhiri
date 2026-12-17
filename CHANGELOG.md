@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.11.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.10.0...v2.11.0) (2026-12-17)
+
+
+### Features
+
+* **web:** move save and export to the timeline and use a link icon for copying the link ([4edb5e1](https://github.com/oliverphardman/tawhiri-batch/commit/4edb5e14f8eabfcb8f6d9ebd3c9154f24f56a601))
+* **web:** show prediction failures as dismissible errors and keep the run button text ([#26](https://github.com/oliverphardman/tawhiri-batch/issues/26)) ([eaf45c6](https://github.com/oliverphardman/tawhiri-batch/commit/eaf45c686febbf308d3cfc600dd5f2bdecb742b5))
+
 ## [2.10.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.9.0...v2.10.0) (2026-12-17)
 
 
