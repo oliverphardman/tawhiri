@@ -1,18 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 	<rect width="512" height="512" fill="#0a0a0e" />
-	<circle cx="256" cy="1030" r="546" fill="#00ccff" fill-opacity="0.25" />
-	<circle cx="256" cy="1030" r="530" fill="#00ccff" />
-	<g transform="translate(330 215) rotate(28) scale(2.1)">
-		<path
-			d="M0-150C85-150 118-85 100-15C86 40 30 78 10 100V112H-10V100C-30 78-86 40-100-15C-118-85-85-150 0-150Z"
-			fill="#ff6b35"
-		/>
-		<path
-			d="M0 112V128"
-			fill="none"
-			stroke="#e6edf3"
-			stroke-width="8"
-			stroke-linecap="round"
-		/>
-	</g>
+	<path
+		transform="translate(222 352) rotate(20) scale(2.05)"
+		d="M0-150C85-150 118-85 100-15C86 40 30 78 10 100V112H-10V100C-30 78-86 40-100-15C-118-85-85-150 0-150Z"
+		fill="#ff6b35"
+	/>
 </svg>
