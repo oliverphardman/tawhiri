@@ -52,6 +52,7 @@ function setUp() {
 			selected = prediction.flights[0] as Flight;
 		}),
 		clear: vi.fn(() => (selected = null)),
+		setBusy: vi.fn<(busy: boolean) => void>(),
 	};
 	const clipboard = {
 		writeText: vi.fn<Clipboard["writeText"]>(async () => {}),
@@ -108,6 +109,29 @@ describe("PredictorApp", () => {
 		expect(viewer.show).toHaveBeenCalled();
 		expect(byId<HTMLButtonElement>("open-export").disabled).toBe(false);
 		expect(shared().get("launch_datetime")).toBe(NOW.toISOString());
+	});
+
+	it("keeps the timeline while predicting again, and clears it on failure", async () => {
+		const { app, client, viewer } = setUp();
+		await app.predict();
+		viewer.clear.mockClear();
+		const pending = app.predict();
+		expect(viewer.clear).not.toHaveBeenCalled();
+		expect(viewer.setBusy).toHaveBeenLastCalledWith(true);
+		await pending;
+		expect(viewer.setBusy).toHaveBeenLastCalledWith(false);
+		expect(viewer.clear).not.toHaveBeenCalled();
+		client.predict.mockRejectedValueOnce(new ApiError("Down."));
+		await app.predict();
+		expect(viewer.clear).toHaveBeenCalled();
+	});
+
+	it("shimmers the button while waiting", async () => {
+		const { app } = setUp();
+		const pending = app.predict();
+		expect(byId("run").classList.contains("busy")).toBe(true);
+		await pending;
+		expect(byId("run").classList.contains("busy")).toBe(false);
 	});
 
 	it("downloads each format", async () => {

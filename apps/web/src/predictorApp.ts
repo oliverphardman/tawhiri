@@ -112,16 +112,19 @@ export class PredictorApp {
 			return this.show(prediction, failures) ? prediction : null;
 		} catch (error) {
 			if (!(error instanceof ApiError || error instanceof InvalidSettings)) {
+				this.viewer.clear();
 				this.results.showError("Something went wrong showing the prediction.");
 				throw error;
 			}
 			if (request === this.latestRequest) {
+				this.viewer.clear();
 				this.results.showError(error.message);
 			}
 			return null;
 		} finally {
 			if (request === this.latestRequest) {
 				this.form.setBusy(false);
+				this.viewer.setBusy(false);
 			}
 		}
 	}
@@ -133,6 +136,7 @@ export class PredictorApp {
 			return;
 		}
 		this.form.setBusy(false);
+		this.viewer.setBusy(false);
 		this.form.apply(recall.settings);
 		this.showLaunchSite();
 		if (recall.prediction) {
@@ -164,7 +168,7 @@ export class PredictorApp {
 
 	private beginRequest(): number {
 		this.prediction = null;
-		this.viewer.clear();
+		this.viewer.setBusy(true);
 		this.results.clear();
 		this.toaster.clear();
 		return ++this.latestRequest;
@@ -175,6 +179,7 @@ export class PredictorApp {
 		failures: readonly string[] = [],
 	): boolean {
 		if (prediction.flights.length === 0) {
+			this.viewer.clear();
 			this.results.showError(prediction.failure);
 			return false;
 		}

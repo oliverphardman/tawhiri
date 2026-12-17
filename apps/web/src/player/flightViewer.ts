@@ -73,7 +73,17 @@ export class FlightViewer {
 		}
 	}
 
+	/** Dims the timeline, which stays put while the next prediction loads. */
+	setBusy(busy: boolean): void {
+		if (busy) {
+			this.playback.pause();
+		}
+		this.dock.inert = busy;
+		this.dock.classList.toggle("busy", busy);
+	}
+
 	clear(): void {
+		this.setBusy(false);
 		this.playback.pause();
 		this.flights = [];
 		this.index = 0;
