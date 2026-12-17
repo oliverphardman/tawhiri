@@ -1,3 +1,11 @@
+data "aws_region" "current" {}
+
+data "aws_caller_identity" "current" {}
+
+locals {
+  function_name = "${var.name}-api"
+}
+
 resource "aws_cloudwatch_log_group" "this" {
   name              = "/${var.name}/api"
   retention_in_days = 30
@@ -25,6 +33,22 @@ data "aws_iam_policy_document" "this" {
     resources = ["${var.data_bucket_arn}/*"]
   }
 
+  statement {
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:BatchGetItem",
+      "dynamodb:BatchWriteItem",
+    ]
+    resources = var.records_table_arns
+  }
+
+  # A plan runs in an invocation of the function that was asked to start it.
+  statement {
+    actions   = ["lambda:InvokeFunction"]
+    resources = ["arn:aws:lambda:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:function:${local.function_name}"]
+  }
+
   # Without it, a missing object is reported as access denied.
   statement {
     actions   = ["s3:ListBucket"]
@@ -44,7 +68,7 @@ resource "aws_iam_role_policy" "this" {
 }
 
 resource "aws_lambda_function" "this" {
-  function_name = "${var.name}-api"
+  function_name = local.function_name
   role          = aws_iam_role.this.arn
   package_type  = "Image"
   image_uri     = var.image
@@ -55,6 +79,8 @@ resource "aws_lambda_function" "this" {
     variables = {
       TAWHIRI_DATA                 = var.data_location
       TAWHIRI_CACHE_MB             = floor(var.memory / 2)
+      TAWHIRI_RECORDS              = var.records_location
+      AWS_LWA_PASS_THROUGH_PATH    = "/api/v2/internal/plans/run"
       AWS_LWA_PORT                 = "8000"
       AWS_LWA_READINESS_CHECK_PATH = "/api/v2/openapi.json"
       AWS_LWA_INVOKE_MODE          = "response_stream"
@@ -67,6 +93,12 @@ resource "aws_lambda_function" "this" {
   }
 
   depends_on = [aws_iam_role_policy.this]
+}
+
+# A plan that failed is marked as such, and running it again would only repeat it.
+resource "aws_lambda_function_event_invoke_config" "this" {
+  function_name          = aws_lambda_function.this.function_name
+  maximum_retry_attempts = 0
 }
 
 # Only the CloudFront distribution may call it; see the cdn module's permissions.

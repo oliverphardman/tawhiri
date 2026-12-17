@@ -60,14 +60,22 @@ module "data" {
   name = local.name
 }
 
+module "records" {
+  source = "../modules/records"
+
+  name = local.name
+}
+
 module "api" {
   source = "../modules/api"
 
-  name            = local.name
-  image           = local.images.api
-  memory          = var.api_memory
-  data_bucket_arn = module.data.bucket_arn
-  data_location   = module.data.location
+  name               = local.name
+  image              = local.images.api
+  memory             = var.api_memory
+  data_bucket_arn    = module.data.bucket_arn
+  data_location      = module.data.location
+  records_table_arns = module.records.table_arns
+  records_location   = module.records.location
 }
 
 module "ingest" {
