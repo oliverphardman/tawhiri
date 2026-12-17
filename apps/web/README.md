@@ -52,6 +52,14 @@ pnpm run build
 - Launch sites and flights saved in the browser. A saved flight re-uses its saved
   prediction until a selected provider publishes a newer forecast.
 - JSON, CSV and KML exports, made in the browser.
+- A flight plan finder under the Advanced tab: parameters may be given as ranges,
+  with a launch window and up to 10 if/then rules about where and when the flight
+  must be. The API searches for flights that satisfy them (see its
+  `flight_plans` page). Polygons for rules are drawn and dragged on the map.
+  Dates and times of the window are in the chosen time zone; times in rules are UTC.
+- Every flight of a prediction listed in a panel from the right edge, where one
+  is chosen to show on the map and the timeline. Searches do not have links, are
+  not saved and cannot be exported.
 
 Emptying the date or time goes back to launching now.
 

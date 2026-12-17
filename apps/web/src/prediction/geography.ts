@@ -39,3 +39,22 @@ export function distanceKm(from: Position, to: Position): number {
 			Math.sin(longitude / 2) ** 2;
 	return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(haversine)));
 }
+
+/** Degrees clockwise from north, 0 to 360. */
+export function bearingDegrees(from: Position, to: Position): number {
+	const radians = Math.PI / 180;
+	const longitude = (to.longitude - from.longitude) * radians;
+	const fromLatitude = from.latitude * radians;
+	const toLatitude = to.latitude * radians;
+	const y = Math.sin(longitude) * Math.cos(toLatitude);
+	const x =
+		Math.cos(fromLatitude) * Math.sin(toLatitude) -
+		Math.sin(fromLatitude) * Math.cos(toLatitude) * Math.cos(longitude);
+	return (Math.atan2(y, x) / radians + 360) % 360;
+}
+
+const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
+
+export function compassPoint(bearing: number): string {
+	return COMPASS[Math.round(bearing / 45) % COMPASS.length] as string;
+}

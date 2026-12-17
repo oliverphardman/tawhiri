@@ -1,4 +1,10 @@
-import type { ForecastDataset, PredictionResponse, Problem } from "./types.ts";
+import type {
+	ForecastDataset,
+	PlanRequest,
+	PlanResponse,
+	PredictionResponse,
+	Problem,
+} from "./types.ts";
 
 export class ApiError extends Error {
 	override name = "ApiError";
@@ -16,6 +22,8 @@ export type PredictionClient = Pick<
 	"predict" | "latestDatasets"
 >;
 
+export type PlanClient = Pick<TawhiriClient, "searchPlans">;
+
 export class TawhiriClient {
 	constructor(
 		private readonly baseUrl: string,
@@ -26,6 +34,18 @@ export class TawhiriClient {
 		return this.get(`/predictions?${query}`);
 	}
 
+	async searchPlans(plan: PlanRequest): Promise<PlanResponse> {
+		const body = JSON.stringify(plan);
+		return this.request("/plans/search", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				...(await payloadHash(body)),
+			},
+			body,
+		});
+	}
+
 	async latestDatasets(): Promise<ForecastDataset[]> {
 		const response = await this.get<{ datasets: ForecastDataset[] }>(
 			"/datasets/latest",
@@ -33,10 +53,16 @@ export class TawhiriClient {
 		return response.datasets;
 	}
 
-	private async get<T>(path: string): Promise<T> {
+	private get<T>(path: string): Promise<T> {
+		return this.request(path);
+	}
+
+	private async request<T>(path: string, init?: RequestInit): Promise<T> {
 		let response: Response;
 		try {
-			response = await this.fetcher(this.baseUrl + path);
+			response = init
+				? await this.fetcher(this.baseUrl + path, init)
+				: await this.fetcher(this.baseUrl + path);
 		} catch (cause) {
 			throw new ApiError(
 				"The prediction service could not be reached. Check your connection and try again.",
@@ -52,6 +78,19 @@ export class TawhiriClient {
 		}
 		return (await response.json()) as T;
 	}
+}
+
+/** CloudFront needs the hash of a request body to sign it for the Lambda function URL. */
+async function payloadHash(body: string): Promise<Record<string, string>> {
+	const subtle = globalThis.crypto?.subtle;
+	if (!subtle) {
+		return {};
+	}
+	const digest = await subtle.digest("SHA-256", new TextEncoder().encode(body));
+	const hex = [...new Uint8Array(digest)]
+		.map((byte) => byte.toString(16).padStart(2, "0"))
+		.join("");
+	return { "x-amz-content-sha256": hex };
 }
 
 async function describeFailure(response: Response): Promise<string> {

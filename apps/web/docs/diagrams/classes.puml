@@ -18,7 +18,9 @@ package api {
   class TawhiriClient {
     predict(query)
     latestDatasets()
+    searchPlans(plan)
   }
+  interface PlanClient
   class ApiError
 }
 
@@ -51,6 +53,21 @@ package prediction {
   class "permalinks" as Permalink <<function>>
 }
 
+package plans {
+  class PlanApp {
+    start()
+    search()
+  }
+  class "buildPlanRequest(), buildCondition()" as PlanRequest <<function>>
+  class "buildWindow()" as Window <<function>>
+  class "plannedFlights()" as PlannedFlights <<function>>
+  class "overlays()" as Overlays <<function>>
+  class "parameters, comparators" as Catalogue <<registry>>
+  class PlanDraft
+  class RuleDraft
+  class ConditionDraft
+}
+
 package flights {
   class SavedFlights {
     save(name, prediction)
@@ -69,10 +86,19 @@ package storage {
 
 package playback {
   class FlightViewer {
-    show(prediction)
+    show(flightSet)
+    select(index)
     clear()
     refresh()
     selected
+    onShow(listener)
+    onSelect(listener)
+    onClear(listener)
+  }
+  interface FlightSet {
+    flights
+    attributions
+    notes
   }
   class Playback {
     load(start, end)
@@ -103,6 +129,24 @@ package ui {
   }
   interface NavigatorActions
   class SidePanel
+  class ModeTabs {
+    mode
+    onChange(listener)
+  }
+  class PlanForm {
+    read()
+  }
+  class RuleBuilder {
+    read()
+    onChange(listener)
+  }
+  class FlightList {
+    show(flightSet)
+    select(index)
+  }
+  interface RegionTool {
+    edit(vertices, changed)
+  }
   class SitesDialog
   class FlightsDialog
   class BurstDialog
@@ -116,6 +160,11 @@ package time {
   }
 }
 
+class RegionLayer {
+  show(overlays)
+  edit(vertices, changed)
+}
+
 class PredictionMap {
   setLaunch(position)
   showLaunch(position)
@@ -123,6 +172,7 @@ class PredictionMap {
   showFlights(flights, picked)
   select(index, animate)
   showPayload(position, descending, follow)
+  regions
 }
 
 PredictorApp --> PredictionClient
@@ -173,4 +223,30 @@ TimeNavigator --> NavigatorActions
 SidePanel --> PreferenceStore
 SitesDialog --> SiteRepository
 FlightsDialog --> SavedFlights
+PlanClient <|.. TawhiriClient
+PlanApp --> PlanClient
+PlanApp --> PlanForm
+PlanApp --> LaunchForm
+PlanApp --> Toaster
+PlanApp --> FlightViewer
+PlanApp ..> PlanRequest
+PlanApp ..> PlannedFlights
+PlanRequest ..> Window
+PlanRequest ..> Catalogue
+PlanForm --> LaunchForm
+PlanForm --> RuleBuilder
+PlanForm ..> PlanDraft
+PlanDraft *-- RuleDraft
+RuleDraft *-- ConditionDraft
+RuleBuilder ..> RuleDraft
+RuleBuilder ..> Catalogue
+RuleBuilder --> RegionTool
+RegionTool <|.. RegionLayer
+PredictionMap *-- RegionLayer
+RegionLayer ..> Overlays
+ModeTabs ..> LaunchForm : sets the mode
+FlightViewer ..> FlightSet
+FlightList --> FlightViewer : select(index)
+FlightViewer ..> FlightList : onShow, onSelect, onClear
+PlannedFlights ..> Flight : creates
 @enduml

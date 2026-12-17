@@ -20,6 +20,47 @@ describe("TawhiriClient", () => {
 		expect(fetcher).toHaveBeenCalledWith("/api/v2/predictions?ascent_rate=5");
 	});
 
+	it("searches plans by posting them", async () => {
+		const { api, fetcher } = client(Response.json({ output: { flights: [] } }));
+		const plan = { profile: "standard", ascent_rate: 5 } as never;
+
+		await expect(api.searchPlans(plan)).resolves.toEqual({
+			output: { flights: [] },
+		});
+
+		const body = JSON.stringify(plan);
+		const hash = await crypto.subtle.digest(
+			"SHA-256",
+			new TextEncoder().encode(body),
+		);
+		expect(fetcher).toHaveBeenCalledWith("/api/v2/plans/search", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"x-amz-content-sha256": Buffer.from(hash).toString("hex"),
+			},
+			body,
+		});
+	});
+
+	it("explains why a plan was refused", async () => {
+		const { api } = client(
+			Response.json(
+				{
+					detail: "One or more parameters are invalid.",
+					errors: [
+						{ parameter: "rules.0.then.0", message: "Value error, bad." },
+					],
+				},
+				{ status: 400 },
+			),
+		);
+
+		await expect(api.searchPlans({} as never)).rejects.toThrow(
+			"rules.0.then.0: Value error, bad.",
+		);
+	});
+
 	it("lists the latest datasets", async () => {
 		const { api } = client(Response.json({ datasets: [] }));
 		await expect(api.latestDatasets()).resolves.toEqual([]);

@@ -291,6 +291,30 @@ describe("options and panel", () => {
 	});
 });
 
+describe("mapInsets with the flight list", () => {
+	const box = (left: number, width: number, height: number) =>
+		({ left, width, height, right: left + width }) as DOMRect;
+	const map = box(0, 1200, 800);
+	const panel = box(0, 300, 800);
+	const dock = box(0, 800, 100);
+
+	it("keeps flights clear of a list that is open", () => {
+		expect(mapInsets(map, panel, dock, box(960, 240, 700))).toMatchObject({
+			left: 300,
+			right: 240,
+		});
+	});
+
+	it("ignores a list that is hidden", () => {
+		expect(mapInsets(map, panel, dock, box(0, 0, 0)).right).toBe(0);
+		expect(mapInsets(map, panel, dock).right).toBe(0);
+	});
+
+	it("ignores a list that has slid off the map", () => {
+		expect(mapInsets(map, panel, dock, box(1200, 240, 700)).right).toBe(0);
+	});
+});
+
 it("never parses text as HTML", () => {
 	const element = create("p", {}, ["<img src=x>"]);
 	expect(element.children).toHaveLength(0);

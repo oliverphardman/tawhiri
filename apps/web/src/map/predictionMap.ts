@@ -10,10 +10,12 @@ import type { FrameScheduler } from "../playback/playback.ts";
 import type { Flight, Point } from "../prediction/flight.ts";
 import { normaliseLongitude } from "../prediction/flight.ts";
 import type { Position } from "../prediction/geography.ts";
-import { providerColour, providerLabel } from "../prediction/providers.ts";
+import { providerLabel } from "../prediction/providers.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import { formatPosition } from "../ui/format.ts";
+import { flightColour } from "./colours.ts";
 import { partialPath } from "./partialPath.ts";
+import { RegionLayer } from "./regionLayer.ts";
 
 const OSM_ATTRIBUTION =
 	'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -43,6 +45,7 @@ export interface Insets {
 
 export class PredictionMap {
 	private readonly map: L.Map;
+	readonly regions: RegionLayer;
 	private readonly flights = L.layerGroup();
 	private readonly events = L.layerGroup();
 	private paths: L.Polyline[] = [];
@@ -93,6 +96,7 @@ export class PredictionMap {
 			)
 			.addTo(this.map);
 		L.control.scale({ imperial: false, position: "topright" }).addTo(this.map);
+		this.regions = new RegionLayer(this.map);
 	}
 
 	setLaunch(position: Position): void {
@@ -117,6 +121,9 @@ export class PredictionMap {
 
 	onClick(listener: (position: Position) => void): void {
 		this.map.on("click", (event) => {
+			if (this.regions.editing) {
+				return;
+			}
 			const { lat, lng } = event.latlng;
 			listener({ latitude: lat, longitude: normaliseLongitude(lng) });
 		});
@@ -320,17 +327,6 @@ export class PredictionMap {
 			maxZoom,
 		});
 	}
-}
-
-/** Providers keep their own colour; a series of launches runs from blue (earliest) to red (latest). */
-function flightColour(flight: Flight, index: number, count: number): string {
-	if (flight.provider) {
-		return providerColour(flight.provider);
-	}
-	if (count < 2) {
-		return SELECTED.color as string;
-	}
-	return `hsl(${240 - (240 * index) / (count - 1)} 90% 50%)`;
 }
 
 function pathStyle(

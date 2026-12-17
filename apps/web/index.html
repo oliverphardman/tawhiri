@@ -112,7 +112,7 @@
 			</symbol>
 		</svg>
 
-		<main id="panel">
+		<main id="panel" data-mode="simple">
 			<header id="panel-header">
 				<h1>Tawhiri Predictor</h1>
 				<button
@@ -143,6 +143,28 @@
 				</button>
 			</header>
 
+			<div id="mode-tabs" role="tablist" aria-label="Prediction mode">
+				<button
+					type="button"
+					role="tab"
+					id="tab-simple"
+					aria-selected="true"
+					aria-controls="launch-form"
+				>
+					Simple
+				</button>
+				<button
+					type="button"
+					role="tab"
+					id="tab-advanced"
+					aria-selected="false"
+					aria-controls="launch-form"
+					tabindex="-1"
+				>
+					Advanced
+				</button>
+			</div>
+
 			<div id="panel-body">
 				<form id="launch-form" novalidate>
 					<fieldset>
@@ -172,11 +194,11 @@
 								<input id="longitude" type="number" step="any" />
 							</label>
 						</div>
-						<label>
+						<label data-mode="simple">
 							Date
 							<input id="date" type="date" />
 						</label>
-						<label>
+						<label data-mode="simple">
 							<span>Time <small id="time-zone-name"></small></span>
 							<input id="time" type="time" />
 						</label>
@@ -184,7 +206,7 @@
 							Altitude (m)
 							<input id="altitude" type="number" step="any" />
 						</label>
-						<label>
+						<label data-mode="simple">
 							Predict
 							<select id="repeat">
 								<option value="single">One launch</option>
@@ -195,6 +217,47 @@
 								<option value="daily">Daily, 1 week</option>
 							</select>
 						</label>
+						<div id="plan-window" class="wide window" data-mode="advanced">
+							<p class="hint wide">
+								Launch times to search, in <span class="zone-name"></span>.
+								Leave a box blank to leave it open.
+							</p>
+							<label>
+								From date
+								<input id="plan-start-date" type="date" />
+							</label>
+							<label>
+								To date
+								<input id="plan-end-date" type="date" />
+							</label>
+							<label>
+								From time
+								<input id="plan-start-time" type="time" />
+							</label>
+							<label>
+								To time
+								<input id="plan-end-time" type="time" />
+							</label>
+							<div
+								id="plan-weekdays"
+								class="wide weekdays"
+								role="group"
+								aria-label="Days of the week"
+							></div>
+							<label class="wide">
+								Launch every
+								<select id="plan-interval">
+									<option value="15">15 minutes</option>
+									<option value="30">30 minutes</option>
+									<option value="60" selected>Hour</option>
+									<option value="120">2 hours</option>
+									<option value="180">3 hours</option>
+									<option value="360">6 hours</option>
+									<option value="720">12 hours</option>
+									<option value="1440">Day</option>
+								</select>
+							</label>
+						</div>
 					</fieldset>
 
 					<fieldset>
@@ -207,8 +270,16 @@
 								<option value="reverse">Reverse (ascent only)</option>
 							</select>
 						</label>
-						<button type="button" id="open-burst">Burst calculator</button>
-						<div class="wide rates">
+						<button type="button" id="open-burst" data-mode="simple">
+							Burst calculator
+						</button>
+						<div id="plan-ranges" class="wide ranges" data-mode="advanced">
+							<p class="hint wide">
+								Give a second value to let the search choose anywhere between
+								the two.
+							</p>
+						</div>
+						<div class="wide rates" data-mode="simple">
 							<label>
 								Ascent (m/s)
 								<input id="ascent-rate" type="number" step="any" value="5" />
@@ -239,6 +310,7 @@
 						></div>
 						<div
 							class="wide modes"
+							data-mode="simple"
 							role="radiogroup"
 							aria-label="How to use the providers"
 						>
@@ -251,6 +323,16 @@
 								Individual
 							</label>
 						</div>
+					</fieldset>
+
+					<fieldset data-mode="advanced">
+						<legend>Rules</legend>
+						<p class="hint wide">
+							A rule says that when its IF conditions hold, its THEN conditions
+							must hold too. Up to 10 rules.
+						</p>
+						<div id="rules" class="wide"></div>
+						<button type="button" id="add-rule" class="wide">Add rule</button>
 					</fieldset>
 				</form>
 
@@ -278,6 +360,19 @@
 				</div>
 			</div>
 		</main>
+
+		<aside id="flight-list" aria-label="Flights" hidden>
+			<button
+				type="button"
+				id="toggle-flight-list"
+				class="icon"
+				aria-controls="flight-rows"
+			>
+				<svg aria-hidden="true"><use href="#icon-chevron" /></svg>
+			</button>
+			<h2 id="flight-count"></h2>
+			<ol id="flight-rows"></ol>
+		</aside>
 
 		<section id="dock" aria-label="Flight timeline" hidden>
 			<div class="controls">

@@ -4,6 +4,8 @@ import { FlightRepository } from "./flights/flightRepository.ts";
 import { SavedFlights } from "./flights/savedFlights.ts";
 import { PredictionMap } from "./map/predictionMap.ts";
 import type { FrameScheduler } from "./playback/playback.ts";
+import { PlanApp } from "./plans/planApp.ts";
+import { overlays } from "./plans/overlays.ts";
 import { FlightViewer } from "./player/flightViewer.ts";
 import { PredictorApp } from "./predictorApp.ts";
 import { PreferenceStore } from "./preferences/preferences.ts";
@@ -14,11 +16,15 @@ import "./styles.css";
 import { deviceTimeZone, TimeZone } from "./time/timeZone.ts";
 import { BurstDialog } from "./ui/burstDialog.ts";
 import { byId } from "./ui/dom.ts";
+import { FlightList } from "./ui/flightList.ts";
 import { FlightsDialog } from "./ui/flightsDialog.ts";
 import { LaunchForm } from "./ui/launchForm.ts";
 import { mapInsets } from "./ui/layout.ts";
+import { ModeTabs } from "./ui/modeTabs.ts";
 import { bindOptionsDialog } from "./ui/optionsDialog.ts";
+import { PlanForm } from "./ui/planForm.ts";
 import { ResultsPanel } from "./ui/resultsPanel.ts";
+import { RuleBuilder } from "./ui/ruleBuilder.ts";
 import { SidePanel } from "./ui/sidePanel.ts";
 import { SitesDialog } from "./ui/sitesDialog.ts";
 import { Toaster } from "./ui/toaster.ts";
@@ -53,16 +59,16 @@ const map = new PredictionMap(
 			mapElement.getBoundingClientRect(),
 			byId("panel").getBoundingClientRect(),
 			dock.getBoundingClientRect(),
+			byId("flight-list").getBoundingClientRect(),
 		),
 	scheduler,
 	zone,
 );
-const client = new PinningClient(
-	new TawhiriClient(
-		import.meta.env.VITE_API_URL ?? "/api/v2",
-		window.fetch.bind(window),
-	),
+const tawhiri = new TawhiriClient(
+	import.meta.env.VITE_API_URL ?? "/api/v2",
+	window.fetch.bind(window),
 );
+const client = new PinningClient(tawhiri);
 const form = new LaunchForm(zone);
 const saved = new SavedFlights(
 	new FlightRepository(window.localStorage),
@@ -85,6 +91,39 @@ const app = new PredictorApp(
 		clipboard: window.navigator.clipboard,
 	},
 );
+
+const tabs = new ModeTabs();
+tabs.onChange((mode) => form.setMode(mode));
+const rules = new RuleBuilder(map.regions);
+const planForm = new PlanForm(form, rules, zone);
+const plans = new PlanApp(
+	tawhiri,
+	form,
+	planForm,
+	results,
+	toaster,
+	viewer,
+	zone,
+);
+const flightList = new FlightList(zone, {
+	select: (index) => viewer.select(index),
+});
+viewer.onShow((set) => flightList.show(set));
+viewer.onSelect((index) => flightList.select(index));
+viewer.onClear(() => flightList.clear());
+
+// Circles around the launch site follow it, and only the finder uses regions.
+const showRegions = () => {
+	const { latitude, longitude } = form.read();
+	map.regions.show(
+		tabs.mode === "advanced"
+			? overlays(rules.read(), { latitude, longitude })
+			: [],
+	);
+};
+rules.onChange(showRegions);
+tabs.onChange(showRegions);
+form.onPositionChange(showRegions);
 
 const sites = new SiteRepository(window.localStorage);
 const listSites = () => form.setSites([...presets, ...sites.list()]);
@@ -116,7 +155,9 @@ new BurstDialog((ascentRate, burstAltitude) =>
 );
 bindOptionsDialog(preferences, () => {
 	form.showTime();
+	planForm.showZone();
 	viewer.refresh();
+	flightList.refresh();
 	results.showDatasets();
 });
 byId("share").addEventListener("click", () => {
@@ -132,4 +173,6 @@ for (const [button, dialog] of [
 }
 
 app.start();
+map.onClick(showRegions);
+plans.start();
 void app.openLink(new URLSearchParams(window.location.search));

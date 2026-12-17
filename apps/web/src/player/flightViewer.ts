@@ -2,11 +2,18 @@ import type { PredictionMap } from "../map/predictionMap.ts";
 import { Playback, type FrameScheduler } from "../playback/playback.ts";
 import type { PreferenceStore } from "../preferences/preferences.ts";
 import type { Flight } from "../prediction/flight.ts";
-import type { Prediction } from "../prediction/prediction.ts";
 import { providerColour, providerLabel } from "../prediction/providers.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import { byId, create } from "../ui/dom.ts";
 import { TimeNavigator } from "../ui/timeNavigator.ts";
+
+/** Flights to show together, in launch order. */
+export interface FlightSet {
+	flights: readonly Flight[];
+	attributions: readonly string[];
+	/** Something to say about each flight, in the same order. */
+	notes?: readonly string[];
+}
 
 export class FlightViewer {
 	private readonly navigator: TimeNavigator;
@@ -18,6 +25,9 @@ export class FlightViewer {
 	/** The selected flight's provider's flights, which the timeline shows. */
 	private timeline: readonly Flight[] = [];
 	private time = 0;
+	private readonly shown: ((set: FlightSet) => void)[] = [];
+	private readonly selections: ((index: number) => void)[] = [];
+	private readonly cleared: (() => void)[] = [];
 
 	constructor(
 		private readonly map: PredictionMap,
@@ -51,7 +61,20 @@ export class FlightViewer {
 		return this.flights[this.index] ?? null;
 	}
 
-	show({ flights, attributions }: Prediction): void {
+	onShow(listener: (set: FlightSet) => void): void {
+		this.shown.push(listener);
+	}
+
+	onSelect(listener: (index: number) => void): void {
+		this.selections.push(listener);
+	}
+
+	onClear(listener: () => void): void {
+		this.cleared.push(listener);
+	}
+
+	show(set: FlightSet): void {
+		const { flights, attributions } = set;
 		this.flights = flights;
 		this.dock.hidden = false;
 		byId("data-credits").replaceChildren(
@@ -59,6 +82,7 @@ export class FlightViewer {
 		);
 		this.showLegend();
 		this.map.showFlights(flights, (index) => this.select(index));
+		this.shown.forEach((listener) => listener(set));
 		this.select(0);
 	}
 
@@ -90,9 +114,10 @@ export class FlightViewer {
 		this.timeline = [];
 		this.dock.hidden = true;
 		this.map.clear();
+		this.cleared.forEach((listener) => listener());
 	}
 
-	private select(index: number): void {
+	select(index: number): void {
 		const flight = this.flights[index];
 		if (!flight) {
 			return;
@@ -113,6 +138,7 @@ export class FlightViewer {
 			);
 		}
 		this.playback.load(flight.start.time.getTime(), flight.end.time.getTime());
+		this.selections.forEach((listener) => listener(index));
 	}
 
 	private selectOnTimeline(index: number): void {

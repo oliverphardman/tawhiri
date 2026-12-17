@@ -1,0 +1,60 @@
+@startuml
+title Flight plan finder
+
+actor User
+participant ModeTabs
+participant LaunchForm
+participant PlanForm
+participant RuleBuilder
+participant RegionLayer as "RegionLayer\n(map)"
+participant PlanApp
+participant "buildPlanRequest" as Builder
+participant TawhiriClient as Client
+participant FlightViewer as Viewer
+participant FlightList
+participant PredictionMap as Map
+
+User -> ModeTabs : choose Advanced
+ModeTabs -> LaunchForm : setMode(advanced)
+note right: the form now submits to\nthe finder, not the prediction
+
+loop edit rules
+  User -> RuleBuilder : add rules and conditions
+  opt a condition uses a drawn area
+    User -> RegionLayer : click to add corners,\ndrag to move
+    RegionLayer -> RuleBuilder : vertices
+  end
+  RuleBuilder -> RegionLayer : show(overlays(rules, launch))
+end
+
+User -> LaunchForm : Find flights
+LaunchForm -> PlanApp : advanced submit
+PlanApp -> PlanForm : read()
+PlanForm --> PlanApp : PlanDraft
+PlanApp -> Builder : build(draft, time zone, now)
+note right: ranges, window in UTC,\nrules checked, errors name\nthe rule and condition
+alt the plan is not valid
+  Builder --> PlanApp : InvalidSettings
+  PlanApp --> User : error toast
+end
+PlanApp -> Client : searchPlans(request)
+Client -> Client : POST /plans/search\nwith the body's SHA-256
+alt refused or unreachable
+  Client --> PlanApp : ApiError
+  PlanApp --> User : error toast
+else
+  Client --> PlanApp : flights, summary, warnings
+end
+PlanApp -> Viewer : show(flights in launch order, notes)
+Viewer -> Map : showFlights
+Viewer -> FlightList : show(set)
+note right: also used for predictions\nwith several flights
+Viewer -> Viewer : select(0)
+Viewer -> Map : highlight at full opacity
+Viewer -> FlightList : select(0)
+
+User -> FlightList : choose a flight
+FlightList -> Viewer : select(index)
+note right: the timeline follows\nthe selected flight
+Viewer -> Map : select(index)
+@enduml
