@@ -20,6 +20,9 @@ VITE_API_URL=https://api.tawhiri.oliverhardman.dev/api/v2 pnpm run dev
 ```
 
 `VITE_API_URL` is fixed when the site is built, and defaults to `/api/v2`.
+`VITE_SITE_URL`, which the canonical link, share cards, structured data, `robots.txt`
+and `sitemap.xml` use, is fixed the same way and defaults to the live site. The share
+image is drawn from `design/og-image.svg`.
 
 ```sh
 pnpm run lint
