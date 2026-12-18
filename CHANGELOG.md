@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.13.0...v2.14.0) (2026-12-18)
+
+
+### Features
+
+* test rules at each point of the flight, with stage as a condition ([#39](https://github.com/oliverphardman/tawhiri-batch/issues/39)) ([314c9ab](https://github.com/oliverphardman/tawhiri-batch/commit/314c9abf9b991049f618d3d3c2b74bbd5760e852))
+
 ## [2.13.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.12.2...v2.13.0) (2026-12-18)
 
 
