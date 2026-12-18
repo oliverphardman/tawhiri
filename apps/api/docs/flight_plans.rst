@@ -49,36 +49,21 @@ for a prediction, plus the weekday filter.
 Rules
 -----
 
-A plan has up to 10 rules. A rule is ``{"if": [...], "then": [...]}``: when every
-``if`` condition holds, every ``then`` condition must hold too. A rule without an
-``if`` always applies. Each list has up to 10 conditions.
+A plan has up to 10 rules. A rule is ``{"if": [...], "then": [...]}``. The ``if``
+conditions are tested at each point of the flight, and the points where they hold are the
+ones the rule is about. Every ``then`` condition must then hold at every one of those
+points, unless it has ``"quantifier": "any"``, which asks for just one. A rule without
+an ``if`` is about every point, and so does not apply when no point is picked. Each
+list has up to 10 conditions.
 
 Conditions are joined by AND unless a condition has ``"join": "or"``, which joins it to
 the one before. AND binds tighter than OR, so ``A, B, C or D`` means ``(A and B and C)
 or D``. The first condition of a list cannot be joined with ``or``. A list holds when
 any of its alternatives does, and its shortfall is that of the nearest one.
 
-A condition is ``parameter``, ``comparator`` and ``value``, with optional ``when``,
-``where``, ``reference``, ``quantifier`` and ``join``.
-
-``when`` picks the part of the flight that is tested:
-
-``{"kind": "relative", "start": {"stage": "land", "offset": 0}}``
-    One moment: ``launch``, ``burst`` or ``land``, plus an offset in seconds that may
-    be negative. Adding ``end`` makes it the span between two moments.
-``{"kind": "absolute", "start_time": "10:00", "end_time": "14:00"}``
-    The parts of the flight within those UTC times of day, optionally only on the given
-    ``dates`` or ``weekdays``. Without them every day applies.
-
-``where`` limits the test to the parts of the flight inside a region. A region is
-``{"shape": "circle", "center": "launch", "min_km": 0, "max_km": 10}``, where the
-centre is ``launch``, ``burst``, ``landing`` or ``{"latitude", "longitude"}``, or
-``{"shape": "polygon", "vertices": [{"latitude", "longitude"}, ...]}``. Polygons are
-drawn in latitude and longitude, so large ones are approximate.
-
-``quantifier`` says whether the test must hold at ``all`` of the selected points or at
-``any`` of them. It defaults to ``any`` in an ``if`` and ``all`` in a ``then``. With no
-points selected, ``all`` holds and ``any`` does not.
+A condition is ``parameter``, ``comparator`` and ``value``, with optional ``reference``,
+``quantifier`` and ``join``. ``quantifier`` is ``all`` (the default) or ``any``, and
+only a ``then`` condition may have one.
 
 Parameters
 ----------
@@ -99,6 +84,7 @@ in seconds unless stated.
 ``distance``                   From the ``reference``, the launch point by default.
 ``bearing``                    From the ``reference``, an angle.
 ``position``                   Compared with a region or a point.
+``stage``                      ``ascent``, ``float`` or ``descent``, in that order.
 ``time_of_day``                Minutes after 00:00 UTC. Also takes ``"HH:MM"``.
 ``weekday``                    0 for Monday to 6 for Sunday.
 ``elapsed_time``               Since launch.
@@ -123,28 +109,24 @@ a point, ``{"latitude": 52, "longitude": 0}``, or ``"launch"``, ``"burst"`` or
 Examples
 --------
 
-Land within 5 km of the launch site::
+Never stray more than 5 km from the launch site::
 
-    {"then": [{"parameter": "distance", "comparator": "lte", "value": 5,
-               "when": {"kind": "relative", "start": {"stage": "land"}}}]}
+    {"then": [{"parameter": "distance", "comparator": "lte", "value": 5}]}
 
 Only drift easterly::
 
     {"then": [{"parameter": "east_velocity", "comparator": "gte", "value": 0}]}
 
-Land east of the launch site, or inside a drawn area::
+During the first five minutes of ascent, stay within 1 km of the launch site::
 
-    {"then": [{"parameter": "position", "comparator": "east_of", "value": "launch",
-               "when": {"kind": "relative", "start": {"stage": "land"}}},
-              {"parameter": "position", "comparator": "inside", "join": "or",
-               "value": {"shape": "polygon", "vertices": [...]},
-               "when": {"kind": "relative", "start": {"stage": "land"}}}]}
+    {"if": [{"parameter": "stage", "comparator": "eq", "value": "ascent"},
+            {"parameter": "elapsed_time", "comparator": "lt", "value": 300}],
+     "then": [{"parameter": "distance", "comparator": "lt", "value": 1}]}
 
-Land inside a drawn area::
+Cross a drawn area at some point::
 
-    {"then": [{"parameter": "position", "comparator": "inside",
-               "value": {"shape": "polygon", "vertices": [...]},
-               "when": {"kind": "relative", "start": {"stage": "land"}}}]}
+    {"then": [{"parameter": "position", "comparator": "inside", "quantifier": "any",
+               "value": {"shape": "polygon", "vertices": [...]}}]}
 
 Search
 ------

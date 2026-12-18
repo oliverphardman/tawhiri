@@ -21,7 +21,7 @@ from tawhiri.api.fields import (
 )
 from tawhiri.errors import InvalidRequest
 from tawhiri.planning.rules import Rule
-from tawhiri.planning.scopes import WEEKDAYS, Weekday
+from tawhiri.planning.weekdays import WEEKDAYS, Weekday
 from tawhiri.prediction.profiles import FloatProfile, StandardProfile
 from tawhiri.prediction.schedule import build_schedule
 from tawhiri.providers import COMBINED, PROVIDER_NAMES

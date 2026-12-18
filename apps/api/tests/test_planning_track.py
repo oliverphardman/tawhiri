@@ -43,32 +43,6 @@ def test_velocities_come_from_neighbouring_points(track):
     assert track.samples[3].vertical == pytest.approx(-5.0)
 
 
-def test_at_interpolates_between_points(track):
-    sample = track.at(START + 300)
-    assert sample.longitude == pytest.approx(0.05)
-    assert sample.altitude == pytest.approx(1600)
-
-
-def test_at_holds_still_outside_the_flight(track):
-    before = track.at(START - 100)
-    after = track.at(START + 9999)
-    assert (before.altitude, before.speed, before.time) == (100, 0, START - 100)
-    assert (after.longitude, after.speed) == (0.4, 0)
-
-
-def test_between_includes_the_ends_and_the_points_inside(track):
-    times = [s.time - START for s in track.between(START + 300, START + 1500)]
-    assert times == [300, 600, 1200, 1500]
-
-
-def test_between_a_reversed_span_is_empty(track):
-    assert track.between(START + 10, START) == []
-
-
-def test_between_equal_times_is_one_sample(track):
-    assert len(track.between(START + 10, START + 10)) == 1
-
-
 def test_locate_resolves_references(track):
     assert track.locate("launch") == (50.0, 0.0)
     assert track.locate("burst") == (50.0, 0.2)
@@ -80,12 +54,26 @@ def test_path_length_sums_the_legs(track):
     assert track.path_length_km == pytest.approx(0.4 * 71.5, rel=0.01)
 
 
-def test_longitude_is_continuous_across_the_antimeridian():
+def test_velocity_is_continuous_across_the_antimeridian():
     track = flight((0, 0, 179.9, 0), (600, 0, -179.9, 1000))
-    assert abs(track.at(START + 300).longitude) == pytest.approx(180, abs=1e-6)
     assert track.samples[0].east > 0
 
 
-def test_at_the_ends_of_the_flight_it_is_still_moving(track):
-    assert track.at(START).vertical == track.launch.vertical > 0
-    assert track.at(START + 2400) == track.landing
+def stages(track):
+    return [track.stage_of(sample) for sample in track.samples]
+
+
+def test_a_flight_climbs_then_descends_from_burst(track):
+    assert stages(track) == [0, 0, 2, 2, 2]
+
+
+def test_a_float_lies_between_ascent_and_descent():
+    floating = flight(
+        (0, 50.0, 0.0, 100.0),
+        (600, 50.0, 0.1, 3100.0),
+        (1200, 50.0, 0.2, 3100.0),
+        (1800, 50.0, 0.3, 3100.0),
+        (2400, 50.0, 0.4, 100.0),
+    )
+
+    assert stages(floating) == [0, 1, 1, 1, 2]

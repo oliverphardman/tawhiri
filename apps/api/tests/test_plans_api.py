@@ -20,16 +20,10 @@ BASE = {
 
 
 def landing_distance(limit, comparator="lte"):
-    return {
-        "then": [
-            {
-                "parameter": "distance",
-                "comparator": comparator,
-                "value": limit,
-                "when": {"kind": "relative", "start": {"stage": "land"}},
-            }
-        ]
-    }
+    condition = {"parameter": "distance", "comparator": comparator, "value": limit}
+    if comparator == "gt":
+        condition["quantifier"] = "any"
+    return {"then": [condition]}
 
 
 def search(client, plan=None, **changes):
@@ -168,14 +162,14 @@ def test_rules_may_name_the_conditions_they_apply_under(client):
 
 def test_a_launch_time_condition_limits_the_flights(client):
     rule = {
+        "if": [{"parameter": "elapsed_time", "comparator": "eq", "value": 0}],
         "then": [
             {
                 "parameter": "time_of_day",
                 "comparator": "between",
                 "value": ["02:00", "03:00"],
-                "when": {"kind": "relative", "start": {"stage": "launch"}},
             }
-        ]
+        ],
     }
     flights = flights_of(search(client, rules=[rule]))
     assert [f["commence_datetime"] for f in flights] == [
@@ -200,7 +194,7 @@ def test_a_polygon_rule_is_satisfied_by_a_flight_landing_inside_it(client):
                 "parameter": "position",
                 "comparator": "inside",
                 "value": around,
-                "when": {"kind": "relative", "start": {"stage": "land"}},
+                "quantifier": "any",
             }
         ]
     }
@@ -274,7 +268,7 @@ def test_the_float_profile_can_have_rules_about_its_burst(client):
                         "parameter": "elapsed_time",
                         "comparator": "between",
                         "value": [2300, 2500],
-                        "when": {"kind": "relative", "start": {"stage": "burst"}},
+                        "quantifier": "any",
                     }
                 ]
             }

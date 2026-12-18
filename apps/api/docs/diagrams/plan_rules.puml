@@ -29,9 +29,10 @@ package planning {
     comparator
     value
     reference
-    quantifier
     join : and | or
-    evaluate(track, default quantifier)
+    quantifier : all | any
+    at(sample, track)
+    evaluate(track, samples)
   }
   class Outcome {
     holds
@@ -47,22 +48,13 @@ package planning {
     name
     kind : linear | angle | position
     scale
+    names : stage values
     measure(sample, track, reference)
   }
   class Comparator <<registry>> {
     shape : number | range | region | point
     holds(kind, actual, expected)
     shortfall(kind, actual, expected)
-  }
-
-  abstract class When {
-    samples(track)
-  }
-  class RelativeWhen
-  class AbsoluteWhen
-  class StageMoment {
-    stage : launch | burst | land
-    offset seconds
   }
 
   abstract class Region {
@@ -76,8 +68,7 @@ package planning {
   class FlightTrack {
     samples
     launch / burst / landing
-    at(time)
-    between(start, end)
+    stage_of(sample)
     locate(reference)
   }
   class Sample {
@@ -116,11 +107,7 @@ Rule ..> RuleOutcome
 Condition ..> Outcome
 Condition --> Parameter
 Condition --> Comparator
-Condition o-- When : when
-Condition o-- Region : where, value
-When <|-- RelativeWhen
-When <|-- AbsoluteWhen
-RelativeWhen *-- StageMoment
+Condition o-- Region : value
 Region <|-- Circle
 Region <|-- Polygon
 Circle o-- Point : fixed centre
