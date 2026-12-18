@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.14.0...v2.14.1) (2026-12-18)
+
+
+### Fixes
+
+* **web:** move the timeline with the panel as it resizes ([#41](https://github.com/oliverphardman/tawhiri-batch/issues/41)) ([29a3be6](https://github.com/oliverphardman/tawhiri-batch/commit/29a3be63b6558d8c6ebadf35d64b2b20b6883d55))
+
 ## [2.14.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.13.0...v2.14.0) (2026-12-18)
 
 
