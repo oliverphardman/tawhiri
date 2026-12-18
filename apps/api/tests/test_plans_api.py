@@ -350,3 +350,36 @@ def test_a_browser_may_ask_before_creating_a_plan(client):
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "*"
     assert "POST" in response.headers["access-control-allow-methods"]
+
+
+def proximity_rule(target="airport", value=20_000, **changes):
+    condition = {
+        "parameter": "proximity",
+        "comparator": "lte",
+        "value": value,
+        "target": target,
+        **changes,
+    }
+    return {"then": [condition]}
+
+
+def test_a_proximity_rule_is_tested_and_credits_its_data(client):
+    body = search(client, rules=[proximity_rule()]).json()
+
+    assert len(body["flights"]) == 4
+    assert any("OurAirports" in credit for credit in body["attributions"])
+
+
+def test_a_proximity_rule_can_rule_out_every_flight(client):
+    body = search(client, rules=[proximity_rule(value=-1)]).json()
+
+    assert body["flights"] == []
+
+
+def test_proximity_without_a_target_is_rejected(client):
+    rule = proximity_rule()
+    del rule["then"][0]["target"]
+
+    problem = assert_problem(search(client, rules=[rule]), 400)
+
+    assert "needs a target" in problem.errors[0].message

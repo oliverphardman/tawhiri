@@ -8,6 +8,8 @@ export interface ParameterInfo {
 	kind: ParameterKind;
 	/** Whether the parameter is measured from a reference point. */
 	hasReference?: boolean;
+	/** Whether the parameter is measured to a chosen kind of place. */
+	hasTarget?: boolean;
 	/** Whether the value may be a time such as 14:30. */
 	clock?: boolean;
 	/** The names the value is chosen from, in order, when it is not a number. */
@@ -33,6 +35,13 @@ export const PARAMETERS: readonly ParameterInfo[] = [
 			["float", "float"],
 			["descent", "descent"],
 		],
+	},
+	{
+		name: "proximity",
+		label: "Proximity",
+		unit: "km",
+		kind: "linear",
+		hasTarget: true,
 	},
 	{ name: "position", label: "Position", unit: "", kind: "position" },
 	{
@@ -95,6 +104,15 @@ export const PARAMETERS: readonly ParameterInfo[] = [
 	},
 	{ name: "peak_altitude", label: "Peak altitude", unit: "m", kind: "linear" },
 	{ name: "path_length", label: "Distance flown", unit: "km", kind: "linear" },
+];
+
+export const TARGETS: readonly (readonly [name: string, label: string])[] = [
+	["airport", "airports"],
+	["busy_airport", "busy airports"],
+	["lakes_rivers", "lakes and rivers"],
+	["water", "lakes, rivers and oceans"],
+	["military_base", "military bases"],
+	["tall_building", "buildings over 150 m"],
 ];
 
 const ORDERED = ["linear"] as const;

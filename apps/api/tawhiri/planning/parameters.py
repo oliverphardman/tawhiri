@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import Enum
 
-from tawhiri.planning import geometry
+from tawhiri.planning import geometry, proximity
 
 _STATIONARY = 1e-6
 
@@ -24,8 +24,8 @@ class Parameter:
     description: str
     names: dict = field(default_factory=dict)
 
-    def __call__(self, sample, track, reference):
-        return self.measure(sample, track, reference)
+    def __call__(self, sample, track, qualifier):
+        return self.measure(sample, track, qualifier)
 
 
 def _moment(sample):
@@ -141,6 +141,14 @@ _PARAMETERS = (
         10,
         _bearing,
         "Direction from the reference, the launch point by default, 0 to 360.",
+    ),
+    Parameter(
+        "proximity",
+        Kind.LINEAR,
+        "km",
+        10,
+        lambda s, t, target: proximity.distance_km(target, s.latitude, s.longitude),
+        "Distance to the nearest of the target, zero when at it. Needs a target.",
     ),
     Parameter(
         "position",

@@ -539,6 +539,7 @@ components:
             - course
             - distance
             - bearing
+            - proximity
             - position
             - time_of_day
             - weekday
@@ -603,6 +604,22 @@ components:
           description: >-
             Where distance and bearing are measured from. Defaults to the launch
             point.
+        target:
+          anyOf:
+            - type: string
+              enum:
+                - airport
+                - busy_airport
+                - lakes_rivers
+                - water
+                - military_base
+                - tall_building
+            - type: 'null'
+          title: Target
+          description: >-
+            What proximity measures the distance to: airport, busy_airport,
+            lakes_rivers, water (lakes, rivers and oceans), military_base or
+            tall_building (over 150 m).
         quantifier:
           anyOf:
             - type: string

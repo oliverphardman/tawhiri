@@ -67,6 +67,14 @@ class Rule(BaseModel):
     _check_conditions = field_validator("conditions", "requirements")(_starts_with_and)
     _check_if = field_validator("conditions")(_tested_at_each_point)
 
+    @property
+    def targets(self):
+        return {
+            condition.target
+            for condition in (*self.conditions, *self.requirements)
+            if condition.target
+        }
+
     def _picks(self, sample, track):
         groups = [
             [condition.at(sample, track) for condition in group]

@@ -315,6 +315,39 @@ describe("RuleBuilder", () => {
 		expect(stop).toHaveBeenCalledTimes(1);
 	});
 
+	it("measures proximity to a chosen kind of place", () => {
+		const { builder } = setUp();
+		byId("add-rule").click();
+
+		choose("Parameter", "proximity");
+		expect(testOf(builder)).toMatchObject({
+			parameter: "proximity",
+			comparator: "lte",
+			target: "airport",
+		});
+		expect(
+			[
+				...byId("rules").querySelectorAll<HTMLOptionElement>(
+					'select[aria-label="Proximity to"] option',
+				),
+			].map((option) => option.textContent),
+		).toEqual([
+			"airports",
+			"busy airports",
+			"lakes and rivers",
+			"lakes, rivers and oceans",
+			"military bases",
+			"buildings over 150 m",
+		]);
+
+		choose("Proximity to", "military_base");
+		choose("Comparison", "gte");
+		expect(testOf(builder)).toMatchObject({
+			comparator: "gte",
+			target: "military_base",
+		});
+	});
+
 	it("names a stage", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
