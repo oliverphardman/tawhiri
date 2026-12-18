@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.2](https://github.com/oliverphardman/tawhiri-batch/compare/v2.12.1...v2.12.2) (2026-12-18)
+
+
+### Fixes
+
+* **infra:** forward preflight headers to the API ([#34](https://github.com/oliverphardman/tawhiri-batch/issues/34)) ([363b27c](https://github.com/oliverphardman/tawhiri-batch/commit/363b27cd17c51228be4f65931c34d5ac3e48913f))
+
 ## [2.12.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.12.0...v2.12.1) (2026-12-18)
 
 
