@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.13.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.12.2...v2.13.0) (2026-12-18)
+
+
+### Features
+
+* **web:** list when, where and how often as limits among the conditions ([#37](https://github.com/oliverphardman/tawhiri-batch/issues/37)) ([74ff9fe](https://github.com/oliverphardman/tawhiri-batch/commit/74ff9fe6cd7f78b3295042f7d566f4debaeb09f8))
+
+
+### Fixes
+
+* **web:** draw a flight only when its result first appears ([#35](https://github.com/oliverphardman/tawhiri-batch/issues/35)) ([2e21ec7](https://github.com/oliverphardman/tawhiri-batch/commit/2e21ec78446bf218008a1e02f2e54520c849631e))
+
 ## [2.12.2](https://github.com/oliverphardman/tawhiri-batch/compare/v2.12.1...v2.12.2) (2026-12-18)
 
 
