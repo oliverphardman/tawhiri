@@ -6,13 +6,14 @@ import { RuleBuilder } from "../src/ui/ruleBuilder.ts";
 import { TimeZone } from "../src/time/timeZone.ts";
 import { NOW } from "./fixtures.ts";
 import { input, loadPage, type, utc } from "./page.ts";
+import { pointTool } from "./pointTool.ts";
 
 beforeEach(loadPage);
 
 function setUp(zone = utc) {
 	const form = new LaunchForm(zone);
 	form.setPosition(52.2, 0.1, 120);
-	const rules = new RuleBuilder({ edit: () => () => {} });
+	const rules = new RuleBuilder({ edit: () => () => {} }, pointTool().picker);
 	return { form, rules, plan: new PlanForm(form, rules, zone, NOW) };
 }
 

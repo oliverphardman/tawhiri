@@ -5,9 +5,11 @@ import {
 } from "../prediction/settings.ts";
 import type { Site } from "../sites/siteRepository.ts";
 import type { TimeZone } from "../time/timeZone.ts";
+import type { Position } from "../prediction/geography.ts";
 import { acceptPastedCoordinates } from "./coordinatePaste.ts";
 import { byId, create } from "./dom.ts";
 import type { Mode } from "./modeTabs.ts";
+import type { PointPicker } from "./pointPicker.ts";
 import { ProviderPicker } from "./providerPicker.ts";
 
 export class LaunchForm {
@@ -57,6 +59,14 @@ export class LaunchForm {
 		});
 		this.setTime(null);
 		this.showProfileFields();
+	}
+
+	/** Adds a toggle that sets the launch position from clicks on the map. */
+	addPicker(picker: PointPicker, picked: (position: Position) => void): void {
+		const toggle = picker.toggle([this.latitude, this.longitude], picked);
+		this.longitude
+			.closest(".field-row")
+			?.after(create("div", { className: "wide" }, [toggle]));
 	}
 
 	setMode(mode: Mode): void {

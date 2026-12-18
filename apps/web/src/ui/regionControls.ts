@@ -1,8 +1,4 @@
-import {
-	newCircle,
-	type ReferenceDraft,
-	type RegionDraft,
-} from "../plans/draft.ts";
+import { newCircle, type RegionDraft } from "../plans/draft.ts";
 import type { Position } from "../prediction/geography.ts";
 import {
 	button,
@@ -12,6 +8,8 @@ import {
 	type Choice,
 } from "./controls.ts";
 import { create } from "./dom.ts";
+import { pointFields, referenceSelect } from "./pointFields.ts";
+import type { PointPicker } from "./pointPicker.ts";
 
 /** Draws and drags a polygon on the map. */
 export interface RegionTool {
@@ -29,19 +27,13 @@ const SHAPES: Record<Shape, string> = {
 	polygon: "Area drawn on the map",
 };
 
-const CENTRES: readonly Choice<ReferenceDraft["type"]>[] = [
-	["launch", "the launch site"],
-	["burst", "the burst point"],
-	["landing", "the landing point"],
-	["point", "a position"],
-];
-
 export interface RegionHandlers {
 	/** The region was edited in place. */
 	changed(): void;
 	/** The region was replaced, so the controls need drawing again. */
 	replaced(region: RegionDraft): void;
 	tool: RegionTool;
+	picker: PointPicker;
 	/** Where the one polygon being edited is stopped when another starts. */
 	editing: { stop: (() => void) | null };
 }
@@ -88,39 +80,16 @@ function circleControls(
 			"Maximum distance in km",
 		),
 		"km of",
-		selectOf(
-			CENTRES,
-			centre.type,
-			(type) => {
-				region.center =
-					type === "point" ? { type, latitude: "", longitude: "" } : { type };
-				handlers.replaced(region);
-			},
-			"Centre of the circle",
-		),
+		referenceSelect(centre, "Centre of the circle", (replacement) => {
+			region.center = replacement;
+			handlers.replaced(region);
+		}),
 	];
 	const container = create("div", { className: "stack" }, [line(...parts)]);
 	if (centre.type === "point") {
 		container.append(
-			line(
-				numberInput(
-					centre.latitude,
-					(value) => {
-						centre.latitude = value;
-						handlers.changed();
-					},
-					"Latitude of the centre",
-					{ placeholder: "Latitude" },
-				),
-				numberInput(
-					centre.longitude,
-					(value) => {
-						centre.longitude = value;
-						handlers.changed();
-					},
-					"Longitude of the centre",
-					{ placeholder: "Longitude" },
-				),
+			pointFields(centre, " of the centre", handlers.picker, () =>
+				handlers.changed(),
 			),
 		);
 	}
@@ -157,6 +126,7 @@ function polygonControls(
 			return;
 		}
 		handlers.editing.stop?.();
+		handlers.picker.stop();
 		const stop = handlers.tool.edit(region.vertices, (vertices) => {
 			region.vertices = vertices;
 			status.textContent = describe(region);

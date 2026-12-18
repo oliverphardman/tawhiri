@@ -27,6 +27,7 @@ import { bindOptionsDialog } from "./ui/optionsDialog.ts";
 import { PlanForm } from "./ui/planForm.ts";
 import { PlansDialog } from "./ui/plansDialog.ts";
 import { ResultsPanel } from "./ui/resultsPanel.ts";
+import { PointPicker } from "./ui/pointPicker.ts";
 import { RuleBuilder } from "./ui/ruleBuilder.ts";
 import { SidePanel } from "./ui/sidePanel.ts";
 import { SitesDialog } from "./ui/sitesDialog.ts";
@@ -97,7 +98,9 @@ const app = new PredictorApp(
 
 const tabs = new ModeTabs();
 tabs.onChange((mode) => form.setMode(mode));
-const rules = new RuleBuilder(map.regions);
+const picker = new PointPicker(map);
+form.addPicker(picker, (position) => app.moveLaunchSite(position));
+const rules = new RuleBuilder(map.regions, picker);
 const planForm = new PlanForm(form, rules, zone);
 const plans = new PlanApp(
 	tawhiri,

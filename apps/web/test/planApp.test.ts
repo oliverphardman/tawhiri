@@ -21,6 +21,7 @@ import {
 	planStatus,
 } from "./plans.ts";
 import { viewerStub } from "./viewerStub.ts";
+import { pointTool } from "./pointTool.ts";
 
 beforeEach(loadPage);
 
@@ -43,7 +44,7 @@ function setUp(overrides: Partial<Record<keyof PlanClient, unknown>> = {}) {
 	};
 	const form = new LaunchForm(utc);
 	form.setPosition(52.2, 0.1, null);
-	const rules = new RuleBuilder({ edit: vi.fn() });
+	const rules = new RuleBuilder({ edit: vi.fn() }, pointTool().picker);
 	const plan = new PlanForm(form, rules, utc, NOW);
 	const viewer = viewerStub();
 	const tabs = { set: vi.fn() };

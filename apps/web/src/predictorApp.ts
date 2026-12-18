@@ -137,10 +137,13 @@ export class PredictorApp {
 		this.map.showLaunch(this.form.read());
 	}
 
-	private dropLaunchSite({ latitude, longitude }: Position): void {
-		if (this.prediction) {
-			return;
+	private dropLaunchSite(position: Position): void {
+		if (!this.prediction) {
+			this.moveLaunchSite(position);
 		}
+	}
+
+	moveLaunchSite({ latitude, longitude }: Position): void {
 		this.form.moveTo(Number(latitude.toFixed(4)), Number(longitude.toFixed(4)));
 		this.map.setLaunch(this.form.read());
 	}

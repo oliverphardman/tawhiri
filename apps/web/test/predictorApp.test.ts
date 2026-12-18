@@ -263,6 +263,17 @@ describe("PredictorApp", () => {
 		expect(map.setLaunch).toHaveBeenCalledWith(form.read());
 	});
 
+	it("moves the launch site on request even while a prediction is shown", async () => {
+		const { app, map, form } = setUp();
+		app.start();
+		await app.predict();
+
+		app.moveLaunchSite({ latitude: 1.23456, longitude: 2 });
+
+		expect(form.read()).toMatchObject({ latitude: 1.2346, longitude: 2 });
+		expect(map.setLaunch).toHaveBeenCalledWith(form.read());
+	});
+
 	it("ignores map clicks while a prediction is shown", async () => {
 		const { app, map, form } = setUp();
 		app.start();

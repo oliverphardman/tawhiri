@@ -24,6 +24,13 @@ loop edit rules
     User -> RegionLayer : click to add corners,\ndrag to move
     RegionLayer -> RuleBuilder : vertices
   end
+  opt a condition or the launch site has a position to fill
+    User -> RuleBuilder : Pick on map
+    RuleBuilder -> Map : pick(picked)
+    note right: the fields are outlined and\nthe cursor is a crosshair\nuntil Escape or another pick
+    User -> Map : click
+    Map -> RuleBuilder : position, written into\nthe latitude and longitude
+  end
   RuleBuilder -> RegionLayer : show(overlays(rules, launch))
 end
 

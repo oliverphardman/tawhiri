@@ -83,11 +83,14 @@ export type ApiWhen =
 export interface ApiCondition {
 	parameter: string;
 	comparator: string;
-	value: number | string | [number | string, number | string] | ApiRegion;
+	value:
+		number | string | [number | string, number | string] | ApiRegion | ApiPoint;
 	reference?: ApiReference;
 	when?: ApiWhen;
 	where?: ApiRegion;
 	quantifier?: "all" | "any";
+	/** How the condition combines with the one before it. */
+	join?: "and" | "or";
 }
 
 export interface ApiRule {

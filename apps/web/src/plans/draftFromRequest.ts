@@ -129,6 +129,8 @@ function conditionDraft(condition: ApiCondition): ConditionDraft {
 	const { value } = condition;
 	if (shape === "region") {
 		draft.region = regionDraft(value as ApiRegion);
+	} else if (shape === "point") {
+		draft.point = referenceDraft(value as ApiReference);
 	} else if (shape === "range") {
 		const [low, high] = value as [number | string, number | string];
 		draft.value = text(low);
@@ -144,6 +146,7 @@ function conditionDraft(condition: ApiCondition): ConditionDraft {
 		draft.where = { kind: "region", region: regionDraft(condition.where) };
 	}
 	draft.quantifier = condition.quantifier ?? "";
+	draft.join = condition.join ?? "and";
 	return draft;
 }
 

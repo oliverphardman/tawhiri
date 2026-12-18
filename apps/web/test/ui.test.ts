@@ -12,6 +12,7 @@ import { bindOptionsDialog } from "../src/ui/optionsDialog.ts";
 import { SidePanel } from "../src/ui/sidePanel.ts";
 import { SitesDialog } from "../src/ui/sitesDialog.ts";
 import { click, input, loadPage, paste, type, utc } from "./page.ts";
+import { pointTool } from "./pointTool.ts";
 
 beforeEach(loadPage);
 
@@ -19,6 +20,23 @@ const providerBox = (name: string) =>
 	byId("providers").querySelector<HTMLInputElement>(`[value="${name}"]`);
 
 describe("LaunchForm", () => {
+	it("picks the launch position from the map when its toggle is pressed", () => {
+		const form = new LaunchForm(utc);
+		const map = pointTool();
+		const picked = vi.fn();
+
+		form.addPicker(map.picker, picked);
+		const toggle = byId("latitude")
+			.closest(".field-row")
+			?.nextElementSibling?.querySelector<HTMLButtonElement>("button.pick");
+		toggle?.click();
+		map.click({ latitude: 51.5, longitude: -0.1 });
+
+		expect(picked).toHaveBeenCalledWith({ latitude: 51.5, longitude: -0.1 });
+		expect(byId("latitude").classList.contains("picking")).toBe(true);
+		expect(byId("longitude").classList.contains("picking")).toBe(true);
+	});
+
 	it("launches now until a time is typed, and again once it is cleared", () => {
 		const form = new LaunchForm(utc);
 		expect(form.read().time).toBeNull();
