@@ -3,16 +3,15 @@ import type { Weekday } from "../src/api/types.ts";
 import {
 	newCircle,
 	newRule,
-	newTest,
-	newWhenLimit,
+	newCondition,
 	type PlanDraft,
 	type WindowDraft,
 } from "../src/plans/draft.ts";
-import { buildPlanRequest } from "../src/plans/planRequest.ts";
+import { buildCondition, buildPlanRequest } from "../src/plans/planRequest.ts";
 import { buildWindow } from "../src/plans/window.ts";
 import { InvalidSettings } from "../src/prediction/settings.ts";
 import { TimeZone } from "../src/time/timeZone.ts";
-import { buildCondition, condition, rowsOf } from "./conditions.ts";
+import { condition } from "./conditions.ts";
 import { NOW } from "./fixtures.ts";
 import { utc } from "./page.ts";
 
@@ -279,41 +278,25 @@ describe("conditions", () => {
 		expect(() =>
 			buildCondition({
 				...unset,
-				test: {
-					...unset.test,
-					point: { type: "point", latitude: "91", longitude: "0" },
-				},
+				point: { type: "point", latitude: "91", longitude: "0" },
 			}),
 		).toThrow("not a valid position");
 	});
 
-	it("writes the distance from the launch point at landing", () => {
+	it("writes the distance from the launch point", () => {
 		expect(
 			buildCondition(
-				condition({
-					parameter: "distance",
-					comparator: "lte",
-					value: "5",
-				}),
+				condition({ parameter: "distance", comparator: "lte", value: "5" }),
 			),
-		).toEqual({
-			parameter: "distance",
-			comparator: "lte",
-			value: 5,
-			when: {
-				kind: "relative",
-				start: { stage: "land", offset: 0 },
-			},
-		});
+		).toEqual({ parameter: "distance", comparator: "lte", value: 5 });
 	});
 
-	it("omits what applies everywhere and always", () => {
+	it("omits the default of every point", () => {
 		const built = buildCondition(
 			condition({
 				parameter: "east_velocity",
 				comparator: "gte",
 				value: "0",
-				when: { kind: "always" },
 			}),
 		);
 
@@ -331,7 +314,6 @@ describe("conditions", () => {
 				comparator: "between",
 				value: "300",
 				upper: "60",
-				when: { kind: "always" },
 			}),
 		);
 
@@ -345,7 +327,6 @@ describe("conditions", () => {
 				comparator: "between",
 				value: "10:00",
 				upper: "14:30",
-				when: { kind: "at", moment: { stage: "launch", offset: "0" } },
 			}),
 		);
 
@@ -376,27 +357,31 @@ describe("conditions", () => {
 		).not.toHaveProperty("reference");
 	});
 
-	it("describes a span between two stages, with offsets", () => {
+	it("asks for some point only in a then condition", () => {
+		const some = condition({ value: "1", quantifier: "any" });
+
+		expect(buildCondition(some).quantifier).toBe("any");
+		expect(buildCondition(some, "if")).not.toHaveProperty("quantifier");
+		expect(buildCondition(condition({ value: "1" }))).not.toHaveProperty(
+			"quantifier",
+		);
+	});
+
+	it("names a stage", () => {
 		const built = buildCondition(
-			condition({
-				parameter: "altitude",
-				comparator: "gt",
-				value: "1000",
-				when: {
-					kind: "between",
-					start: { stage: "burst", offset: "-600" },
-					end: { stage: "land", offset: "0" },
-				},
-				quantifier: "all",
-			}),
+			condition({ parameter: "stage", comparator: "eq", value: "float" }),
 		);
 
-		expect(built.when).toEqual({
-			kind: "relative",
-			start: { stage: "burst", offset: -600 },
-			end: { stage: "land", offset: 0 },
+		expect(built).toEqual({
+			parameter: "stage",
+			comparator: "eq",
+			value: "float",
 		});
-		expect(built.quantifier).toBe("all");
+		expect(() =>
+			buildCondition(
+				condition({ parameter: "stage", comparator: "eq", value: "5" }),
+			),
+		).toThrow("Choose a stage.");
 	});
 
 	it("describes a circle or a drawn area for position", () => {
@@ -435,16 +420,6 @@ describe("conditions", () => {
 		[{ value: "" }, /must be a number/],
 		[{ value: "far" }, /must be a number/],
 		[{ parameter: "time_of_day", value: "late" }, /The time must be a number/],
-		[
-			{
-				value: "5",
-				when: {
-					kind: "at" as const,
-					moment: { stage: "land" as const, offset: "" },
-				},
-			},
-			/offset must be a number/,
-		],
 		[
 			{
 				value: "1",
@@ -488,7 +463,7 @@ describe("rules", () => {
 		const third = condition({ value: "7" });
 
 		const [built] = build({
-			rules: [{ conditions: [], requirements: rowsOf(first, second, third) }],
+			rules: [{ conditions: [], requirements: [first, second, third] }],
 		}).rules;
 
 		expect(built?.then.map((c) => c.join)).toEqual([
@@ -500,21 +475,19 @@ describe("rules", () => {
 
 	it("chains the conditions of if and then", () => {
 		const rule = {
-			conditions: rowsOf(
+			conditions: [
 				condition({
 					parameter: "weekday",
 					comparator: "eq",
 					value: "0",
-					when: { kind: "always" },
 				}),
 				condition({
 					parameter: "altitude",
 					comparator: "gt",
 					value: "1",
-					when: { kind: "always" },
 				}),
-			),
-			requirements: rowsOf(condition({ value: "5" })),
+			],
+			requirements: [condition({ value: "5" })],
 		};
 
 		const [built] = build({ rules: [rule] }).rules;
@@ -528,10 +501,7 @@ describe("rules", () => {
 			newRule(),
 			{
 				conditions: [],
-				requirements: rowsOf(
-					condition({ value: "5" }),
-					condition({ value: "" }),
-				),
+				requirements: [condition({ value: "5" }), condition({ value: "" })],
 			},
 		];
 
@@ -541,7 +511,7 @@ describe("rules", () => {
 		expect(() =>
 			build({
 				rules: [
-					{ ...newRule(), requirements: rowsOf(condition({ value: "5" })) },
+					{ ...newRule(), requirements: [condition({ value: "5" })] },
 					rules[1] as never,
 				],
 			}),
@@ -551,7 +521,7 @@ describe("rules", () => {
 	it("limits the number of rules and conditions", () => {
 		const ok = {
 			conditions: [],
-			requirements: rowsOf(condition({ value: "5" })),
+			requirements: [condition({ value: "5" })],
 		};
 
 		expect(() => build({ rules: Array(11).fill(ok) })).toThrow(
@@ -562,58 +532,11 @@ describe("rules", () => {
 				rules: [
 					{
 						...ok,
-						conditions: Array(11).fill({ ...newTest(), value: "1" }),
+						conditions: Array(11).fill({ ...newCondition(), value: "1" }),
 					},
 				],
 			}),
 		).toThrow(/at most 10 if conditions/);
-	});
-
-	it("applies a limit to the conditions below it, until another replaces it", () => {
-		const rule = {
-			conditions: [],
-			requirements: [
-				newWhenLimit({ kind: "at", moment: { stage: "burst", offset: "0" } }),
-				{ ...newTest(), value: "1" },
-				{ ...newTest(), value: "2" },
-				newWhenLimit({ kind: "always" }),
-				{ kind: "quantifier", quantifier: "any" },
-				{ ...newTest(), value: "3" },
-			],
-		} as const;
-
-		const [built] = build({ rules: [rule as never] }).rules;
-
-		expect(built?.then.map((c) => c.when?.kind)).toEqual([
-			"relative",
-			"relative",
-			undefined,
-		]);
-		expect(built?.then.map((c) => c.quantifier)).toEqual([
-			undefined,
-			undefined,
-			"any",
-		]);
-	});
-
-	it("builds a condition from each test only, not from a limit", () => {
-		const rule = {
-			conditions: [newWhenLimit(), { ...newTest(), value: "1" }],
-			requirements: [{ ...newTest(), value: "1" }],
-		};
-
-		const [built] = build({ rules: [rule] }).rules;
-
-		expect(built?.if).toHaveLength(1);
-		expect(built?.then[0]?.when).toBeUndefined();
-	});
-
-	it("needs a then condition, not only a limit", () => {
-		expect(() =>
-			build({
-				rules: [{ conditions: [], requirements: [newWhenLimit()] }],
-			}),
-		).toThrow(/needs a "then"/);
 	});
 
 	it("needs a then condition", () => {

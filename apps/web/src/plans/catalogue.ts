@@ -10,6 +10,8 @@ export interface ParameterInfo {
 	hasReference?: boolean;
 	/** Whether the value may be a time such as 14:30. */
 	clock?: boolean;
+	/** The names the value is chosen from, in order, when it is not a number. */
+	choices?: readonly (readonly [name: string, label: string])[];
 }
 
 export interface ComparatorInfo {
@@ -21,6 +23,17 @@ export interface ComparatorInfo {
 
 export const PARAMETERS: readonly ParameterInfo[] = [
 	{ name: "altitude", label: "Altitude", unit: "m", kind: "linear" },
+	{
+		name: "stage",
+		label: "Stage",
+		unit: "",
+		kind: "linear",
+		choices: [
+			["ascent", "ascent"],
+			["float", "float"],
+			["descent", "descent"],
+		],
+	},
 	{ name: "position", label: "Position", unit: "", kind: "position" },
 	{
 		name: "distance",
@@ -141,6 +154,10 @@ export function comparatorInfo(name: string): ComparatorInfo {
 }
 
 export function comparatorsFor(parameter: string): readonly ComparatorInfo[] {
-	const { kind } = parameterInfo(parameter);
-	return COMPARATORS.filter((comparator) => comparator.kinds.includes(kind));
+	const { kind, choices } = parameterInfo(parameter);
+	return COMPARATORS.filter(
+		(comparator) =>
+			comparator.kinds.includes(kind) &&
+			!(choices && comparator.shape === "range"),
+	);
 }

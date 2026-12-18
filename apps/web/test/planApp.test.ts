@@ -461,39 +461,6 @@ describe("PlanApp elapsed dates", () => {
 
 		expect(client.createPlan).toHaveBeenCalledTimes(1);
 	});
-
-	it("says so, and leaves the form alone, for a plan it cannot show", async () => {
-		const { app, client, tabs, viewer } = setUp();
-		const request = planRequest({
-			rules: [
-				{
-					if: [],
-					then: [
-						{
-							parameter: "altitude",
-							comparator: "gt",
-							value: 1,
-							where: {
-								shape: "circle",
-								center: "launch",
-								min_km: 0,
-								max_km: 5,
-							},
-						},
-					],
-				},
-			],
-		});
-		client.plan.mockResolvedValue(planStatus({ request }));
-
-		await app.open(PLAN_ID, null);
-		await app.load(request, true);
-
-		expect(byId("toasts").textContent).toMatch(/can no longer be edited/);
-		expect(tabs.set).not.toHaveBeenCalled();
-		expect(client.createPlan).not.toHaveBeenCalled();
-		expect(viewer.show).not.toHaveBeenCalled();
-	});
 });
 
 describe("PlanApp opening a plan", () => {

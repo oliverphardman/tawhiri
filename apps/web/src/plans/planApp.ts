@@ -95,9 +95,7 @@ export class PlanApp {
 	/** Fills in the form from a plan, and runs it unless it has dates to update. */
 	async load(request: PlanRequest, run: boolean): Promise<void> {
 		this.toaster.clear();
-		if (!this.fill(request)) {
-			return;
-		}
+		this.fill(request);
 		if (!this.flagElapsed() && run) {
 			await this.search();
 		}
@@ -111,9 +109,7 @@ export class PlanApp {
 		let replaced = false;
 		try {
 			const status = await this.client.plan(planId);
-			if (!this.fill(status.request)) {
-				return;
-			}
+			this.fill(status.request);
 			const finished = await this.finish(status, request);
 			if (finished) {
 				await this.showSet(finished, request, flightId);
@@ -136,21 +132,10 @@ export class PlanApp {
 		}
 	}
 
-	private fill(request: PlanRequest): boolean {
-		let draft;
-		try {
-			draft = draftFromRequest(request, this.zone, this.timing.clock());
-		} catch (error) {
-			if (!(error instanceof InvalidSettings)) {
-				throw error;
-			}
-			this.toaster.fail(error.message);
-			return false;
-		}
+	private fill(request: PlanRequest): void {
 		this.tabs.set("advanced");
-		this.plan.apply(draft);
+		this.plan.apply(draftFromRequest(request, this.zone, this.timing.clock()));
 		this.planId = null;
-		return true;
 	}
 
 	/** Highlights dates that have passed, and says whether there were any. */

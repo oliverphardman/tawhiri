@@ -75,8 +75,7 @@ package plans {
   class "parameters, comparators" as Catalogue <<registry>>
   class PlanDraft
   class RuleDraft
-  class TestDraft
-  class LimitDraft <<when | quantifier>>
+  class ConditionDraft
 }
 
 package flights {
@@ -263,9 +262,7 @@ PlanForm --> LaunchForm
 PlanForm --> RuleBuilder
 PlanForm ..> PlanDraft
 PlanDraft *-- RuleDraft
-RuleDraft *-- TestDraft
-RuleDraft *-- LimitDraft
-note on link: a limit applies to the tests below it,\nuntil another limit of its kind replaces it
+RuleDraft *-- ConditionDraft
 RuleBuilder ..> RuleDraft
 RuleBuilder ..> Catalogue
 RuleBuilder --> RegionTool
