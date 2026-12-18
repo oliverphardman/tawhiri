@@ -177,9 +177,6 @@ export function buildCondition(
 	if (when) {
 		condition.when = when;
 	}
-	if (scope.where.kind === "region") {
-		condition.where = region(scope.where.region);
-	}
 	if (scope.quantifier) {
 		condition.quantifier = scope.quantifier;
 	}
@@ -252,19 +249,5 @@ function buildWhen(draft: WhenDraft): ApiWhen | null {
 				start: moment(draft.start),
 				end: moment(draft.end),
 			};
-		case "clock": {
-			for (const time of [draft.startTime, draft.endTime]) {
-				if (!CLOCK_TIME.test(time.trim())) {
-					throw new InvalidSettings("Times of day must be written as HH:MM.");
-				}
-			}
-			return {
-				kind: "absolute",
-				start_time: draft.startTime.trim().padStart(5, "0"),
-				end_time: draft.endTime.trim().padStart(5, "0"),
-				...(draft.date && { dates: [draft.date] }),
-				...(draft.weekdays.length > 0 && { weekdays: draft.weekdays }),
-			};
-		}
 	}
 }

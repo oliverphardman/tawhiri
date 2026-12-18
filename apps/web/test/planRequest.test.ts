@@ -399,31 +399,6 @@ describe("conditions", () => {
 		expect(built.quantifier).toBe("all");
 	});
 
-	it("describes a time of day, optionally on a date or weekdays", () => {
-		const built = buildCondition(
-			condition({
-				parameter: "altitude",
-				comparator: "gt",
-				value: "0",
-				when: {
-					kind: "clock",
-					startTime: "9:00",
-					endTime: "14:00",
-					date: "2026-05-04",
-					weekdays: ["mon", "thu"],
-				},
-			}),
-		);
-
-		expect(built.when).toEqual({
-			kind: "absolute",
-			start_time: "09:00",
-			end_time: "14:00",
-			dates: ["2026-05-04"],
-			weekdays: ["mon", "thu"],
-		});
-	});
-
 	it("describes a circle or a drawn area for position", () => {
 		const circle = buildCondition(
 			condition({
@@ -454,19 +429,6 @@ describe("conditions", () => {
 			}),
 		);
 		expect(polygon.value).toMatchObject({ shape: "polygon" });
-	});
-
-	it("limits where in the flight a condition applies", () => {
-		const built = buildCondition(
-			condition({
-				parameter: "altitude",
-				comparator: "gte",
-				value: "10000",
-				where: { kind: "region", region: { ...newCircle(), maxKm: "20" } },
-			}),
-		);
-
-		expect(built.where).toMatchObject({ shape: "circle", max_km: 20 });
 	});
 
 	it.each([
@@ -513,19 +475,6 @@ describe("conditions", () => {
 				region: { ...newCircle(), minKm: "9", maxKm: "5" },
 			},
 			/distances must run/,
-		],
-		[
-			{
-				value: "5",
-				when: {
-					kind: "clock" as const,
-					startTime: "late",
-					endTime: "14:00",
-					date: "",
-					weekdays: [],
-				},
-			},
-			/HH:MM/,
 		],
 	])("rejects %j", (overrides, message) => {
 		expect(() => buildCondition(condition(overrides))).toThrow(message);
@@ -629,10 +578,6 @@ describe("rules", () => {
 				{ ...newTest(), value: "2" },
 				newWhenLimit({ kind: "always" }),
 				{ kind: "quantifier", quantifier: "any" },
-				{
-					kind: "where",
-					where: { kind: "region", region: { ...newCircle(), maxKm: "5" } },
-				},
 				{ ...newTest(), value: "3" },
 			],
 		} as const;
@@ -648,11 +593,6 @@ describe("rules", () => {
 			undefined,
 			undefined,
 			"any",
-		]);
-		expect(built?.then.map((c) => c.where?.shape)).toEqual([
-			undefined,
-			undefined,
-			"circle",
 		]);
 	});
 

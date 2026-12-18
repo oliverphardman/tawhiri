@@ -17,7 +17,6 @@ export interface Condition {
 /** A test that is about the landing, unless the overrides say otherwise. */
 export function condition({
 	when,
-	where,
 	quantifier,
 	...test
 }: Partial<TestDraft> & Partial<Scope> = {}): Condition {
@@ -26,7 +25,6 @@ export function condition({
 		scope: {
 			...newScope(),
 			when: when ?? { kind: "at", moment: newMoment() },
-			...(where && { where }),
 			...(quantifier && { quantifier }),
 		},
 	};
@@ -42,9 +40,6 @@ export function rowsOf(...conditions: Condition[]): ConditionDraft[] {
 		const rows: ConditionDraft[] = [];
 		if (differ(scope.when, current.when)) {
 			rows.push({ kind: "when", when: scope.when });
-		}
-		if (differ(scope.where, current.where)) {
-			rows.push({ kind: "where", where: scope.where });
 		}
 		if (scope.quantifier !== current.quantifier) {
 			rows.push({ kind: "quantifier", quantifier: scope.quantifier });

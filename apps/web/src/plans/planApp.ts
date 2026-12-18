@@ -7,7 +7,6 @@ import type { LaunchForm } from "../ui/launchForm.ts";
 import type { Mode } from "../ui/modeTabs.ts";
 import type { PlanForm } from "../ui/planForm.ts";
 import type { ResultsPanel } from "../ui/resultsPanel.ts";
-import type { RuleBuilder } from "../ui/ruleBuilder.ts";
 import type { Toaster } from "../ui/toaster.ts";
 import { draftFromRequest } from "./draftFromRequest.ts";
 import { elapsedDates, hasElapsed } from "./elapsedDates.ts";
@@ -41,7 +40,6 @@ export class PlanApp {
 		private readonly client: PlanClient,
 		private readonly form: LaunchForm,
 		private readonly plan: PlanForm,
-		private readonly rules: Pick<RuleBuilder, "highlight">,
 		private readonly results: ResultsPanel,
 		private readonly toaster: Toaster,
 		private readonly viewer: Pick<
@@ -97,7 +95,9 @@ export class PlanApp {
 	/** Fills in the form from a plan, and runs it unless it has dates to update. */
 	async load(request: PlanRequest, run: boolean): Promise<void> {
 		this.toaster.clear();
-		this.fill(request);
+		if (!this.fill(request)) {
+			return;
+		}
 		if (!this.flagElapsed() && run) {
 			await this.search();
 		}
@@ -111,7 +111,9 @@ export class PlanApp {
 		let replaced = false;
 		try {
 			const status = await this.client.plan(planId);
-			this.fill(status.request);
+			if (!this.fill(status.request)) {
+				return;
+			}
 			const finished = await this.finish(status, request);
 			if (finished) {
 				await this.showSet(finished, request, flightId);
@@ -134,10 +136,21 @@ export class PlanApp {
 		}
 	}
 
-	private fill(request: PlanRequest): void {
+	private fill(request: PlanRequest): boolean {
+		let draft;
+		try {
+			draft = draftFromRequest(request, this.zone, this.timing.clock());
+		} catch (error) {
+			if (!(error instanceof InvalidSettings)) {
+				throw error;
+			}
+			this.toaster.fail(error.message);
+			return false;
+		}
 		this.tabs.set("advanced");
-		this.plan.apply(draftFromRequest(request, this.zone, this.timing.clock()));
+		this.plan.apply(draft);
 		this.planId = null;
+		return true;
 	}
 
 	/** Highlights dates that have passed, and says whether there were any. */
@@ -148,7 +161,6 @@ export class PlanApp {
 			this.timing.clock(),
 		);
 		this.plan.highlight(elapsed.fields);
-		this.rules.highlight(elapsed.whens);
 		if (!hasElapsed(elapsed)) {
 			return false;
 		}

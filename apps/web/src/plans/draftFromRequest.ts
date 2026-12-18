@@ -9,6 +9,7 @@ import type {
 	PlanRequest,
 	Weekday,
 } from "../api/types.ts";
+import { InvalidSettings } from "../prediction/settings.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import { comparatorInfo, parameterInfo } from "./catalogue.ts";
 import {
@@ -29,6 +30,8 @@ import {
 	type WindowDraft,
 } from "./draft.ts";
 
+const UNSUPPORTED =
+	"This plan limits a condition to an area or a time of day, which can no longer be edited here. Use a position or time of day condition instead.";
 const DAY = 86_400_000;
 const SECONDS_PER_HOUR = 3600;
 const CLOCK_WITH_SECONDS = /^(\d\d:\d\d):\d\d$/;
@@ -129,19 +132,16 @@ function ruleDraft(rule: ApiRule): RuleDraft {
 function rows(conditions: readonly ApiCondition[]): ConditionDraft[] {
 	let scope = newScope();
 	return conditions.flatMap((condition) => {
+		if (condition.where) {
+			throw new InvalidSettings(UNSUPPORTED);
+		}
 		const wanted: Scope = {
 			when: whenDraft(condition.when),
-			where: condition.where
-				? { kind: "region", region: regionDraft(condition.where) }
-				: { kind: "anywhere" },
 			quantifier: condition.quantifier ?? "",
 		};
 		const limits: LimitDraft[] = [];
 		if (!same(wanted.when, scope.when)) {
 			limits.push({ kind: "when", when: wanted.when });
-		}
-		if (!same(wanted.where, scope.where)) {
-			limits.push({ kind: "where", where: wanted.where });
 		}
 		if (wanted.quantifier !== scope.quantifier) {
 			limits.push({ kind: "quantifier", quantifier: wanted.quantifier });
@@ -221,13 +221,7 @@ function whenDraft(when: ApiWhen | undefined): WhenDraft {
 		return { kind: "always" };
 	}
 	if (when.kind === "absolute") {
-		return {
-			kind: "clock",
-			startTime: clock(when.start_time),
-			endTime: clock(when.end_time),
-			date: when.dates?.[0] ?? "",
-			weekdays: [...(when.weekdays ?? [])],
-		};
+		throw new InvalidSettings(UNSUPPORTED);
 	}
 	return when.end
 		? {

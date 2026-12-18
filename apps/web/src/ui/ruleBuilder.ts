@@ -21,7 +21,6 @@ import {
 	type ReferenceDraft,
 	type RuleDraft,
 	type WhenDraft,
-	type WhereDraft,
 } from "../plans/draft.ts";
 import { MAX_CONDITIONS, MAX_RULES } from "../plans/planRequest.ts";
 import {
@@ -50,12 +49,6 @@ const WHEN_KINDS: readonly Choice<WhenDraft["kind"]>[] = [
 	["always", "Throughout the flight"],
 	["at", "At a stage of the flight"],
 	["between", "Between two stages"],
-	["clock", "During a time of day (UTC)"],
-];
-
-const WHERE_KINDS: readonly Choice<WhereDraft["kind"]>[] = [
-	["anywhere", "Anywhere"],
-	["region", "Only within an area"],
 ];
 
 const QUANTIFIERS: readonly Choice<Quantifier>[] = [
@@ -72,8 +65,7 @@ const JOINS: readonly Choice<Join>[] = [
 /** Limits sit among the parameters, and apply to the conditions below them. */
 const LIMIT_PREFIX = "limit:";
 const LIMITS: readonly Choice<string>[] = [
-	[`${LIMIT_PREFIX}when`, "When (limits the conditions below)"],
-	[`${LIMIT_PREFIX}where`, "Where (limits the conditions below)"],
+	[`${LIMIT_PREFIX}when`, "Stage (limits the conditions below)"],
 	[`${LIMIT_PREFIX}quantifier`, "How often (limits the conditions below)"],
 ];
 
@@ -86,7 +78,6 @@ export class RuleBuilder {
 	private readonly add = byId<HTMLButtonElement>("add-rule");
 	private readonly listeners: (() => void)[] = [];
 	private readonly editing: RegionHandlers["editing"] = { stop: null };
-	private readonly elapsed = new Set<WhenDraft>();
 
 	constructor(
 		private readonly tool: RegionTool,
@@ -116,13 +107,6 @@ export class RuleBuilder {
 		this.rules = rules;
 		this.render();
 		this.changed();
-	}
-
-	/** Marks the dates of these conditions as needing to be changed. */
-	highlight(whens: readonly WhenDraft[]): void {
-		this.elapsed.clear();
-		whens.forEach((when) => this.elapsed.add(when));
-		this.render();
 	}
 
 	private changed(): void {
@@ -269,11 +253,6 @@ export class RuleBuilder {
 		switch (choice) {
 			case `${LIMIT_PREFIX}when`:
 				return newWhenLimit();
-			case `${LIMIT_PREFIX}where`:
-				return {
-					kind: "where",
-					where: { kind: "region", region: { shape: "polygon", vertices: [] } },
-				};
 			case `${LIMIT_PREFIX}quantifier`:
 				return { kind: "quantifier", quantifier: "all" };
 		}
@@ -347,8 +326,6 @@ export class RuleBuilder {
 		switch (limit.kind) {
 			case "when":
 				return this.whenControls(limit);
-			case "where":
-				return this.whereControls(limit);
 			case "quantifier":
 				return [
 					selectOf(
@@ -442,42 +419,6 @@ export class RuleBuilder {
 		];
 	}
 
-	private whereControls(
-		limit: Extract<LimitDraft, { kind: "where" }>,
-	): HTMLElement[] {
-		const controls: HTMLElement[] = [
-			selectOf(
-				WHERE_KINDS,
-				limit.where.kind,
-				(kind) => {
-					this.editing.stop?.();
-					limit.where =
-						kind === "anywhere"
-							? { kind }
-							: {
-									kind,
-									region: { shape: "polygon", vertices: [] },
-								};
-					this.rerender();
-				},
-				"Where",
-			),
-		];
-		if (limit.where.kind === "region") {
-			const where = limit.where;
-			controls.push(
-				regionControls(
-					where.region,
-					["circle", "polygon"],
-					this.handlers((region) => {
-						where.region = region;
-					}),
-				),
-			);
-		}
-		return controls;
-	}
-
 	private whenView(when: WhenDraft): HTMLElement[] {
 		switch (when.kind) {
 			case "always":
@@ -489,51 +430,7 @@ export class RuleBuilder {
 					this.momentView(when.start, "From"),
 					this.momentView(when.end, "To"),
 				];
-			case "clock":
-				return [
-					line(
-						numberInput(
-							when.startTime,
-							(value) => {
-								when.startTime = value;
-								this.changed();
-							},
-							"Start time",
-							{ type: "time" },
-						),
-						"to",
-						numberInput(
-							when.endTime,
-							(value) => {
-								when.endTime = value;
-								this.changed();
-							},
-							"End time",
-							{ type: "time" },
-						),
-					),
-					line("On", this.dateInput(when)),
-					weekdayChecks(when.weekdays, () => this.changed()),
-				];
 		}
-	}
-
-	private dateInput(when: Extract<WhenDraft, { kind: "clock" }>): HTMLElement {
-		const input = numberInput(
-			when.date,
-			(value) => {
-				when.date = value;
-				this.elapsed.delete(when);
-				input.removeAttribute("aria-invalid");
-				this.changed();
-			},
-			"Date, or blank for every day",
-			{ type: "date" },
-		);
-		if (this.elapsed.has(when)) {
-			input.setAttribute("aria-invalid", "true");
-		}
-		return input;
 	}
 
 	private momentView(moment: MomentDraft, prefix: string): HTMLElement {
@@ -570,8 +467,6 @@ function whenOf(kind: WhenDraft["kind"]): WhenDraft {
 			return { kind, moment: newMoment("land") };
 		case "between":
 			return { kind, start: newMoment("launch"), end: newMoment("land") };
-		case "clock":
-			return { kind, startTime: "", endTime: "", date: "", weekdays: [] };
 	}
 }
 

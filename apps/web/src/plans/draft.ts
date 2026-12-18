@@ -38,19 +38,7 @@ export type RegionDraft = CircleDraft | PolygonDraft;
 export type WhenDraft =
 	| { kind: "always" }
 	| { kind: "at"; moment: MomentDraft }
-	| { kind: "between"; start: MomentDraft; end: MomentDraft }
-	| {
-			kind: "clock";
-			/** UTC, as HH:MM. */
-			startTime: string;
-			endTime: string;
-			/** A UTC date, or blank for every day. */
-			date: string;
-			weekdays: Weekday[];
-	  };
-
-export type WhereDraft =
-	{ kind: "anywhere" } | { kind: "region"; region: RegionDraft };
+	| { kind: "between"; start: MomentDraft; end: MomentDraft };
 
 export type Join = "and" | "or";
 export type Quantifier = "" | "all" | "any";
@@ -58,7 +46,6 @@ export type Quantifier = "" | "all" | "any";
 /** Which part of the flight the conditions that follow it are about. */
 export interface Scope {
 	when: WhenDraft;
-	where: WhereDraft;
 	quantifier: Quantifier;
 }
 
@@ -81,7 +68,6 @@ export interface TestDraft {
 /** Changes the part of the flight that the conditions below it are about. */
 export type LimitDraft =
 	| { kind: "when"; when: WhenDraft }
-	| { kind: "where"; where: WhereDraft }
 	| { kind: "quantifier"; quantifier: Quantifier };
 
 export type ConditionDraft = TestDraft | LimitDraft;
@@ -137,7 +123,6 @@ export const newCircle = (): CircleDraft => ({
 
 export const newScope = (): Scope => ({
 	when: { kind: "always" },
-	where: { kind: "anywhere" },
 	quantifier: "",
 });
 
@@ -164,8 +149,6 @@ export function limitedBy(scope: Scope, limit: LimitDraft): Scope {
 	switch (limit.kind) {
 		case "when":
 			return { ...scope, when: limit.when };
-		case "where":
-			return { ...scope, where: limit.where };
 		case "quantifier":
 			return { ...scope, quantifier: limit.quantifier };
 	}

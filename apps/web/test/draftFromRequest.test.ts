@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlanRequest } from "../src/api/types.ts";
 import { draftFromRequest } from "../src/plans/draftFromRequest.ts";
-import {
-	newCircle,
-	type PlanDraft,
-	type RuleDraft,
-} from "../src/plans/draft.ts";
+import type { PlanDraft, RuleDraft } from "../src/plans/draft.ts";
 import { buildPlanRequest } from "../src/plans/planRequest.ts";
 import { TimeZone } from "../src/time/timeZone.ts";
 import { condition, rowsOf } from "./conditions.ts";
@@ -30,13 +26,6 @@ const rules: RuleDraft[] = [
 				comparator: "between",
 				value: "10:00",
 				upper: "14:30",
-				when: {
-					kind: "clock",
-					startTime: "09:00",
-					endTime: "17:00",
-					date: "2026-05-04",
-					weekdays: ["mon", "wed"],
-				},
 			}),
 		),
 		requirements: rowsOf(
@@ -49,10 +38,6 @@ const rules: RuleDraft[] = [
 					kind: "between",
 					start: { stage: "launch", offset: "0" },
 					end: { stage: "land", offset: "0" },
-				},
-				where: {
-					kind: "region",
-					region: { ...newCircle(), minKm: "2", maxKm: "40" },
 				},
 			}),
 			condition({
@@ -172,11 +157,6 @@ describe("draftFromRequest", () => {
 							parameter: "time_of_day",
 							comparator: "gte",
 							value: "10:00:00",
-							when: {
-								kind: "absolute",
-								start_time: "09:00:00",
-								end_time: "10:00:00",
-							},
 						},
 					],
 				},
@@ -191,12 +171,9 @@ describe("draftFromRequest", () => {
 			endTime: "17:00",
 			intervalMinutes: "60",
 		});
-		const [limit, test] = shown.rules[0]?.requirements ?? [];
-		expect(limit).toMatchObject({
-			kind: "when",
-			when: { startTime: "09:00", endTime: "10:00" },
-		});
-		expect(test).toMatchObject({ kind: "test", value: "10:00" });
+		expect(shown.rules[0]?.requirements).toMatchObject([
+			{ kind: "test", value: "10:00" },
+		]);
 	});
 
 	describe("limits", () => {
@@ -237,18 +214,29 @@ describe("draftFromRequest", () => {
 			);
 		});
 
-		it("adds limits for where and how often, which are not about when", () => {
-			const where = {
-				shape: "circle",
-				center: "launch",
-				min_km: 0,
-				max_km: 5,
-			};
-			expect(rowKinds([altitude({ where, quantifier: "all" })])).toEqual([
-				"where",
+		it("adds a limit for how often", () => {
+			expect(rowKinds([altitude({ quantifier: "all" })])).toEqual([
 				"quantifier",
 				"test",
 			]);
+		});
+
+		it.each([
+			["an area", { where: { shape: "circle", center: "launch", max_km: 5 } }],
+			[
+				"a time of day",
+				{
+					when: {
+						kind: "absolute",
+						start_time: "09:00",
+						end_time: "17:00",
+					},
+				},
+			],
+		])("refuses a condition limited to %s", (_, limit) => {
+			expect(() => rowKinds([altitude(limit)])).toThrow(
+				/can no longer be edited/,
+			);
 		});
 	});
 

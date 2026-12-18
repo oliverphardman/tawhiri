@@ -25,8 +25,6 @@ function regionsOf(row: ConditionDraft): RegionDraft[] {
 			return row.comparator === "inside" || row.comparator === "outside"
 				? [row.region]
 				: [];
-		case "where":
-			return row.where.kind === "region" ? [row.where.region] : [];
 		default:
 			return [];
 	}

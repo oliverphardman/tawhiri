@@ -35,23 +35,13 @@ describe("overlays", () => {
 		]);
 	});
 
-	it("draws regions that limit where a condition applies", () => {
-		const limit: ConditionDraft = {
-			kind: "where",
-			where: { kind: "region", region: { ...newCircle(), maxKm: "20" } },
-		};
-
-		expect(overlays([rule(limit, newTest())], launch)).toHaveLength(1);
-	});
-
-	it("draws nothing for limits on when, or on how often", () => {
+	it("draws nothing for limits on stage, or on how often", () => {
 		expect(
 			overlays(
 				[
 					rule(
 						{ kind: "when", when: { kind: "always" } },
 						{ kind: "quantifier", quantifier: "all" },
-						{ kind: "where", where: { kind: "anywhere" } },
 					),
 				],
 				launch,

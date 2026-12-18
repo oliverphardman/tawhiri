@@ -345,7 +345,7 @@ describe("RuleBuilder", () => {
 		expect(stop).toHaveBeenCalledTimes(1);
 	});
 
-	it("limits the conditions below to a stage, an area and how often", () => {
+	it("limits the conditions below to a stage and how often", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
 
@@ -353,12 +353,7 @@ describe("RuleBuilder", () => {
 		choose("From stage", "burst");
 		fill("Seconds after the stage", "-600");
 		addLimit();
-		choose("Parameter", "limit:where", 2);
-		choose("Where", "region");
-		choose("Kind of region", "circle");
-		fill("Maximum distance in km", "30");
-		addLimit();
-		choose("Parameter", "limit:quantifier", 3);
+		choose("Parameter", "limit:quantifier", 2);
 		choose("How often it must hold", "all");
 
 		expect(limitOf(builder, "when")).toMatchObject({
@@ -368,41 +363,7 @@ describe("RuleBuilder", () => {
 				end: { stage: "land" },
 			},
 		});
-		expect(limitOf(builder, "where")).toMatchObject({
-			where: { kind: "region", region: { shape: "circle", maxKm: "30" } },
-		});
 		expect(limitOf(builder, "quantifier")).toMatchObject({ quantifier: "all" });
-	});
-
-	it("limits to a time of day and weekdays", () => {
-		const { builder } = setUp();
-		byId("add-rule").click();
-
-		choose("When", "clock");
-		fill("Start time", "10:00");
-		fill("End time", "14:00");
-		fill("Date, or blank for every day", "2026-05-04");
-		const monday = byId("rules").querySelector<HTMLInputElement>(
-			'input[type="checkbox"][value="mon"]',
-		) as HTMLInputElement;
-		monday.checked = true;
-		monday.dispatchEvent(new Event("change", { bubbles: true }));
-
-		expect(limitOf(builder, "when")).toMatchObject({
-			when: {
-				kind: "clock",
-				startTime: "10:00",
-				endTime: "14:00",
-				date: "2026-05-04",
-				weekdays: ["mon"],
-			},
-		});
-
-		monday.checked = false;
-		monday.dispatchEvent(new Event("change", { bubbles: true }));
-		expect(limitOf(builder, "when")).toMatchObject({
-			when: { weekdays: [] },
-		});
 	});
 
 	it("shows a limit as a row of its own, picked like a parameter", () => {
@@ -593,53 +554,5 @@ describe("RuleBuilder", () => {
 
 		expect(byId("rules").querySelectorAll("section.rule")).toHaveLength(2);
 		expect(changed).toHaveBeenCalledTimes(2);
-	});
-});
-
-describe("RuleBuilder highlighting", () => {
-	function withDate() {
-		const { builder } = setUp();
-		byId("add-rule").click();
-		const limit = limitOf(builder, "when");
-		if (limit?.kind !== "when") {
-			throw new Error("No limit.");
-		}
-		limit.when = {
-			kind: "clock",
-			startTime: "10:00",
-			endTime: "11:00",
-			date: "2026-01-01",
-			weekdays: [],
-		};
-		builder.set(builder.read());
-		return { builder, when: limit.when };
-	}
-
-	const dateInput = () =>
-		byId("rules").querySelector<HTMLInputElement>('input[type="date"]');
-
-	it("marks the date of a condition until it is changed", () => {
-		const { builder, when } = withDate();
-
-		builder.highlight([when]);
-		expect(dateInput()?.getAttribute("aria-invalid")).toBe("true");
-
-		if (dateInput()) {
-			(dateInput() as HTMLInputElement).value = "2030-01-01";
-			dateInput()?.dispatchEvent(new Event("input", { bubbles: true }));
-		}
-		expect(dateInput()?.hasAttribute("aria-invalid")).toBe(false);
-		expect(limitOf(builder, "when")).toMatchObject({
-			when: { date: "2030-01-01" },
-		});
-	});
-
-	it("marks nothing when nothing is given", () => {
-		const { builder, when } = withDate();
-		builder.highlight([when]);
-
-		builder.highlight([]);
-
-		expect(dateInput()?.hasAttribute("aria-invalid")).toBe(false);
 	});
 });

@@ -76,7 +76,7 @@ package plans {
   class PlanDraft
   class RuleDraft
   class TestDraft
-  class LimitDraft <<when | where | quantifier>>
+  class LimitDraft <<when | quantifier>>
 }
 
 package flights {
