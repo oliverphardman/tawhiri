@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.11.1...v2.12.0) (2026-12-18)
+
+
+### Features
+
+* flight plan finder with async plans, flight sets and exports ([#30](https://github.com/oliverphardman/tawhiri-batch/issues/30)) ([cebf517](https://github.com/oliverphardman/tawhiri-batch/commit/cebf51767ce6d35db618b564b3d601392217e909))
+
 ## [2.11.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.11.0...v2.11.1) (2026-12-17)
 
 
