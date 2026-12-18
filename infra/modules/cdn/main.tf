@@ -30,6 +30,28 @@ resource "aws_cloudfront_cache_policy" "this" {
   }
 }
 
+# The API answers preflight requests, so it has to see the headers that mark them. They stay out
+# of the cache key, which would otherwise hold a copy for every origin.
+resource "aws_cloudfront_origin_request_policy" "this" {
+  name = var.name
+
+  headers_config {
+    header_behavior = "whitelist"
+
+    headers {
+      items = ["Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers"]
+    }
+  }
+
+  cookies_config {
+    cookie_behavior = "none"
+  }
+
+  query_strings_config {
+    query_string_behavior = "all"
+  }
+}
+
 # Any website may call the API. The managed CORS policies allow no request headers, so CloudFront
 # leaves out the CORS header for browsers, which send `priority`.
 resource "aws_cloudfront_response_headers_policy" "this" {
@@ -103,6 +125,7 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = aws_cloudfront_cache_policy.this.id
+    origin_request_policy_id   = aws_cloudfront_origin_request_policy.this.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.this.id
   }
 
