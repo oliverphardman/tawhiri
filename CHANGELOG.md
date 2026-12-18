@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.15.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.14.1...v2.15.0) (2026-12-18)
+
+
+### Features
+
+* **api:** add proximity to airports, water, military bases and tall buildings ([#43](https://github.com/oliverphardman/tawhiri-batch/issues/43)) ([57fbcd5](https://github.com/oliverphardman/tawhiri-batch/commit/57fbcd52f5304d524b0fe9f9f87fc9f591755e52))
+
 ## [2.14.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.14.0...v2.14.1) (2026-12-18)
 
 
