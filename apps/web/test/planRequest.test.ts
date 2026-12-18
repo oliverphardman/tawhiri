@@ -384,6 +384,27 @@ describe("conditions", () => {
 		).toThrow("Choose a stage.");
 	});
 
+	it("names what proximity is the distance to", () => {
+		const built = buildCondition(
+			condition({
+				parameter: "proximity",
+				comparator: "lte",
+				value: "5",
+				target: "busy_airport",
+			}),
+		);
+
+		expect(built).toEqual({
+			parameter: "proximity",
+			comparator: "lte",
+			value: 5,
+			target: "busy_airport",
+		});
+		expect(buildCondition(condition({ value: "1" }))).not.toHaveProperty(
+			"target",
+		);
+	});
+
 	it("describes a circle or a drawn area for position", () => {
 		const circle = buildCondition(
 			condition({

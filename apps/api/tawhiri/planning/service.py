@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 
 from tawhiri import limits
 from tawhiri.errors import InvalidRequest
+from tawhiri.planning import proximity
 from tawhiri.planning.search import (
     Allowance,
     FlightEvaluator,
@@ -127,7 +128,12 @@ class PlanService:
                 name: format_datetime(run_time)
                 for name, run_time in forecast.run_times.items()
             },
-            attributions=forecast.attributions,
+            attributions=[
+                *forecast.attributions,
+                *proximity.attributions(
+                    set().union(*(rule.targets for rule in request.rules))
+                ),
+            ],
             forecast=forecast,
             altitude=altitude,
             warnings=warnings,

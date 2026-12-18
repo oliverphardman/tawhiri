@@ -154,6 +154,9 @@ export function buildCondition(
 	if (parameter.hasReference && draft.reference.type !== "launch") {
 		condition.reference = reference(draft.reference);
 	}
+	if (parameter.hasTarget) {
+		condition.target = draft.target;
+	}
 	if (part === "then" && draft.quantifier === "any") {
 		condition.quantifier = "any";
 	}

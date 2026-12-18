@@ -49,6 +49,9 @@ packages = [
     "tawhiri.records",
 ]
 
+[tool.setuptools.package-data]
+"tawhiri.planning" = ["data/*.bin"]
+
 [tool.setuptools.dynamic]
 version = { attr = "tawhiri.__version__" }
 

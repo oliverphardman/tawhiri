@@ -62,8 +62,8 @@ or D``. The first condition of a list cannot be joined with ``or``. A list holds
 any of its alternatives does, and its shortfall is that of the nearest one.
 
 A condition is ``parameter``, ``comparator`` and ``value``, with optional ``reference``,
-``quantifier`` and ``join``. ``quantifier`` is ``all`` (the default) or ``any``, and
-only a ``then`` condition may have one.
+``quantifier`` and ``join``, and a ``target`` that ``proximity`` needs. ``quantifier`` is
+``all`` (the default) or ``any``, and only a ``then`` condition may have one.
 
 Parameters
 ----------
@@ -83,6 +83,7 @@ in seconds unless stated.
 ``course``                     Direction of travel, an angle.
 ``distance``                   From the ``reference``, the launch point by default.
 ``bearing``                    From the ``reference``, an angle.
+``proximity``                  Distance to the nearest ``target``, zero when at one.
 ``position``                   Compared with a region or a point.
 ``stage``                      ``ascent``, ``float`` or ``descent``, in that order.
 ``time_of_day``                Minutes after 00:00 UTC. Also takes ``"HH:MM"``.
@@ -92,6 +93,26 @@ in seconds unless stated.
 ``peak_altitude``              The highest point.
 ``path_length``                Distance flown along the path.
 ============================== ===================================================
+
+Proximity targets
+-----------------
+
+``proximity`` is the distance in km from the balloon to the nearest of its ``target``:
+
+====================== =========================================================
+``airport``            Airports with scheduled service, about 4,100.
+``busy_airport``       Those OurAirports classes as large, about 1,100.
+``lakes_rivers``       Lakes and rivers. Over a lake the distance is zero.
+``water``              Lakes, rivers and oceans. Over water the distance is zero.
+``military_base``      Military bases, airfields, naval bases and barracks.
+``tall_building``      Buildings over 150 m.
+====================== =========================================================
+
+The data is bundled with the API and rebuilt by ``scripts/build_proximity_data.py``.
+Water is accurate to a few km, and tall buildings are those recorded in Wikidata, which
+is not every one. A plan that uses a target credits its source in ``attributions``:
+OurAirports and Natural Earth are in the public domain, Wikidata is CC0, and military
+bases are from OpenStreetMap contributors under the Open Database Licence.
 
 Comparators
 -----------
@@ -122,6 +143,11 @@ During the first five minutes of ascent, stay within 1 km of the launch site::
     {"if": [{"parameter": "stage", "comparator": "eq", "value": "ascent"},
             {"parameter": "elapsed_time", "comparator": "lt", "value": 300}],
      "then": [{"parameter": "distance", "comparator": "lt", "value": 1}]}
+
+Stay within 20 km of an airport, in case of a landing there::
+
+    {"then": [{"parameter": "proximity", "target": "airport",
+               "comparator": "lte", "value": 20}]}
 
 Cross a drawn area at some point::
 

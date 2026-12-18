@@ -1,6 +1,7 @@
 import type { Weekday } from "../api/types.ts";
 import {
 	PARAMETERS,
+	TARGETS,
 	comparatorInfo,
 	comparatorsFor,
 	parameterInfo,
@@ -277,6 +278,22 @@ export class RuleBuilder {
 					(reference) => {
 						condition.reference = reference;
 					},
+				),
+			);
+		}
+		if (parameter.hasTarget) {
+			view.push(
+				line(
+					"To",
+					selectOf(
+						TARGETS.map(([name, label]): Choice<string> => [name, label]),
+						condition.target,
+						(value) => {
+							condition.target = value;
+							this.changed();
+						},
+						"Proximity to",
+					),
 				),
 			);
 		}

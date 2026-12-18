@@ -137,6 +137,9 @@ function conditionDraft(condition: ApiCondition): ConditionDraft {
 	if (parameterInfo(condition.parameter).hasReference && condition.reference) {
 		draft.reference = referenceDraft(condition.reference);
 	}
+	if (parameterInfo(condition.parameter).hasTarget && condition.target) {
+		draft.target = condition.target;
+	}
 	draft.quantifier = condition.quantifier ?? "all";
 	draft.join = condition.join ?? "and";
 	return draft;

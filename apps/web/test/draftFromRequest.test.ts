@@ -189,6 +189,21 @@ describe("draftFromRequest", () => {
 			).toEqual(["all", "any"]);
 		});
 
+		it("reads the target of proximity", () => {
+			expect(
+				shown([
+					{
+						parameter: "proximity",
+						comparator: "gte",
+						value: 20,
+						target: "water",
+					},
+				]),
+			).toMatchObject([
+				{ parameter: "proximity", value: "20", target: "water" },
+			]);
+		});
+
 		it("reads a named stage", () => {
 			expect(
 				shown([{ parameter: "stage", comparator: "eq", value: "descent" }]),

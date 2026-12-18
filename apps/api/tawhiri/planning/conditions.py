@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from tawhiri.planning.comparators import COMPARATORS, Shape
 from tawhiri.planning.parameters import PARAMETERS
+from tawhiri.planning.proximity import Target
 from tawhiri.planning.regions import (
     STAGE_REFERENCES,
     Circle,
@@ -76,6 +77,12 @@ class Condition(BaseModel):
         description="Where distance and bearing are measured from. Defaults to the "
         "launch point.",
     )
+    target: Target | None = Field(
+        None,
+        description="What proximity measures the distance to: airport, busy_airport, "
+        "lakes_rivers, water (lakes, rivers and oceans), military_base or "
+        "tall_building (over 150 m).",
+    )
     quantifier: Quantifier | None = Field(
         None,
         description="In a then, whether the test must hold at every point where the "
@@ -97,6 +104,10 @@ class Condition(BaseModel):
             raise ValueError(f"{self.comparator} does not apply to {self.parameter}.")
         if self.reference is not None and self.parameter not in ("distance", "bearing"):
             raise ValueError("Only distance and bearing have a reference.")
+        if self.parameter == "proximity" and self.target is None:
+            raise ValueError("Proximity needs a target.")
+        if self.parameter != "proximity" and self.target is not None:
+            raise ValueError("Only proximity has a target.")
         self._expected = self._expectation(comparator.shape)
         return self
 
@@ -119,11 +130,16 @@ class Condition(BaseModel):
             raise ValueError("Expected a circle or polygon.")
         return value
 
+    def _qualifier(self):
+        if self.parameter == "proximity":
+            return self.target
+        return self.reference or "launch"
+
     def at(self, sample, track):
         """The outcome at one point, or None where the parameter has no value."""
         parameter = PARAMETERS[self.parameter]
         comparator = COMPARATORS[self.comparator]
-        actual = parameter(sample, track, self.reference or "launch")
+        actual = parameter(sample, track, self._qualifier())
         if actual is None:
             return None
         expected = (

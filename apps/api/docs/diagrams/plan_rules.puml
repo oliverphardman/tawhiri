@@ -29,6 +29,7 @@ package planning {
     comparator
     value
     reference
+    target : proximity target
     join : and | or
     quantifier : all | any
     at(sample, track)
@@ -64,6 +65,20 @@ package planning {
   class Circle
   class Polygon
   class Point
+
+  class Proximity <<module>> {
+    distance_km(target, lat, lng)
+    attributions(targets)
+  }
+  class Feature {
+    distance_km(lat, lng)
+  }
+  class PointIndex {
+    nearest_km(lat, lng)
+  }
+  class Mask {
+    contains(lat, lng)
+  }
 
   class FlightTrack {
     samples
@@ -107,6 +122,10 @@ Rule ..> RuleOutcome
 Condition ..> Outcome
 Condition --> Parameter
 Condition --> Comparator
+Parameter ..> Proximity : proximity
+Proximity --> Feature : per target
+Feature *-- PointIndex : k-d tree of places
+Feature o-- Mask : areas that count as at it
 Condition o-- Region : value
 Region <|-- Circle
 Region <|-- Polygon

@@ -69,6 +69,7 @@ export interface ApiCondition {
 	value:
 		number | string | [number | string, number | string] | ApiRegion | ApiPoint;
 	reference?: ApiReference;
+	target?: string;
 	quantifier?: "all" | "any";
 	/** How the condition combines with the one before it. */
 	join?: "and" | "or";

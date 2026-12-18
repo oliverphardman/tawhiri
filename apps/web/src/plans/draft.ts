@@ -43,6 +43,8 @@ export interface ConditionDraft {
 	/** What a direction such as north of is measured against. */
 	point: ReferenceDraft;
 	reference: ReferenceDraft;
+	/** What proximity is the distance to. */
+	target: string;
 	/** Whether a then condition holds at every point or only some. */
 	quantifier: Quantifier;
 	/** How the condition combines with the one before it. */
@@ -102,6 +104,7 @@ export function newCondition(): ConditionDraft {
 		region: newCircle(),
 		point: { type: "point", latitude: "", longitude: "" },
 		reference: { type: "launch" },
+		target: "airport",
 		quantifier: "all",
 		join: "and",
 	};
