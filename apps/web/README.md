@@ -55,7 +55,9 @@ pnpm run build
 - A flight plan finder under the Advanced tab: parameters may be given as ranges,
   with a launch window and up to 10 if/then rules about where and when the flight
   must be. The API searches for flights that satisfy them (see its
-  `flight_plans` page). Polygons for rules are drawn and dragged on the map.
+  `flight_plans` page). Conditions are joined with and or or. Polygons for rules are
+  drawn and dragged on the map, and a position in a rule, or the launch position,
+  can be picked by clicking the map. The panel opens wider in the finder.
   Dates and times of the window are in the chosen time zone; times in rules are UTC.
   The search runs in the background and is polled for. A plan's link (`?plan=`, and
   `&flight=` for the selected flight) fills in the form again and shows its flights

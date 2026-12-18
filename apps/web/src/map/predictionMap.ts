@@ -1,3 +1,4 @@
+import type { PointTool } from "../ui/pointPicker.ts";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import pinIconRetina from "leaflet/dist/images/marker-icon-2x.png";
@@ -43,7 +44,7 @@ export interface Insets {
 	left: number;
 }
 
-export class PredictionMap {
+export class PredictionMap implements PointTool {
 	private readonly map: L.Map;
 	readonly regions: RegionLayer;
 	private readonly flights = L.layerGroup();
@@ -54,6 +55,7 @@ export class PredictionMap {
 	private launch: L.Marker | null = null;
 	private payload: L.Marker | null = null;
 	private drawing: number | null = null;
+	private picking = false;
 	private selected = -1;
 
 	constructor(
@@ -121,12 +123,30 @@ export class PredictionMap {
 
 	onClick(listener: (position: Position) => void): void {
 		this.map.on("click", (event) => {
-			if (this.regions.editing) {
+			if (this.regions.editing || this.picking) {
 				return;
 			}
 			const { lat, lng } = event.latlng;
 			listener({ latitude: lat, longitude: normaliseLongitude(lng) });
 		});
+	}
+
+	/** Passes on the position of each click, until the returned function is called. */
+	pick(picked: (position: Position) => void): () => void {
+		const container = this.map.getContainer();
+		const click = (event: L.LeafletMouseEvent) =>
+			picked({
+				latitude: event.latlng.lat,
+				longitude: normaliseLongitude(event.latlng.lng),
+			});
+		this.picking = true;
+		container.classList.add("picking");
+		this.map.on("click", click);
+		return () => {
+			this.map.off("click", click);
+			this.picking = false;
+			container.classList.remove("picking");
+		};
 	}
 
 	clear(): void {

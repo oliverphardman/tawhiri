@@ -107,6 +107,23 @@ def test_a_rule_that_cannot_be_met_leaves_no_flights(client):
     assert body["summary"]["evaluations"] == 4
 
 
+def test_a_rule_is_met_by_any_of_its_alternatives(client):
+    near = landing_distance(1)["then"][0]
+    far = {**landing_distance(100_000)["then"][0], "join": "or"}
+
+    flights = flights_of(search(client, rules=[{"then": [near, far]}]))
+
+    assert len(flights) == 4
+
+
+def test_the_first_condition_of_a_rule_cannot_be_joined_with_or(client):
+    condition = {**landing_distance(1)["then"][0], "join": "or"}
+
+    response = client.post(URL, json={**BASE, "rules": [{"then": [condition]}]})
+
+    assert response.status_code == 400
+
+
 def test_the_search_adjusts_a_range_so_the_rule_can_be_met(client):
     slow = flights_of(search(client, descent_rate=3))
     fast = flights_of(search(client, descent_rate=12))
@@ -324,3 +341,18 @@ def test_forecast_unavailable_fails_the_plan(tmp_path):
 
 def test_the_response_is_not_cached(client):
     assert search(client).headers["cache-control"] == "no-store"
+
+
+def test_a_browser_may_ask_before_creating_a_plan(client):
+    response = client.options(
+        URL,
+        headers={
+            "Origin": "https://example.org",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-amz-content-sha256",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert "POST" in response.headers["access-control-allow-methods"]

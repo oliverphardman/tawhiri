@@ -6,7 +6,14 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from tawhiri.planning.comparators import COMPARATORS, Shape
 from tawhiri.planning.parameters import PARAMETERS
-from tawhiri.planning.regions import Circle, Polygon, Reference, Region
+from tawhiri.planning.regions import (
+    STAGE_REFERENCES,
+    Circle,
+    Point,
+    Polygon,
+    Reference,
+    Region,
+)
 from tawhiri.planning.scopes import When
 
 _MISSING_SHORTFALL = 1.0
@@ -15,6 +22,7 @@ _TIME_OF_DAY = "time_of_day"
 ParameterName = Literal[*PARAMETERS]
 ComparatorName = Literal[*COMPARATORS]
 Quantifier = Literal["all", "any"]
+Join = Literal["and", "or"]
 
 
 @dataclass(frozen=True)
@@ -53,9 +61,11 @@ class Condition(BaseModel):
 
     parameter: ParameterName
     comparator: ComparatorName
-    value: float | str | list[float | str] | Region = Field(
-        description="A number, a [low, high] pair for between and not_between, or a "
-        "circle or polygon for inside and outside. time_of_day also takes HH:MM."
+    value: float | str | list[float | str] | Region | Point = Field(
+        description="A number, a [low, high] pair for between and not_between, a "
+        "circle or polygon for inside and outside, or a point (or launch, burst or "
+        "landing) for north_of, south_of, east_of and west_of. time_of_day also takes "
+        "HH:MM."
     )
     reference: Reference | None = Field(
         None,
@@ -68,6 +78,11 @@ class Condition(BaseModel):
         None,
         description="Whether the test must hold at every point (all) or at some point "
         "(any) of the selected flight. Defaults to any in an if and all in a then.",
+    )
+    join: Join = Field(
+        "and",
+        description="How this combines with the condition before it. And binds "
+        "tighter than or, and the first condition is always and.",
     )
     _expected: object = PrivateAttr()
 
@@ -93,6 +108,10 @@ class Condition(BaseModel):
             if self.parameter not in ("course", "bearing") and low > high:
                 raise ValueError("Expected the low value first.")
             return low, high
+        if shape is Shape.POINT:
+            if isinstance(value, Point) or value in STAGE_REFERENCES:
+                return value
+            raise ValueError("Expected a point, or launch, burst or landing.")
         if not isinstance(value, Circle | Polygon):
             raise ValueError("Expected a circle or polygon.")
         return value
@@ -110,7 +129,7 @@ class Condition(BaseModel):
                 continue
             expected = (
                 (self._expected, track)
-                if comparator.shape is Shape.REGION
+                if comparator.shape in (Shape.REGION, Shape.POINT)
                 else self._expected
             )
             outcomes.append(

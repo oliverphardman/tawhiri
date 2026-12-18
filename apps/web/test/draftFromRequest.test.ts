@@ -73,6 +73,17 @@ const rules: RuleDraft[] = [
 				},
 			}),
 			condition({
+				parameter: "position",
+				comparator: "north_of",
+				point: { type: "point", latitude: "51.5", longitude: "-0.1" },
+				join: "or",
+			}),
+			condition({
+				parameter: "position",
+				comparator: "east_of",
+				point: { type: "launch" },
+			}),
+			condition({
 				parameter: "bearing",
 				comparator: "not_between",
 				value: "10",

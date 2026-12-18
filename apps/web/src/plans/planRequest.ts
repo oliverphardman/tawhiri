@@ -109,7 +109,10 @@ function buildRule(rule: RuleDraft, position: number): ApiRule {
 		}
 		return conditions.map((condition, index) => {
 			try {
-				return buildCondition(condition);
+				const built = buildCondition(condition);
+				return index > 0 && condition.join === "or"
+					? { ...built, join: "or" as const }
+					: built;
 			} catch (error) {
 				if (error instanceof InvalidSettings) {
 					throw new InvalidSettings(
@@ -138,9 +141,11 @@ export function buildCondition(draft: ConditionDraft): ApiCondition {
 		value:
 			comparator.shape === "region"
 				? region(draft.region)
-				: comparator.shape === "range"
-					? [scalar(draft.value, parameter), scalar(draft.upper, parameter)]
-					: scalar(draft.value, parameter),
+				: comparator.shape === "point"
+					? reference(draft.point)
+					: comparator.shape === "range"
+						? [scalar(draft.value, parameter), scalar(draft.upper, parameter)]
+						: scalar(draft.value, parameter),
 	};
 	if (parameter.hasReference && draft.reference.type !== "launch") {
 		condition.reference = reference(draft.reference);

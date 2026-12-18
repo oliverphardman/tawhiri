@@ -11,6 +11,7 @@ class Shape(Enum):
     NUMBER = "number"
     RANGE = "range"
     REGION = "region"
+    POINT = "point"
 
 
 def _offset(kind, actual, expected):
@@ -107,6 +108,23 @@ def _region(name, wanted, description):
     )
 
 
+def _direction(name, kilometres_towards, description):
+    def holds(kind, actual, expected):
+        return kilometres_towards(actual, _located(expected)) > 0
+
+    def shortfall(kind, actual, expected):
+        return max(0.0, -kilometres_towards(actual, _located(expected)))
+
+    return Comparator(
+        name, Shape.POINT, frozenset({Kind.POSITION}), holds, shortfall, description
+    )
+
+
+def _located(expected):
+    reference, track = expected
+    return track.locate(reference)
+
+
 _COMPARATORS = (
     _ordered(
         "lt",
@@ -138,6 +156,26 @@ _COMPARATORS = (
     _range("not_between", False, "Outside a range."),
     _region("inside", True, "Inside a circle or polygon."),
     _region("outside", False, "Outside a circle or polygon."),
+    _direction(
+        "north_of",
+        lambda actual, point: geometry.north_offset_km(actual[0], point[0]),
+        "Further north than a point.",
+    ),
+    _direction(
+        "south_of",
+        lambda actual, point: -geometry.north_offset_km(actual[0], point[0]),
+        "Further south than a point.",
+    ),
+    _direction(
+        "east_of",
+        lambda actual, point: geometry.east_offset_km(actual[0], actual[1], point[1]),
+        "Further east than a point, within half the world.",
+    ),
+    _direction(
+        "west_of",
+        lambda actual, point: -geometry.east_offset_km(actual[0], actual[1], point[1]),
+        "Further west than a point, within half the world.",
+    ),
 )
 
 COMPARATORS = {comparator.name: comparator for comparator in _COMPARATORS}

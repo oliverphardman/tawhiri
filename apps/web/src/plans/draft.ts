@@ -52,6 +52,8 @@ export type WhenDraft =
 export type WhereDraft =
 	{ kind: "anywhere" } | { kind: "region"; region: RegionDraft };
 
+export type Join = "and" | "or";
+
 export interface ConditionDraft {
 	parameter: string;
 	comparator: string;
@@ -59,7 +61,11 @@ export interface ConditionDraft {
 	/** The upper end of a range. */
 	upper: string;
 	region: RegionDraft;
+	/** What a direction such as north of is measured against. */
+	point: ReferenceDraft;
 	reference: ReferenceDraft;
+	/** How the condition combines with the one before it. */
+	join: Join;
 	when: WhenDraft;
 	where: WhereDraft;
 	quantifier: "" | "all" | "any";
@@ -121,7 +127,9 @@ export function newCondition(): ConditionDraft {
 		value: "",
 		upper: "",
 		region: newCircle(),
+		point: { type: "point", latitude: "", longitude: "" },
 		reference: { type: "launch" },
+		join: "and",
 		when: { kind: "at", moment: newMoment() },
 		where: { kind: "anywhere" },
 		quantifier: "",

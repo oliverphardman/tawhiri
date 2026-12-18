@@ -4,6 +4,7 @@ import { byId } from "../src/ui/dom.ts";
 import type { RegionTool } from "../src/ui/regionControls.ts";
 import { RuleBuilder } from "../src/ui/ruleBuilder.ts";
 import { loadPage } from "./page.ts";
+import { pointTool } from "./pointTool.ts";
 
 beforeEach(loadPage);
 
@@ -12,10 +13,11 @@ function setUp() {
 	const tool = {
 		edit: vi.fn<RegionTool["edit"]>(() => stop),
 	};
-	const builder = new RuleBuilder(tool);
+	const map = pointTool();
+	const builder = new RuleBuilder(tool, map.picker);
 	const changed = vi.fn();
 	builder.onChange(changed);
-	return { builder, tool, stop, changed };
+	return { builder, tool, stop, changed, map };
 }
 
 const click = (selector: string, index = 0) =>
@@ -37,6 +39,12 @@ function fill(label: string, value: string, index = 0): void {
 	)[index] as HTMLInputElement;
 	input.value = value;
 	input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function addThenCondition(): void {
+	[...byId("rules").querySelectorAll("button")]
+		.filter((button) => button.textContent === "Add condition")[1]
+		?.click();
 }
 
 const buttons = () =>
@@ -94,7 +102,39 @@ describe("RuleBuilder", () => {
 
 		expect(builder.read()[0]?.conditions).toHaveLength(1);
 		expect(builder.read()[0]?.requirements).toHaveLength(2);
-		expect(byId("rules").querySelectorAll(".and")).toHaveLength(1);
+		expect(
+			byId("rules").querySelectorAll('select[aria-label^="How this joins"]'),
+		).toHaveLength(1);
+	});
+
+	it("joins conditions with and, until told to use or", () => {
+		const { builder, changed } = setUp();
+		byId("add-rule").click();
+		addThenCondition();
+		const [first, second] = builder.read()[0]?.requirements ?? [];
+		expect(second?.join).toBe("and");
+		changed.mockClear();
+
+		choose("How this joins the condition above", "or");
+
+		expect(second?.join).toBe("or");
+		expect(first?.join).toBe("and");
+		expect(changed).toHaveBeenCalledOnce();
+	});
+
+	it("makes the next condition the first, so it is joined with and", () => {
+		const { builder } = setUp();
+		byId("add-rule").click();
+		addThenCondition();
+		choose("How this joins the condition above", "or");
+
+		[...byId("rules").querySelectorAll("button")]
+			.find((button) => button.textContent === "Remove condition")
+			?.click();
+
+		const [remaining] = builder.read()[0]?.requirements ?? [];
+		expect(builder.read()[0]?.requirements).toHaveLength(1);
+		expect(remaining?.join).toBe("and");
 	});
 
 	it("keeps the last then condition", () => {
@@ -328,13 +368,165 @@ describe("RuleBuilder", () => {
 		).toEqual([]);
 	});
 
-	it("opens the limits of a condition that has some", () => {
+	it("shows when, where and how often as part of every condition", () => {
 		setUp();
 		byId("add-rule").click();
 
-		expect(byId("rules").querySelector("details")?.open).toBe(true);
-		choose("When", "always");
-		expect(byId("rules").querySelector("details")?.open).toBe(false);
+		const titles = [...byId("rules").querySelectorAll(".facet-title")].map(
+			(title) => title.textContent,
+		);
+
+		expect(titles).toEqual(["Test", "When", "Where", "How often"]);
+		expect(byId("rules").querySelector("details")).toBeNull();
+	});
+
+	it("compares a position with a point by compass direction", () => {
+		const { builder } = setUp();
+		byId("add-rule").click();
+		choose("Parameter", "position");
+
+		choose("Comparison", "north_of");
+		fill("Latitude of the point", "51.5");
+		fill("Longitude of the point", "-0.1");
+
+		expect(builder.read()[0]?.requirements[0]).toMatchObject({
+			comparator: "north_of",
+			point: { type: "point", latitude: "51.5", longitude: "-0.1" },
+		});
+	});
+
+	it("compares a position with a stage of the flight instead of a point", () => {
+		const { builder } = setUp();
+		byId("add-rule").click();
+		choose("Parameter", "position");
+		choose("Comparison", "east_of");
+
+		choose("Compared with", "launch");
+
+		expect(builder.read()[0]?.requirements[0]?.point).toEqual({
+			type: "launch",
+		});
+		expect(
+			byId("rules").querySelector('input[aria-label="Latitude of the point"]'),
+		).toBeNull();
+	});
+
+	describe("picking a position on the map", () => {
+		function pointCondition() {
+			const set = setUp();
+			byId("add-rule").click();
+			choose("Parameter", "position");
+			choose("Comparison", "north_of");
+			return set;
+		}
+
+		const toggle = () =>
+			byId("rules").querySelector<HTMLButtonElement>("button.pick");
+
+		it("fills the latitude and longitude of the point from a click", () => {
+			const { builder, map } = pointCondition();
+
+			toggle()?.click();
+			map.click({ latitude: 51.50074, longitude: -0.12463 });
+
+			expect(
+				byId("rules").querySelector<HTMLInputElement>(
+					'input[aria-label="Latitude of the point"]',
+				)?.value,
+			).toBe("51.5007");
+			expect(builder.read()[0]?.requirements[0]?.point).toEqual({
+				type: "point",
+				latitude: "51.5007",
+				longitude: "-0.1246",
+			});
+		});
+
+		it("marks the fields while it waits for a click", () => {
+			const { map } = pointCondition();
+
+			toggle()?.click();
+
+			expect(map.picking).toBe(true);
+			expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
+			expect(
+				[...byId("rules").querySelectorAll("input.picking")].map((input) =>
+					input.getAttribute("aria-label"),
+				),
+			).toEqual(["Latitude of the point", "Longitude of the point"]);
+		});
+
+		it("stops when the toggle is pressed again, or when Escape is", () => {
+			const { map } = pointCondition();
+			toggle()?.click();
+			toggle()?.click();
+			expect(map.picking).toBe(false);
+			expect(byId("rules").querySelector(".picking")).toBeNull();
+
+			toggle()?.click();
+			document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
+			expect(map.picking).toBe(false);
+			expect(toggle()?.getAttribute("aria-pressed")).toBe("false");
+		});
+
+		it("stops when the rules are drawn again", () => {
+			const { map } = pointCondition();
+			toggle()?.click();
+
+			choose("Comparison", "south_of");
+
+			expect(map.picking).toBe(false);
+		});
+
+		it("fills the point that a distance is measured from", () => {
+			const { builder, map } = setUp();
+			byId("add-rule").click();
+			choose("Measured from", "point");
+
+			toggle()?.click();
+			map.click({ latitude: 50, longitude: 1 });
+
+			expect(builder.read()[0]?.requirements[0]?.reference).toEqual({
+				type: "point",
+				latitude: "50.0000",
+				longitude: "1.0000",
+			});
+		});
+
+		it("fills the centre of a circle", () => {
+			const { builder, map } = setUp();
+			byId("add-rule").click();
+			choose("Parameter", "position");
+			choose("Centre of the circle", "point");
+
+			toggle()?.click();
+			map.click({ latitude: 49, longitude: 2 });
+
+			expect(builder.read()[0]?.requirements[0]?.region).toMatchObject({
+				center: { type: "point", latitude: "49.0000", longitude: "2.0000" },
+			});
+		});
+
+		it("stops drawing an area when picking starts, and the reverse", () => {
+			const { map, stop } = setUp();
+			byId("add-rule").click();
+			choose("Parameter", "position");
+			choose("Kind of region", "polygon");
+			const draw = () =>
+				[...byId("rules").querySelectorAll("button")].find(
+					(button) => button.textContent === "Draw on map",
+				);
+			draw()?.click();
+			expect(stop).not.toHaveBeenCalled();
+
+			map.picker.toggle([], () => {}).click();
+			expect(stop).toHaveBeenCalledOnce();
+
+			expect(map.picking).toBe(true);
+
+			draw()?.click();
+			expect(map.picking).toBe(false);
+		});
 	});
 
 	it("replaces the rules, as when a plan is restored", () => {

@@ -1,5 +1,5 @@
 export type ParameterKind = "linear" | "angle" | "position";
-export type ComparatorShape = "number" | "range" | "region";
+export type ComparatorShape = "number" | "range" | "region" | "point";
 
 export interface ParameterInfo {
 	name: string;
@@ -108,6 +108,20 @@ export const COMPARATORS: readonly ComparatorInfo[] = [
 		shape: "region",
 		kinds: ["position"],
 	},
+	{
+		name: "north_of",
+		label: "is north of",
+		shape: "point",
+		kinds: ["position"],
+	},
+	{
+		name: "south_of",
+		label: "is south of",
+		shape: "point",
+		kinds: ["position"],
+	},
+	{ name: "east_of", label: "is east of", shape: "point", kinds: ["position"] },
+	{ name: "west_of", label: "is west of", shape: "point", kinds: ["position"] },
 ];
 
 export function parameterInfo(name: string): ParameterInfo {

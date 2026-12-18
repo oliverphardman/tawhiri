@@ -242,6 +242,51 @@ describe("window", () => {
 });
 
 describe("conditions", () => {
+	it.each(["north_of", "south_of", "east_of", "west_of"])(
+		"compares a position with a point, for %s",
+		(comparator) => {
+			expect(
+				buildCondition(
+					condition({
+						parameter: "position",
+						comparator,
+						point: { type: "point", latitude: "51.5", longitude: "-0.1" },
+					}),
+				),
+			).toMatchObject({
+				parameter: "position",
+				comparator,
+				value: { latitude: 51.5, longitude: -0.1 },
+			});
+		},
+	);
+
+	it("compares a position with a stage of the flight", () => {
+		expect(
+			buildCondition(
+				condition({
+					parameter: "position",
+					comparator: "west_of",
+					point: { type: "burst" },
+				}),
+			).value,
+		).toBe("burst");
+	});
+
+	it("needs a point that is a position", () => {
+		const unset = condition({ parameter: "position", comparator: "north_of" });
+
+		expect(() => buildCondition(unset)).toThrow(
+			"The latitude must be a number.",
+		);
+		expect(() =>
+			buildCondition({
+				...unset,
+				point: { type: "point", latitude: "91", longitude: "0" },
+			}),
+		).toThrow("not a valid position");
+	});
+
 	it("writes the distance from the launch point at landing", () => {
 		expect(
 			buildCondition(
@@ -488,6 +533,22 @@ describe("conditions", () => {
 });
 
 describe("rules", () => {
+	it("writes or for the conditions that ask for it, but never for the first", () => {
+		const first = condition({ value: "5", join: "or" });
+		const second = condition({ value: "6", join: "or" });
+		const third = condition({ value: "7" });
+
+		const [built] = build({
+			rules: [{ conditions: [], requirements: [first, second, third] }],
+		}).rules;
+
+		expect(built?.then.map((c) => c.join)).toEqual([
+			undefined,
+			"or",
+			undefined,
+		]);
+	});
+
 	it("chains the conditions of if and then", () => {
 		const rule = {
 			conditions: [

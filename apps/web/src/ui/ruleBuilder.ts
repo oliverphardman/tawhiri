@@ -4,6 +4,7 @@ import {
 	comparatorInfo,
 	comparatorsFor,
 	parameterInfo,
+	type ParameterInfo,
 } from "../plans/catalogue.ts";
 import {
 	WEEKDAYS,
@@ -11,6 +12,7 @@ import {
 	newMoment,
 	newRule,
 	type ConditionDraft,
+	type Join,
 	type MomentDraft,
 	type ReferenceDraft,
 	type RuleDraft,
@@ -26,6 +28,8 @@ import {
 	type Choice,
 } from "./controls.ts";
 import { byId, create } from "./dom.ts";
+import { pointFields, referenceSelect } from "./pointFields.ts";
+import type { PointPicker } from "./pointPicker.ts";
 import {
 	regionControls,
 	type RegionHandlers,
@@ -56,11 +60,9 @@ const QUANTIFIERS: readonly Choice<ConditionDraft["quantifier"]>[] = [
 	["any", "At some point"],
 ];
 
-const REFERENCES: readonly Choice<ReferenceDraft["type"]>[] = [
-	["launch", "the launch site"],
-	["burst", "the burst point"],
-	["landing", "the landing point"],
-	["point", "a position"],
+const JOINS: readonly Choice<Join>[] = [
+	["and", "and"],
+	["or", "or"],
 ];
 
 type Part = "conditions" | "requirements";
@@ -74,7 +76,11 @@ export class RuleBuilder {
 	private readonly editing: RegionHandlers["editing"] = { stop: null };
 	private readonly elapsed = new Set<WhenDraft>();
 
-	constructor(private readonly tool: RegionTool) {
+	constructor(
+		private readonly tool: RegionTool,
+		private readonly picker: PointPicker,
+	) {
+		this.picker.onStart(() => this.editing.stop?.());
 		this.add.addEventListener("click", () => {
 			this.rules.push(newRule());
 			this.render();
@@ -94,6 +100,7 @@ export class RuleBuilder {
 
 	set(rules: RuleDraft[]): void {
 		this.editing.stop?.();
+		this.picker.stop();
 		this.rules = rules;
 		this.render();
 		this.changed();
@@ -111,6 +118,7 @@ export class RuleBuilder {
 	}
 
 	private render(): void {
+		this.picker.stop();
 		this.add.disabled = this.rules.length >= MAX_RULES;
 		this.container.replaceChildren(
 			...this.rules.map((rule, index) => this.ruleView(rule, index)),
@@ -161,11 +169,25 @@ export class RuleBuilder {
 		}
 		conditions.forEach((condition, index) => {
 			if (index > 0) {
-				section.append(create("p", { className: "and", textContent: "and" }));
+				const join = selectOf(
+					JOINS,
+					condition.join,
+					(value) => {
+						condition.join = value;
+						this.changed();
+					},
+					"How this joins the condition above",
+				);
+				join.classList.add("join");
+				section.append(join);
 			}
 			const remove = button("Remove condition", () => {
 				this.editing.stop?.();
 				conditions.splice(index, 1);
+				const [first] = conditions;
+				if (first) {
+					first.join = "and";
+				}
 				this.rerender();
 			});
 			remove.disabled = part === "requirements" && conditions.length === 1;
@@ -190,14 +212,23 @@ export class RuleBuilder {
 				this.rerender();
 			},
 			tool: this.tool,
+			picker: this.picker,
 			editing: this.editing,
 		};
 	}
 
 	private conditionView(condition: ConditionDraft): HTMLElement {
+		return create("div", { className: "condition" }, [
+			facet("Test", this.testView(condition)),
+			facet("When", this.whenControls(condition)),
+			facet("Where", this.whereControls(condition)),
+			facet("How often", this.quantifierControl(condition)),
+		]);
+	}
+
+	private testView(condition: ConditionDraft): HTMLElement[] {
 		const parameter = parameterInfo(condition.parameter);
 		const comparator = comparatorInfo(condition.comparator);
-		const view = create("div", { className: "condition" });
 		const parameters = selectOf(
 			PARAMETERS.map((info): Choice<string> => [info.name, info.label]),
 			condition.parameter,
@@ -224,10 +255,9 @@ export class RuleBuilder {
 			},
 			"Comparison",
 		);
-		view.append(line(parameters, comparators));
-
+		const view = [line(parameters, comparators)];
 		if (comparator.shape === "region") {
-			view.append(
+			view.push(
 				regionControls(
 					condition.region,
 					["circle", "polygon"],
@@ -236,100 +266,98 @@ export class RuleBuilder {
 					}),
 				),
 			);
+		} else if (comparator.shape === "point") {
+			view.push(
+				this.referenceView(
+					condition.point,
+					"",
+					" of the point",
+					(reference) => {
+						condition.point = reference;
+					},
+				),
+			);
 		} else {
-			const unit = parameter.unit ? ` ${parameter.unit}` : "";
-			const type = parameter.clock ? "text" : "number";
-			const placeholder = parameter.clock ? "HH:MM" : "";
-			const lower = numberInput(
-				condition.value,
-				(value) => {
-					condition.value = value;
-					this.changed();
-				},
-				"Value",
-				{ type, placeholder },
-			);
-			view.append(
-				comparator.shape === "range"
-					? line(
-							lower,
-							"and",
-							numberInput(
-								condition.upper,
-								(value) => {
-									condition.upper = value;
-									this.changed();
-								},
-								"Upper value",
-								{ type, placeholder },
-							),
-							unit,
-						)
-					: line(lower, unit),
-			);
+			view.push(this.valueView(condition, parameter, comparator.shape));
 		}
 		if (parameter.hasReference) {
-			view.append(this.referenceView(condition));
+			view.push(
+				this.referenceView(
+					condition.reference,
+					"Measured from",
+					"",
+					(reference) => {
+						condition.reference = reference;
+					},
+				),
+			);
 		}
-		view.append(this.limitsView(condition));
 		return view;
 	}
 
-	private referenceView(condition: ConditionDraft): HTMLElement {
-		const reference = condition.reference;
-		const container = create("div", { className: "stack" }, [
-			line(
-				"Measured from",
-				selectOf(
-					REFERENCES,
-					reference.type,
-					(type) => {
-						condition.reference =
-							type === "point"
-								? { type, latitude: "", longitude: "" }
-								: { type };
-						this.rerender();
-					},
-					"Measured from",
-				),
+	private valueView(
+		condition: ConditionDraft,
+		parameter: ParameterInfo,
+		shape: "number" | "range",
+	): HTMLElement {
+		const unit = parameter.unit ? ` ${parameter.unit}` : "";
+		const type = parameter.clock ? "text" : "number";
+		const placeholder = parameter.clock ? "HH:MM" : "";
+		const lower = numberInput(
+			condition.value,
+			(value) => {
+				condition.value = value;
+				this.changed();
+			},
+			"Value",
+			{ type, placeholder },
+		);
+		if (shape === "number") {
+			return line(lower, unit);
+		}
+		return line(
+			lower,
+			"and",
+			numberInput(
+				condition.upper,
+				(value) => {
+					condition.upper = value;
+					this.changed();
+				},
+				"Upper value",
+				{ type, placeholder },
 			),
+			unit,
+		);
+	}
+
+	private referenceView(
+		reference: ReferenceDraft,
+		label: string,
+		suffix: string,
+		set: (reference: ReferenceDraft) => void,
+	): HTMLElement {
+		const choose = referenceSelect(
+			reference,
+			label || "Compared with",
+			(replacement) => {
+				set(replacement);
+				this.rerender();
+			},
+		);
+		const container = create("div", { className: "stack" }, [
+			label ? line(label, choose) : choose,
 		]);
 		if (reference.type === "point") {
 			container.append(
-				line(
-					numberInput(
-						reference.latitude,
-						(value) => {
-							reference.latitude = value;
-							this.changed();
-						},
-						"Latitude",
-						{ placeholder: "Latitude" },
-					),
-					numberInput(
-						reference.longitude,
-						(value) => {
-							reference.longitude = value;
-							this.changed();
-						},
-						"Longitude",
-						{ placeholder: "Longitude" },
-					),
-				),
+				pointFields(reference, suffix, this.picker, () => this.changed()),
 			);
 		}
 		return container;
 	}
 
-	private limitsView(condition: ConditionDraft): HTMLElement {
-		const custom =
-			condition.when.kind !== "always" ||
-			condition.where.kind !== "anywhere" ||
-			condition.quantifier !== "";
-		const details = create("details", { open: custom }, [
-			create("summary", { textContent: "When and where" }),
-		]);
-		details.append(
+	private whenControls(condition: ConditionDraft): HTMLElement[] {
+		return [
 			selectOf(
 				WHEN_KINDS,
 				condition.when.kind,
@@ -340,6 +368,11 @@ export class RuleBuilder {
 				"When",
 			),
 			...this.whenView(condition),
+		];
+	}
+
+	private whereControls(condition: ConditionDraft): HTMLElement[] {
+		const controls: HTMLElement[] = [
 			selectOf(
 				WHERE_KINDS,
 				condition.where.kind,
@@ -356,10 +389,10 @@ export class RuleBuilder {
 				},
 				"Where",
 			),
-		);
+		];
 		if (condition.where.kind === "region") {
 			const where = condition.where;
-			details.append(
+			controls.push(
 				regionControls(
 					where.region,
 					["circle", "polygon"],
@@ -369,7 +402,11 @@ export class RuleBuilder {
 				),
 			);
 		}
-		details.append(
+		return controls;
+	}
+
+	private quantifierControl(condition: ConditionDraft): HTMLElement[] {
+		return [
 			selectOf(
 				QUANTIFIERS,
 				condition.quantifier,
@@ -379,8 +416,7 @@ export class RuleBuilder {
 				},
 				"How often it must hold",
 			),
-		);
-		return details;
+		];
 	}
 
 	private whenView(condition: ConditionDraft): HTMLElement[] {
@@ -466,6 +502,13 @@ export class RuleBuilder {
 			"s",
 		);
 	}
+}
+
+function facet(title: string, controls: readonly HTMLElement[]): HTMLElement {
+	return create("div", { className: "facet" }, [
+		create("span", { className: "facet-title", textContent: title }),
+		...controls,
+	]);
 }
 
 function whenOf(kind: WhenDraft["kind"]): WhenDraft {

@@ -157,6 +157,14 @@ package ui {
   interface RegionTool {
     edit(vertices, changed)
   }
+  interface PointTool {
+    pick(picked)
+  }
+  class PointPicker {
+    toggle(fields, picked)
+    onStart(listener)
+    stop()
+  }
   class SitesDialog
   class PlansDialog
   class FlightsDialog
@@ -258,7 +266,11 @@ RuleDraft *-- ConditionDraft
 RuleBuilder ..> RuleDraft
 RuleBuilder ..> Catalogue
 RuleBuilder --> RegionTool
+RuleBuilder --> PointPicker
+LaunchForm --> PointPicker
+PointPicker --> PointTool
 RegionTool <|.. RegionLayer
+PointTool <|.. PredictionMap
 PredictionMap *-- RegionLayer
 RegionLayer ..> Overlays
 ModeTabs ..> LaunchForm : sets the mode

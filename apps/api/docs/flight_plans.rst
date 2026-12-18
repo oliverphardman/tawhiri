@@ -51,10 +51,15 @@ Rules
 
 A plan has up to 10 rules. A rule is ``{"if": [...], "then": [...]}``: when every
 ``if`` condition holds, every ``then`` condition must hold too. A rule without an
-``if`` always applies. Each list has up to 10 conditions, which are chained with AND.
+``if`` always applies. Each list has up to 10 conditions.
+
+Conditions are joined by AND unless a condition has ``"join": "or"``, which joins it to
+the one before. AND binds tighter than OR, so ``A, B, C or D`` means ``(A and B and C)
+or D``. The first condition of a list cannot be joined with ``or``. A list holds when
+any of its alternatives does, and its shortfall is that of the nearest one.
 
 A condition is ``parameter``, ``comparator`` and ``value``, with optional ``when``,
-``where``, ``reference`` and ``quantifier``.
+``where``, ``reference``, ``quantifier`` and ``join``.
 
 ``when`` picks the part of the flight that is tested:
 
@@ -93,7 +98,7 @@ in seconds unless stated.
 ``course``                     Direction of travel, an angle.
 ``distance``                   From the ``reference``, the launch point by default.
 ``bearing``                    From the ``reference``, an angle.
-``position``                   Compared with a region.
+``position``                   Compared with a region or a point.
 ``time_of_day``                Minutes after 00:00 UTC. Also takes ``"HH:MM"``.
 ``weekday``                    0 for Monday to 6 for Sunday.
 ``elapsed_time``               Since launch.
@@ -111,6 +116,10 @@ runs clockwise, so ``[300, 60]`` is the arc through north. ``inside`` and ``outs
 take a region and apply to ``position``. Angles take only ``between``, ``not_between``,
 ``eq`` and ``neq``.
 
+``north_of``, ``south_of``, ``east_of`` and ``west_of`` apply to ``position``. They take
+a point, ``{"latitude": 52, "longitude": 0}``, or ``"launch"``, ``"burst"`` or
+``"landing"``. East and west are measured the short way round the world.
+
 Examples
 --------
 
@@ -122,6 +131,14 @@ Land within 5 km of the launch site::
 Only drift easterly::
 
     {"then": [{"parameter": "east_velocity", "comparator": "gte", "value": 0}]}
+
+Land east of the launch site, or inside a drawn area::
+
+    {"then": [{"parameter": "position", "comparator": "east_of", "value": "launch",
+               "when": {"kind": "relative", "start": {"stage": "land"}}},
+              {"parameter": "position", "comparator": "inside", "join": "or",
+               "value": {"shape": "polygon", "vertices": [...]},
+               "when": {"kind": "relative", "start": {"stage": "land"}}}]}
 
 Land inside a drawn area::
 
