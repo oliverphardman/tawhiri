@@ -93,7 +93,7 @@ describe("FlightViewer", () => {
 		const { viewer, map } = setUp(0, 6);
 		const track = byId("window-track");
 		pointer(track, "pointerdown", 90);
-		expect(map.select).toHaveBeenLastCalledWith(1, true);
+		expect(map.select).toHaveBeenLastCalledWith(1, false);
 		pointer(track, "pointermove", 5);
 		expect(viewer.selected?.start.time).toEqual(NOW);
 		pointer(track, "pointerup", 5);
@@ -110,7 +110,7 @@ describe("FlightViewer", () => {
 		pointer(byId("journey"), "pointerdown", 20);
 		expect(map.select).toHaveBeenCalledTimes(1);
 		pointer(byId("window-track"), "pointermove", 95);
-		expect(map.select).toHaveBeenLastCalledWith(1, true);
+		expect(map.select).toHaveBeenLastCalledWith(1, false);
 	});
 
 	it("moves the line and the balloon together while playing", () => {
@@ -209,7 +209,7 @@ describe("FlightViewer with providers predicted apart", () => {
 		const [noaa, ecmwf] = byId("legend").querySelectorAll("button");
 		expect(noaa?.getAttribute("aria-pressed")).toBe("true");
 		ecmwf?.click();
-		expect(map.select).toHaveBeenLastCalledWith(3, true);
+		expect(map.select).toHaveBeenLastCalledWith(3, false);
 		expect(viewer.selected?.provider).toBe("ecmwf");
 		expect(ecmwf?.getAttribute("aria-pressed")).toBe("true");
 	});
@@ -246,6 +246,38 @@ describe("FlightViewer with providers predicted apart", () => {
 
 		viewer.clear();
 		expect(cleared).toHaveBeenCalledTimes(1);
+	});
+
+	it("draws the first flight when a result appears, and later selections do not redraw", () => {
+		const { viewer, map } = setUp(0, 6);
+		expect(map.select).toHaveBeenLastCalledWith(0, true);
+
+		viewer.select(1);
+		viewer.select(0);
+
+		expect(map.select.mock.calls).toEqual([
+			[0, true],
+			[1, false],
+			[0, false],
+		]);
+	});
+
+	it("does not redraw when a path on the map is clicked", () => {
+		const { map } = setUp(0, 6);
+		const picked = map.showFlights.mock.calls[0]?.[1] as (i: number) => void;
+
+		picked(1);
+
+		expect(map.select).toHaveBeenLastCalledWith(1, false);
+	});
+
+	it("does not draw the first flight when animation is off", () => {
+		const { viewer, map, preferences } = setUp(0);
+		preferences.set("animate", false);
+
+		viewer.show(Prediction.fromResponse(predictions(flight(0)), settings()));
+
+		expect(map.select).toHaveBeenLastCalledWith(0, false);
 	});
 
 	it("shows flights that are not a prediction", () => {
