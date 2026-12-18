@@ -324,3 +324,18 @@ def test_forecast_unavailable_fails_the_plan(tmp_path):
 
 def test_the_response_is_not_cached(client):
     assert search(client).headers["cache-control"] == "no-store"
+
+
+def test_a_browser_may_ask_before_creating_a_plan(client):
+    response = client.options(
+        URL,
+        headers={
+            "Origin": "https://example.org",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-amz-content-sha256",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert "POST" in response.headers["access-control-allow-methods"]
