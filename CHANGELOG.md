@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.12.0...v2.12.1) (2026-12-18)
+
+
+### Fixes
+
+* answer CORS preflight, join conditions with or, compare positions by direction and pick them on the map ([#32](https://github.com/oliverphardman/tawhiri-batch/issues/32)) ([22745de](https://github.com/oliverphardman/tawhiri-batch/commit/22745de5e32b93d9d337030d05eff555eecf1768))
+
 ## [2.12.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.11.1...v2.12.0) (2026-12-18)
 
 
