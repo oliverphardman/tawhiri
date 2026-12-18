@@ -337,7 +337,6 @@ class TestPlanFlights:
                     "parameter": "distance",
                     "comparator": "lte",
                     "value": 1000,
-                    "when": {"kind": "relative", "start": {"stage": "land"}},
                 }
             ]
         }

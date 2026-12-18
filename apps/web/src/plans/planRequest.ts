@@ -1,11 +1,9 @@
 import type {
 	Adjustable,
 	ApiCondition,
-	ApiMoment,
 	ApiReference,
 	ApiRegion,
 	ApiRule,
-	ApiWhen,
 	PlanRequest,
 } from "../api/types.ts";
 import { InvalidSettings } from "../prediction/settings.ts";
@@ -16,18 +14,12 @@ import {
 	type ParameterInfo,
 } from "./catalogue.ts";
 import {
-	limitedBy,
-	newScope,
 	type ConditionDraft,
-	type MomentDraft,
 	type PlanDraft,
 	type RangeDraft,
 	type ReferenceDraft,
 	type RegionDraft,
 	type RuleDraft,
-	type Scope,
-	type TestDraft,
-	type WhenDraft,
 } from "./draft.ts";
 import { buildWindow } from "./window.ts";
 
@@ -111,50 +103,39 @@ function buildRule(rule: RuleDraft, position: number): ApiRule {
 	};
 }
 
-/** The tests of a list, each limited by the limits above it. */
 function buildPart(
-	rows: readonly ConditionDraft[],
-	name: string,
+	conditions: readonly ConditionDraft[],
+	name: "if" | "then",
 	position: number,
 ): ApiCondition[] {
-	const tests = rows.filter((row) => row.kind === "test");
-	if (tests.length > MAX_CONDITIONS) {
+	if (conditions.length > MAX_CONDITIONS) {
 		throw new InvalidSettings(
 			`Rule ${position} can have at most ${MAX_CONDITIONS} ${name} conditions.`,
 		);
 	}
-	if (name === "then" && tests.length === 0) {
+	if (name === "then" && conditions.length === 0) {
 		throw new InvalidSettings(`Rule ${position} needs a "then" condition.`);
 	}
-	let scope = newScope();
-	const built: ApiCondition[] = [];
-	for (const row of rows) {
-		if (row.kind !== "test") {
-			scope = limitedBy(scope, row);
-			continue;
-		}
+	return conditions.map((draft, index) => {
 		try {
-			const condition = buildCondition(row, scope);
-			built.push(
-				built.length > 0 && row.join === "or"
-					? { ...condition, join: "or" }
-					: condition,
-			);
+			const condition = buildCondition(draft, name);
+			return index > 0 && draft.join === "or"
+				? { ...condition, join: "or" }
+				: condition;
 		} catch (error) {
 			if (error instanceof InvalidSettings) {
 				throw new InvalidSettings(
-					`Rule ${position}, ${name} ${built.length + 1}: ${error.message}`,
+					`Rule ${position}, ${name} ${index + 1}: ${error.message}`,
 				);
 			}
 			throw error;
 		}
-	}
-	return built;
+	});
 }
 
 export function buildCondition(
-	draft: TestDraft,
-	scope: Scope = newScope(),
+	draft: ConditionDraft,
+	part: "if" | "then" = "then",
 ): ApiCondition {
 	const parameter = parameterInfo(draft.parameter);
 	const comparator = comparatorInfo(draft.comparator);
@@ -173,20 +154,19 @@ export function buildCondition(
 	if (parameter.hasReference && draft.reference.type !== "launch") {
 		condition.reference = reference(draft.reference);
 	}
-	const when = buildWhen(scope.when);
-	if (when) {
-		condition.when = when;
-	}
-	if (scope.where.kind === "region") {
-		condition.where = region(scope.where.region);
-	}
-	if (scope.quantifier) {
-		condition.quantifier = scope.quantifier;
+	if (part === "then" && draft.quantifier === "any") {
+		condition.quantifier = "any";
 	}
 	return condition;
 }
 
 function scalar(text: string, parameter: ParameterInfo): number | string {
+	if (parameter.choices) {
+		if (!parameter.choices.some(([name]) => name === text)) {
+			throw new InvalidSettings(`Choose a ${parameter.label.toLowerCase()}.`);
+		}
+		return text;
+	}
 	if (parameter.clock && CLOCK_TIME.test(text.trim())) {
 		return text.trim();
 	}
@@ -234,37 +214,4 @@ function region(draft: RegionDraft): ApiRegion {
 		min_km: min,
 		max_km: max,
 	};
-}
-
-function moment(draft: MomentDraft): ApiMoment {
-	return { stage: draft.stage, offset: number(draft.offset, "The offset") };
-}
-
-function buildWhen(draft: WhenDraft): ApiWhen | null {
-	switch (draft.kind) {
-		case "always":
-			return null;
-		case "at":
-			return { kind: "relative", start: moment(draft.moment) };
-		case "between":
-			return {
-				kind: "relative",
-				start: moment(draft.start),
-				end: moment(draft.end),
-			};
-		case "clock": {
-			for (const time of [draft.startTime, draft.endTime]) {
-				if (!CLOCK_TIME.test(time.trim())) {
-					throw new InvalidSettings("Times of day must be written as HH:MM.");
-				}
-			}
-			return {
-				kind: "absolute",
-				start_time: draft.startTime.trim().padStart(5, "0"),
-				end_time: draft.endTime.trim().padStart(5, "0"),
-				...(draft.date && { dates: [draft.date] }),
-				...(draft.weekdays.length > 0 && { weekdays: draft.weekdays }),
-			};
-		}
-	}
 }

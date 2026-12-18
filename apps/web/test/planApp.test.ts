@@ -54,7 +54,6 @@ function setUp(overrides: Partial<Record<keyof PlanClient, unknown>> = {}) {
 		client,
 		form,
 		plan,
-		rules,
 		new ResultsPanel(utc),
 		new Toaster(byId("toasts")),
 		viewer as unknown as FlightViewer,
@@ -461,36 +460,6 @@ describe("PlanApp elapsed dates", () => {
 		await settle();
 
 		expect(client.createPlan).toHaveBeenCalledTimes(1);
-	});
-
-	it("highlights the date of a rule that has passed", async () => {
-		const { rules, client } = setUp();
-		byId("add-rule").click();
-		const [rule] = rules.read();
-		for (const row of rule?.requirements ?? []) {
-			if (row.kind === "test") {
-				row.value = "1";
-			} else if (row.kind === "when") {
-				row.when = {
-					kind: "clock",
-					startTime: "10:00",
-					endTime: "12:00",
-					date: "2026-04-01",
-					weekdays: [],
-				};
-			}
-		}
-		rules.set(rules.read());
-
-		submit();
-		await settle();
-
-		expect(client.createPlan).not.toHaveBeenCalled();
-		expect(
-			byId("rules")
-				.querySelector('input[type="date"]')
-				?.getAttribute("aria-invalid"),
-		).toBe("true");
 	});
 });
 

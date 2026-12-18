@@ -46,7 +46,6 @@ export interface Problem {
 }
 
 export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
-export type Stage = "launch" | "burst" | "land";
 
 export interface ApiPoint {
 	latitude: number;
@@ -64,30 +63,12 @@ export type ApiRegion =
 	  }
 	| { shape: "polygon"; vertices: ApiPoint[] };
 
-export interface ApiMoment {
-	stage: Stage;
-	/** Seconds after the stage. */
-	offset: number;
-}
-
-export type ApiWhen =
-	| { kind: "relative"; start: ApiMoment; end?: ApiMoment }
-	| {
-			kind: "absolute";
-			start_time: string;
-			end_time: string;
-			dates?: string[];
-			weekdays?: Weekday[];
-	  };
-
 export interface ApiCondition {
 	parameter: string;
 	comparator: string;
 	value:
 		number | string | [number | string, number | string] | ApiRegion | ApiPoint;
 	reference?: ApiReference;
-	when?: ApiWhen;
-	where?: ApiRegion;
 	quantifier?: "all" | "any";
 	/** How the condition combines with the one before it. */
 	join?: "and" | "or";

@@ -14,7 +14,6 @@ from tawhiri.planning.regions import (
     Reference,
     Region,
 )
-from tawhiri.planning.scopes import When
 
 _MISSING_SHORTFALL = 1.0
 _TIME_OF_DAY = "time_of_day"
@@ -46,6 +45,11 @@ def _number(value, parameter):
     if isinstance(value, bool) or not isinstance(value, int | float | str):
         raise ValueError("Expected a number.")
     if isinstance(value, str):
+        names = PARAMETERS[parameter].names
+        if names:
+            if value not in names:
+                raise ValueError(f"Expected {', '.join(names)}.")
+            return float(names[value])
         if parameter != _TIME_OF_DAY:
             raise ValueError("Expected a number.")
         return _minutes(value)
@@ -55,7 +59,7 @@ def _number(value, parameter):
 
 
 class Condition(BaseModel):
-    """A test of one parameter, over the part of the flight `when` and `where` pick."""
+    """A test of one parameter at a point of the flight."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -72,12 +76,11 @@ class Condition(BaseModel):
         description="Where distance and bearing are measured from. Defaults to the "
         "launch point.",
     )
-    when: When | None = Field(None, description="Limits the flight to a time span.")
-    where: Region | None = Field(None, description="Limits the flight to an area.")
     quantifier: Quantifier | None = Field(
         None,
-        description="Whether the test must hold at every point (all) or at some point "
-        "(any) of the selected flight. Defaults to any in an if and all in a then.",
+        description="In a then, whether the test must hold at every point where the "
+        "if holds (all, the default) or at some point (any). Not allowed in an if, "
+        "which is tested at each point.",
     )
     join: Join = Field(
         "and",
@@ -116,39 +119,31 @@ class Condition(BaseModel):
             raise ValueError("Expected a circle or polygon.")
         return value
 
-    def evaluate(self, track, default_quantifier):
+    def at(self, sample, track):
+        """The outcome at one point, or None where the parameter has no value."""
         parameter = PARAMETERS[self.parameter]
         comparator = COMPARATORS[self.comparator]
-        reference = self.reference or "launch"
-        quantifier = self.quantifier or default_quantifier
-        scale = parameter.scale
-        outcomes = []
-        for sample in self._scope(track):
-            actual = parameter(sample, track, reference)
-            if actual is None:
-                continue
-            expected = (
-                (self._expected, track)
-                if comparator.shape in (Shape.REGION, Shape.POINT)
-                else self._expected
-            )
-            outcomes.append(
-                Outcome(
-                    comparator.holds(parameter.kind, actual, expected),
-                    comparator.shortfall(parameter.kind, actual, expected) / scale,
-                )
-            )
-        return _combine(outcomes, quantifier)
+        actual = parameter(sample, track, self.reference or "launch")
+        if actual is None:
+            return None
+        expected = (
+            (self._expected, track)
+            if comparator.shape in (Shape.REGION, Shape.POINT)
+            else self._expected
+        )
+        return Outcome(
+            comparator.holds(parameter.kind, actual, expected),
+            comparator.shortfall(parameter.kind, actual, expected) / parameter.scale,
+        )
 
-    def _scope(self, track):
-        samples = self.when.samples(track) if self.when else track.samples
-        if self.where is None:
-            return samples
-        return [
-            sample
-            for sample in samples
-            if self.where.contains(sample.latitude, sample.longitude, track)
+    def evaluate(self, track, samples):
+        """Whether the test holds at every point, or at some point, of the samples."""
+        outcomes = [
+            outcome
+            for outcome in (self.at(sample, track) for sample in samples)
+            if outcome is not None
         ]
+        return _combine(outcomes, self.quantifier or "all")
 
 
 def _combine(outcomes, quantifier):

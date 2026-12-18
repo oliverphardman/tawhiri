@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newTest, type PlanDraft, type WhenDraft } from "../src/plans/draft.ts";
+import type { PlanDraft } from "../src/plans/draft.ts";
 import { elapsedDates, hasElapsed } from "../src/plans/elapsedDates.ts";
 import { TimeZone } from "../src/time/timeZone.ts";
 import { NOW } from "./fixtures.ts";
@@ -37,7 +37,7 @@ describe("elapsedDates", () => {
 			utc,
 			NOW,
 		);
-		expect(elapsed).toEqual({ fields: [], whens: [] });
+		expect(elapsed).toEqual({ fields: [] });
 		expect(hasElapsed(elapsed)).toBe(false);
 	});
 
@@ -98,35 +98,5 @@ describe("elapsedDates", () => {
 				),
 			),
 		).toBe(true);
-	});
-
-	it("flags the dates of rules, which are in UTC", () => {
-		const past: WhenDraft = {
-			kind: "clock",
-			startTime: "10:00",
-			endTime: "11:00",
-			date: "2026-04-30",
-			weekdays: [],
-		};
-		const today: WhenDraft = { ...past, date: "2026-05-01" };
-		const every: WhenDraft = { ...past, date: "" };
-		const limited = (when: WhenDraft) => [
-			{ kind: "when" as const, when },
-			newTest(),
-		];
-		const plan = {
-			...draft(),
-			rules: [
-				{
-					conditions: limited(past),
-					requirements: [...limited(today), ...limited(every)],
-				},
-			],
-		};
-
-		const elapsed = elapsedDates(plan, utc, NOW);
-
-		expect(elapsed.whens).toEqual([past]);
-		expect(hasElapsed(elapsed)).toBe(true);
 	});
 });

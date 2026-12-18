@@ -991,11 +991,6 @@ dialog > form[method="dialog"] {
 	background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
-.condition.limit {
-	border-left: 3px solid var(--muted);
-	background: none;
-}
-
 .line {
 	display: flex;
 	flex-wrap: wrap;

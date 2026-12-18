@@ -106,7 +106,6 @@ const plans = new PlanApp(
 	tawhiri,
 	form,
 	planForm,
-	rules,
 	results,
 	toaster,
 	viewer,

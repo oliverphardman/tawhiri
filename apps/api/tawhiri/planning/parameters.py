@@ -1,5 +1,5 @@
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import Enum
 
@@ -22,6 +22,7 @@ class Parameter:
     scale: float
     measure: object
     description: str
+    names: dict = field(default_factory=dict)
 
     def __call__(self, sample, track, reference):
         return self.measure(sample, track, reference)
@@ -159,6 +160,16 @@ _PARAMETERS = (
         1,
         lambda s, t, r: _moment(s).weekday(),
         "UTC day, 0 for Monday to 6 for Sunday.",
+    ),
+    Parameter(
+        "stage",
+        Kind.LINEAR,
+        "",
+        1,
+        lambda s, t, r: t.stage_of(s),
+        "Ascent, float or descent, in that order. A float is a stretch at the "
+        "highest altitude, and descent starts at burst when there is none.",
+        {"ascent": 0, "float": 1, "descent": 2},
     ),
     Parameter(
         "elapsed_time",

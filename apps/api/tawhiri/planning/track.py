@@ -1,5 +1,4 @@
 import math
-from bisect import bisect_right
 from dataclasses import dataclass
 
 from tawhiri.planning import geometry
@@ -63,13 +62,13 @@ class FlightTrack:
 
     def __init__(self, points):
         self.samples = _with_velocities(points)
-        self._times = [sample.time for sample in self.samples]
         peak = max(sample.altitude for sample in self.samples)
-        self._burst = next(
+        at_peak = [
             index
             for index, sample in enumerate(self.samples)
             if sample.altitude >= peak - _PEAK_TOLERANCE
-        )
+        ]
+        self._burst, self._peak_end = at_peak[0], at_peak[-1]
 
     @property
     def launch(self):
@@ -98,12 +97,16 @@ class FlightTrack:
             for a, b in zip(self.samples, self.samples[1:], strict=False)
         )
 
-    def stage_time(self, stage):
-        return {
-            "launch": self.launch,
-            "burst": self.burst,
-            "land": self.landing,
-        }[stage].time
+    def stage_of(self, sample):
+        """0 for ascent, 1 for float and 2 for descent."""
+        if sample.time < self.burst.time:
+            return 0
+        if (
+            sample.time > self.samples[self._peak_end].time
+            or self._peak_end == self._burst
+        ):
+            return 2
+        return 1
 
     def locate(self, reference):
         if isinstance(reference, str):
@@ -114,44 +117,3 @@ class FlightTrack:
             }[reference]
             return sample.latitude, sample.longitude
         return reference.latitude, reference.longitude
-
-    def at(self, time):
-        """The balloon at a time, held still on the ground outside the flight."""
-        first, last = self.launch, self.landing
-        if time < first.time:
-            return _held(first, time)
-        if time > last.time:
-            return _held(last, time)
-        after = bisect_right(self._times, time)
-        if after == len(self.samples):
-            return last
-        before_sample, after_sample = self.samples[after - 1], self.samples[after]
-        fraction = (time - before_sample.time) / (after_sample.time - before_sample.time)
-
-        def between(a, b):
-            return a + (b - a) * fraction
-
-        longitude_change = geometry.wrap_degrees(
-            after_sample.longitude - before_sample.longitude
-        )
-        return Sample(
-            time,
-            between(before_sample.latitude, after_sample.latitude),
-            geometry.wrap_degrees(before_sample.longitude + longitude_change * fraction),
-            between(before_sample.altitude, after_sample.altitude),
-            between(before_sample.east, after_sample.east),
-            between(before_sample.north, after_sample.north),
-            between(before_sample.vertical, after_sample.vertical),
-        )
-
-    def between(self, start, end):
-        if end < start:
-            return []
-        if end == start:
-            return [self.at(start)]
-        inside = [s for s in self.samples if start < s.time < end]
-        return [self.at(start), *inside, self.at(end)]
-
-
-def _held(sample, time):
-    return Sample(time, sample.latitude, sample.longitude, sample.altitude, 0, 0, 0)

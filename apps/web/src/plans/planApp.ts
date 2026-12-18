@@ -7,7 +7,6 @@ import type { LaunchForm } from "../ui/launchForm.ts";
 import type { Mode } from "../ui/modeTabs.ts";
 import type { PlanForm } from "../ui/planForm.ts";
 import type { ResultsPanel } from "../ui/resultsPanel.ts";
-import type { RuleBuilder } from "../ui/ruleBuilder.ts";
 import type { Toaster } from "../ui/toaster.ts";
 import { draftFromRequest } from "./draftFromRequest.ts";
 import { elapsedDates, hasElapsed } from "./elapsedDates.ts";
@@ -41,7 +40,6 @@ export class PlanApp {
 		private readonly client: PlanClient,
 		private readonly form: LaunchForm,
 		private readonly plan: PlanForm,
-		private readonly rules: Pick<RuleBuilder, "highlight">,
 		private readonly results: ResultsPanel,
 		private readonly toaster: Toaster,
 		private readonly viewer: Pick<
@@ -148,7 +146,6 @@ export class PlanApp {
 			this.timing.clock(),
 		);
 		this.plan.highlight(elapsed.fields);
-		this.rules.highlight(elapsed.whens);
 		if (!hasElapsed(elapsed)) {
 			return false;
 		}

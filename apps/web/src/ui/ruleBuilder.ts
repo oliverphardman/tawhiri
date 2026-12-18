@@ -1,4 +1,4 @@
-import type { Stage, Weekday } from "../api/types.ts";
+import type { Weekday } from "../api/types.ts";
 import {
 	PARAMETERS,
 	comparatorInfo,
@@ -8,20 +8,13 @@ import {
 } from "../plans/catalogue.ts";
 import {
 	WEEKDAYS,
-	newTest,
-	newWhenLimit,
-	newMoment,
+	newCondition,
 	newRule,
 	type ConditionDraft,
 	type Join,
-	type LimitDraft,
 	type Quantifier,
-	type TestDraft,
-	type MomentDraft,
 	type ReferenceDraft,
 	type RuleDraft,
-	type WhenDraft,
-	type WhereDraft,
 } from "../plans/draft.ts";
 import { MAX_CONDITIONS, MAX_RULES } from "../plans/planRequest.ts";
 import {
@@ -40,26 +33,7 @@ import {
 	type RegionTool,
 } from "./regionControls.ts";
 
-const STAGES: readonly Choice<Stage>[] = [
-	["launch", "launch"],
-	["burst", "burst"],
-	["land", "landing"],
-];
-
-const WHEN_KINDS: readonly Choice<WhenDraft["kind"]>[] = [
-	["always", "Throughout the flight"],
-	["at", "At a stage of the flight"],
-	["between", "Between two stages"],
-	["clock", "During a time of day (UTC)"],
-];
-
-const WHERE_KINDS: readonly Choice<WhereDraft["kind"]>[] = [
-	["anywhere", "Anywhere"],
-	["region", "Only within an area"],
-];
-
 const QUANTIFIERS: readonly Choice<Quantifier>[] = [
-	["", "As usual for this part of the rule"],
 	["all", "At every point"],
 	["any", "At some point"],
 ];
@@ -67,14 +41,6 @@ const QUANTIFIERS: readonly Choice<Quantifier>[] = [
 const JOINS: readonly Choice<Join>[] = [
 	["and", "and"],
 	["or", "or"],
-];
-
-/** Limits sit among the parameters, and apply to the conditions below them. */
-const LIMIT_PREFIX = "limit:";
-const LIMITS: readonly Choice<string>[] = [
-	[`${LIMIT_PREFIX}when`, "When (limits the conditions below)"],
-	[`${LIMIT_PREFIX}where`, "Where (limits the conditions below)"],
-	[`${LIMIT_PREFIX}quantifier`, "How often (limits the conditions below)"],
 ];
 
 type Part = "conditions" | "requirements";
@@ -86,7 +52,6 @@ export class RuleBuilder {
 	private readonly add = byId<HTMLButtonElement>("add-rule");
 	private readonly listeners: (() => void)[] = [];
 	private readonly editing: RegionHandlers["editing"] = { stop: null };
-	private readonly elapsed = new Set<WhenDraft>();
 
 	constructor(
 		private readonly tool: RegionTool,
@@ -116,13 +81,6 @@ export class RuleBuilder {
 		this.rules = rules;
 		this.render();
 		this.changed();
-	}
-
-	/** Marks the dates of these conditions as needing to be changed. */
-	highlight(whens: readonly WhenDraft[]): void {
-		this.elapsed.clear();
-		whens.forEach((when) => this.elapsed.add(when));
-		this.render();
 	}
 
 	private changed(): void {
@@ -179,46 +137,36 @@ export class RuleBuilder {
 		if (conditions.length === 0) {
 			section.append(create("p", { className: "hint", textContent: hint }));
 		}
-		const tests = conditions.filter((row) => row.kind === "test");
-		conditions.forEach((row, index) => {
-			if (row.kind === "test" && row !== tests[0]) {
-				section.append(this.joinView(row));
+		conditions.forEach((condition, index) => {
+			if (index > 0) {
+				section.append(this.joinView(condition));
 			}
 			const remove = button("Remove condition", () => {
 				this.editing.stop?.();
 				conditions.splice(index, 1);
-				const first = conditions.find((other) => other.kind === "test");
-				if (first) {
-					first.join = "and";
+				if (conditions[0]) {
+					conditions[0].join = "and";
 				}
 				this.rerender();
 			});
-			remove.disabled =
-				part === "requirements" && row.kind === "test" && tests.length === 1;
-			section.append(this.rowView(conditions, index), remove);
+			remove.disabled = part === "requirements" && conditions.length === 1;
+			section.append(this.conditionView(conditions, index, part), remove);
 		});
-		const addCondition = button("Add condition", () => {
-			conditions.push(newTest());
+		const add = button("Add condition", () => {
+			conditions.push(newCondition());
 			this.rerender();
 		});
-		addCondition.disabled = tests.length >= MAX_CONDITIONS;
-		const addLimit = button("Add limit", () => {
-			conditions.push(newWhenLimit());
-			this.rerender();
-		});
-		addLimit.disabled = conditions.length - tests.length >= MAX_CONDITIONS;
-		section.append(
-			create("div", { className: "line" }, [addCondition, addLimit]),
-		);
+		add.disabled = conditions.length >= MAX_CONDITIONS;
+		section.append(create("div", { className: "line" }, [add]));
 		return section;
 	}
 
-	private joinView(test: TestDraft): HTMLElement {
+	private joinView(condition: ConditionDraft): HTMLElement {
 		const join = selectOf(
 			JOINS,
-			test.join,
+			condition.join,
 			(value) => {
-				test.join = value;
+				condition.join = value;
 				this.changed();
 			},
 			"How this joins the condition above",
@@ -227,7 +175,9 @@ export class RuleBuilder {
 		return join;
 	}
 
-	private handlers(set: (region: TestDraft["region"]) => void): RegionHandlers {
+	private handlers(
+		set: (region: ConditionDraft["region"]) => void,
+	): RegionHandlers {
 		return {
 			changed: () => this.changed(),
 			replaced: (region) => {
@@ -240,54 +190,44 @@ export class RuleBuilder {
 		};
 	}
 
-	private rowView(rows: ConditionDraft[], index: number): HTMLElement {
-		const row = rows[index] as ConditionDraft;
+	private conditionView(
+		conditions: ConditionDraft[],
+		index: number,
+		part: Part,
+	): HTMLElement {
+		const condition = conditions[index] as ConditionDraft;
 		const parameters = selectOf(
-			[
-				...PARAMETERS.map((info): Choice<string> => [info.name, info.label]),
-				...LIMITS,
-			],
-			row.kind === "test" ? row.parameter : `${LIMIT_PREFIX}${row.kind}`,
+			PARAMETERS.map((info): Choice<string> => [info.name, info.label]),
+			condition.parameter,
 			(choice) => {
-				rows[index] = this.rowOf(choice, row);
+				this.useParameter(condition, choice);
 				this.rerender();
 			},
 			"Parameter",
 		);
-		const controls =
-			row.kind === "test"
-				? this.testView(row, parameters)
-				: [parameters, ...this.limitView(row)];
 		return create(
 			"div",
-			{ className: row.kind === "test" ? "condition" : "condition limit" },
-			controls,
+			{ className: "condition" },
+			this.testView(condition, parameters, part),
 		);
 	}
 
-	private rowOf(choice: string, current: ConditionDraft): ConditionDraft {
-		switch (choice) {
-			case `${LIMIT_PREFIX}when`:
-				return newWhenLimit();
-			case `${LIMIT_PREFIX}where`:
-				return {
-					kind: "where",
-					where: { kind: "region", region: { shape: "polygon", vertices: [] } },
-				};
-			case `${LIMIT_PREFIX}quantifier`:
-				return { kind: "quantifier", quantifier: "all" };
+	private useParameter(condition: ConditionDraft, name: string): void {
+		condition.parameter = name;
+		const comparators = comparatorsFor(name);
+		if (!comparators.some((info) => info.name === condition.comparator)) {
+			condition.comparator = comparators[0]?.name ?? "lt";
 		}
-		const test = current.kind === "test" ? current : newTest();
-		test.parameter = choice;
-		if (!comparatorsFor(choice).some((c) => c.name === test.comparator)) {
-			test.comparator = comparatorsFor(choice)[0]?.name ?? "lt";
+		const { choices } = parameterInfo(name);
+		if (choices && !choices.some(([choice]) => choice === condition.value)) {
+			condition.value = choices[0]?.[0] ?? "";
 		}
-		return test;
 	}
 
 	private testView(
-		condition: TestDraft,
+		condition: ConditionDraft,
 		parameters: HTMLSelectElement,
+		part: Part,
 	): HTMLElement[] {
 		const parameter = parameterInfo(condition.parameter);
 		const comparator = comparatorInfo(condition.comparator);
@@ -340,35 +280,38 @@ export class RuleBuilder {
 				),
 			);
 		}
+		if (part === "requirements") {
+			view.push(
+				selectOf(
+					QUANTIFIERS,
+					condition.quantifier,
+					(value) => {
+						condition.quantifier = value;
+						this.changed();
+					},
+					"How often it must hold",
+				),
+			);
+		}
 		return view;
 	}
 
-	private limitView(limit: LimitDraft): HTMLElement[] {
-		switch (limit.kind) {
-			case "when":
-				return this.whenControls(limit);
-			case "where":
-				return this.whereControls(limit);
-			case "quantifier":
-				return [
-					selectOf(
-						QUANTIFIERS,
-						limit.quantifier,
-						(value) => {
-							limit.quantifier = value;
-							this.changed();
-						},
-						"How often it must hold",
-					),
-				];
-		}
-	}
-
 	private valueView(
-		condition: TestDraft,
+		condition: ConditionDraft,
 		parameter: ParameterInfo,
 		shape: "number" | "range",
 	): HTMLElement {
+		if (parameter.choices) {
+			return selectOf(
+				parameter.choices.map(([name, label]): Choice<string> => [name, label]),
+				condition.value,
+				(value) => {
+					condition.value = value;
+					this.changed();
+				},
+				"Value",
+			);
+		}
 		const unit = parameter.unit ? ` ${parameter.unit}` : "";
 		const type = parameter.clock ? "text" : "number";
 		const placeholder = parameter.clock ? "HH:MM" : "";
@@ -423,155 +366,6 @@ export class RuleBuilder {
 			);
 		}
 		return container;
-	}
-
-	private whenControls(
-		limit: Extract<LimitDraft, { kind: "when" }>,
-	): HTMLElement[] {
-		return [
-			selectOf(
-				WHEN_KINDS,
-				limit.when.kind,
-				(kind) => {
-					limit.when = whenOf(kind);
-					this.rerender();
-				},
-				"When",
-			),
-			...this.whenView(limit.when),
-		];
-	}
-
-	private whereControls(
-		limit: Extract<LimitDraft, { kind: "where" }>,
-	): HTMLElement[] {
-		const controls: HTMLElement[] = [
-			selectOf(
-				WHERE_KINDS,
-				limit.where.kind,
-				(kind) => {
-					this.editing.stop?.();
-					limit.where =
-						kind === "anywhere"
-							? { kind }
-							: {
-									kind,
-									region: { shape: "polygon", vertices: [] },
-								};
-					this.rerender();
-				},
-				"Where",
-			),
-		];
-		if (limit.where.kind === "region") {
-			const where = limit.where;
-			controls.push(
-				regionControls(
-					where.region,
-					["circle", "polygon"],
-					this.handlers((region) => {
-						where.region = region;
-					}),
-				),
-			);
-		}
-		return controls;
-	}
-
-	private whenView(when: WhenDraft): HTMLElement[] {
-		switch (when.kind) {
-			case "always":
-				return [];
-			case "at":
-				return [this.momentView(when.moment, "At")];
-			case "between":
-				return [
-					this.momentView(when.start, "From"),
-					this.momentView(when.end, "To"),
-				];
-			case "clock":
-				return [
-					line(
-						numberInput(
-							when.startTime,
-							(value) => {
-								when.startTime = value;
-								this.changed();
-							},
-							"Start time",
-							{ type: "time" },
-						),
-						"to",
-						numberInput(
-							when.endTime,
-							(value) => {
-								when.endTime = value;
-								this.changed();
-							},
-							"End time",
-							{ type: "time" },
-						),
-					),
-					line("On", this.dateInput(when)),
-					weekdayChecks(when.weekdays, () => this.changed()),
-				];
-		}
-	}
-
-	private dateInput(when: Extract<WhenDraft, { kind: "clock" }>): HTMLElement {
-		const input = numberInput(
-			when.date,
-			(value) => {
-				when.date = value;
-				this.elapsed.delete(when);
-				input.removeAttribute("aria-invalid");
-				this.changed();
-			},
-			"Date, or blank for every day",
-			{ type: "date" },
-		);
-		if (this.elapsed.has(when)) {
-			input.setAttribute("aria-invalid", "true");
-		}
-		return input;
-	}
-
-	private momentView(moment: MomentDraft, prefix: string): HTMLElement {
-		return line(
-			prefix,
-			selectOf(
-				STAGES,
-				moment.stage,
-				(stage) => {
-					moment.stage = stage;
-					this.changed();
-				},
-				`${prefix} stage`,
-			),
-			"plus",
-			numberInput(
-				moment.offset,
-				(value) => {
-					moment.offset = value;
-					this.changed();
-				},
-				"Seconds after the stage",
-			),
-			"s",
-		);
-	}
-}
-
-function whenOf(kind: WhenDraft["kind"]): WhenDraft {
-	switch (kind) {
-		case "always":
-			return { kind };
-		case "at":
-			return { kind, moment: newMoment("land") };
-		case "between":
-			return { kind, start: newMoment("launch"), end: newMoment("land") };
-		case "clock":
-			return { kind, startTime: "", endTime: "", date: "", weekdays: [] };
 	}
 }
 

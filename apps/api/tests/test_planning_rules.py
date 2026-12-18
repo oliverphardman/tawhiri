@@ -1,11 +1,10 @@
 import pytest
-from pydantic import TypeAdapter, ValidationError
+from pydantic import ValidationError
 
 from tawhiri.planning.comparators import COMPARATORS
 from tawhiri.planning.conditions import Condition
 from tawhiri.planning.parameters import PARAMETERS, Kind
 from tawhiri.planning.rules import Rule
-from tawhiri.planning.scopes import AbsoluteWhen, RelativeWhen
 from tawhiri.planning.track import FlightTrack
 from tawhiri.prediction.trajectory import Point
 
@@ -30,15 +29,15 @@ def condition(**fields):
     return Condition.model_validate(fields)
 
 
-def evaluate(track, default="all", **fields):
-    return condition(**fields).evaluate(track, default)
-
-
-def at_stage(stage, offset=0, end=None):
-    when = {"kind": "relative", "start": {"stage": stage, "offset": offset}}
-    if end:
-        when["end"] = {"stage": end[0], "offset": end[1]}
-    return when
+def evaluate(track, default="all", at=None, **fields):
+    """The condition over the whole flight, or the point at launch, burst or land."""
+    samples = {
+        None: track.samples,
+        "launch": [track.launch],
+        "burst": [track.burst],
+        "land": [track.landing],
+    }[at]
+    return condition(**{"quantifier": default, **fields}).evaluate(track, samples)
 
 
 @pytest.mark.parametrize(
@@ -65,14 +64,14 @@ def test_numeric_comparators(track, comparator, value, holds):
         parameter="altitude",
         comparator=comparator,
         value=value,
-        when=at_stage("launch"),
+        at="launch",
     )
     assert outcome.holds is holds
 
 
 def test_shortfall_is_scaled_by_the_parameter(track):
     outcome = evaluate(
-        track, parameter="altitude", comparator="lte", value=0, when=at_stage("launch")
+        track, parameter="altitude", comparator="lte", value=0, at="launch"
     )
     assert outcome.shortfall == pytest.approx(100 / PARAMETERS["altitude"].scale)
 
@@ -99,7 +98,7 @@ def test_course_compares_angles(track, comparator, value, holds):
         parameter="course",
         comparator=comparator,
         value=value,
-        when=at_stage("burst"),
+        at="burst",
     )
     assert outcome.holds is holds
 
@@ -110,7 +109,7 @@ def test_angle_ranges_wrap_through_north(track):
         parameter="course",
         comparator="between",
         value=[300, 100],
-        when=at_stage("burst"),
+        at="burst",
     )
     assert outcome.holds
     miss = evaluate(
@@ -118,7 +117,7 @@ def test_angle_ranges_wrap_through_north(track):
         parameter="course",
         comparator="between",
         value=[300, 60],
-        when=at_stage("burst"),
+        at="burst",
     )
     assert not miss.holds
     assert miss.shortfall == pytest.approx(30 / PARAMETERS["course"].scale, rel=0.05)
@@ -137,7 +136,7 @@ def test_distance_defaults_to_the_launch_point(track):
         parameter="distance",
         comparator="between",
         value=[60, 70],
-        when=at_stage("land"),
+        at="land",
     )
     assert outcome.holds
 
@@ -149,7 +148,7 @@ def test_distance_from_a_fixed_point(track):
         comparator="lt",
         value=1,
         reference={"latitude": 50, "longitude": 0.9},
-        when=at_stage("land"),
+        at="land",
     )
     assert outcome.holds
 
@@ -161,7 +160,7 @@ def test_distance_from_the_burst_point(track):
         comparator="lte",
         value=0.001,
         reference="burst",
-        when=at_stage("burst"),
+        at="burst",
     )
     assert outcome.holds
 
@@ -172,7 +171,7 @@ def test_bearing_from_the_launch_point(track):
         parameter="bearing",
         comparator="between",
         value=[85, 95],
-        when=at_stage("land"),
+        at="land",
     )
     assert outcome.holds
 
@@ -184,7 +183,7 @@ def test_launch_has_no_bearing_so_nothing_is_tested(track):
         parameter="bearing",
         comparator="eq",
         value=0,
-        when=at_stage("launch"),
+        at="launch",
     )
     assert not outcome.holds
 
@@ -196,7 +195,7 @@ def test_position_inside_a_circle_around_the_launch(track):
         parameter="position",
         comparator="inside",
         value=circle,
-        when=at_stage("land"),
+        at="land",
     )
     assert inside.holds
     tight = evaluate(
@@ -204,7 +203,7 @@ def test_position_inside_a_circle_around_the_launch(track):
         parameter="position",
         comparator="inside",
         value={"shape": "circle", "max_km": 10},
-        when=at_stage("land"),
+        at="land",
     )
     assert not tight.holds
     assert tight.shortfall > 0
@@ -217,7 +216,7 @@ def test_position_in_a_ring(track):
         parameter="position",
         comparator="inside",
         value=ring,
-        when=at_stage("launch"),
+        at="launch",
     )
     assert not at_launch.holds
 
@@ -233,41 +232,18 @@ def test_position_in_a_polygon(track):
         ],
     }
     assert evaluate(
-        track, parameter="position", comparator="inside", value=box, when=at_stage("land")
+        track, parameter="position", comparator="inside", value=box, at="land"
     ).holds
     assert evaluate(
         track,
         parameter="position",
         comparator="outside",
         value=box,
-        when=at_stage("launch"),
+        at="launch",
     ).holds
     assert not evaluate(
         track, parameter="position", comparator="outside", value=box
     ).holds
-
-
-def test_where_limits_the_flight_to_an_area(track):
-    box = {
-        "shape": "polygon",
-        "vertices": [
-            {"latitude": 49, "longitude": 0.5},
-            {"latitude": 51, "longitude": 0.5},
-            {"latitude": 51, "longitude": 0.85},
-            {"latitude": 49, "longitude": 0.85},
-        ],
-    }
-    above = {"parameter": "altitude", "comparator": "gte", "value": 10_000, "where": box}
-    assert evaluate(track, **above).holds
-    below = {**above, "value": 20_000}
-    assert not evaluate(track, **below).holds
-
-
-def test_where_with_no_flight_in_the_area_is_vacuous_for_all_and_false_for_any(track):
-    far = {"shape": "circle", "center": {"latitude": 0, "longitude": 0}, "max_km": 10}
-    fields = {"parameter": "altitude", "comparator": "gt", "value": 0, "where": far}
-    assert evaluate(track, "all", **fields).holds
-    assert not evaluate(track, "any", **fields).holds
 
 
 def test_quantifier_overrides_the_default(track):
@@ -282,92 +258,21 @@ def test_all_reports_the_worst_shortfall_and_any_the_best(track):
     assert evaluate(track, "any", **fields).holds
 
 
-def test_relative_time_span(track):
-    during_ascent = at_stage("launch", 0, ("burst", -60))
-    assert evaluate(
-        track, parameter="vertical_speed", comparator="gt", value=0, when=during_ascent
-    ).holds
-    descent = at_stage("burst", 0, ("land", 0))
-    assert not evaluate(
-        track, parameter="vertical_speed", comparator="gt", value=0, when=descent
-    ).holds
-
-
-def test_negative_offsets_look_before_the_stage(track):
-    outcome = evaluate(
-        track,
-        parameter="elapsed_time",
-        comparator="eq",
-        value=3000,
-        when=at_stage("burst", -600),
-    )
-    assert outcome.holds
-
-
-def test_offset_after_landing_holds_the_landing_position(track):
-    outcome = evaluate(
-        track,
-        parameter="altitude",
-        comparator="eq",
-        value=100,
-        when=at_stage("land", 3600),
-    )
-    assert outcome.holds
-
-
 def test_time_of_day_accepts_clock_times(track):
     fields = {
         "parameter": "time_of_day",
         "comparator": "between",
         "value": ["11:00", "13:00"],
     }
-    assert evaluate(track, when=at_stage("launch"), **fields).holds
+    assert evaluate(track, at="launch", **fields).holds
     late = {**fields, "value": ["13:00", "14:00"]}
-    assert not evaluate(track, when=at_stage("launch"), **late).holds
+    assert not evaluate(track, at="launch", **late).holds
 
 
 def test_weekday_is_numbered_from_monday(track):
     assert evaluate(
-        track, parameter="weekday", comparator="eq", value=3, when=at_stage("launch")
+        track, parameter="weekday", comparator="eq", value=3, at="launch"
     ).holds
-
-
-def test_absolute_window_selects_samples_by_time_of_day(track):
-    first_hour = {"kind": "absolute", "start_time": "12:00", "end_time": "12:59"}
-    assert evaluate(
-        track, parameter="altitude", comparator="lte", value=30_200, when=first_hour
-    ).holds
-    second_hour = {"kind": "absolute", "start_time": "13:30", "end_time": "14:00"}
-    assert evaluate(
-        track, parameter="altitude", comparator="lt", value=15_200, when=second_hour
-    ).holds
-
-
-def test_absolute_window_may_name_weekdays_and_dates(track):
-    base = {"kind": "absolute", "start_time": "00:00", "end_time": "23:59"}
-    fields = {"parameter": "altitude", "comparator": "gte", "value": 0}
-    thursday = {**base, "weekdays": ["thu"]}
-    assert evaluate(track, "any", when=thursday, **fields).holds
-    friday = {**base, "weekdays": ["fri"]}
-    assert not evaluate(track, "any", when=friday, **fields).holds
-    assert evaluate(track, "any", when={**base, "dates": ["2026-01-01"]}, **fields).holds
-    assert not evaluate(
-        track, "any", when={**base, "dates": ["2026-01-02"]}, **fields
-    ).holds
-
-
-def test_absolute_window_crosses_midnight():
-    window = AbsoluteWhen(kind="absolute", start_time="22:00", end_time="02:00")
-    midnight = FlightTrack(
-        [
-            Point(START - 3600, 0, 0, 0),
-            Point(START, 0, 0, 100),
-            Point(START + 3600, 0, 0, 0),
-        ]
-    )
-    assert len(window.samples(midnight)) == 3
-    noon = FlightTrack([Point(NOON, 0, 0, 0), Point(NOON + 60, 0, 0, 100)])
-    assert window.samples(noon) == []
 
 
 def test_flight_wide_parameters(track):
@@ -384,14 +289,14 @@ def test_rate_parameters_split_climb_and_fall(track):
         parameter="ascent_rate",
         comparator="eq",
         value=0,
-        when=at_stage("land", -300),
+        at="land",
     ).holds
     assert evaluate(
         track,
         parameter="descent_rate",
         comparator="gt",
         value=5,
-        when=at_stage("land", -300),
+        at="land",
     ).holds
 
 
@@ -500,16 +405,6 @@ def test_rules_need_a_then_and_are_limited_in_conditions():
         Rule.model_validate({"if": [one] * 11, "then": [one]})
 
 
-def test_scopes_are_discriminated_by_kind():
-    adapter = TypeAdapter(RelativeWhen | AbsoluteWhen)
-    assert isinstance(
-        adapter.validate_python({"kind": "relative", "start": {"stage": "land"}}),
-        RelativeWhen,
-    )
-    with pytest.raises(ValidationError):
-        adapter.validate_python({"kind": "relative", "start": {"stage": "orbit"}})
-
-
 @pytest.mark.parametrize(
     ("comparator", "point", "holds"),
     [
@@ -531,7 +426,7 @@ def test_position_compared_with_a_point_by_compass_direction(
         parameter="position",
         comparator=comparator,
         value=point,
-        when=at_stage("land"),
+        at="land",
     )
     assert outcome.holds is holds
 
@@ -555,7 +450,7 @@ def test_a_direction_may_be_from_a_stage_of_the_flight(track, comparator, value,
         parameter="position",
         comparator=comparator,
         value=value,
-        when=at_stage(stage),
+        at=stage,
     )
     assert outcome.holds
 
@@ -566,7 +461,7 @@ def test_the_shortfall_of_a_direction_is_the_distance_short_of_it(track):
         parameter="position",
         comparator="north_of",
         value={"latitude": 51, "longitude": 0},
-        when=at_stage("launch"),
+        at="launch",
     )
     assert not outcome.holds
     assert outcome.shortfall == pytest.approx(111.19, abs=0.1)
@@ -594,7 +489,7 @@ def altitude_at_least(value, **fields):
         "parameter": "altitude",
         "comparator": "gte",
         "value": value,
-        "when": at_stage("launch"),
+        "quantifier": "any",
         **fields,
     }
 
@@ -647,8 +542,8 @@ def test_and_binds_tighter_than_or(track):
 def test_the_shortfall_of_alternatives_is_that_of_the_nearest(track):
     outcome = rule(
         then=[
-            altitude_at_least(5100, when=at_stage("launch")),
-            altitude_at_least(1100, join="or"),
+            altitude_at_least(5100, quantifier="all"),
+            altitude_at_least(1100, join="or", quantifier="all"),
         ]
     ).evaluate(track)
 
@@ -659,13 +554,19 @@ def test_the_shortfall_of_alternatives_is_that_of_the_nearest(track):
 def test_a_rule_applies_when_any_alternative_of_its_if_holds(track):
     applied = rule(
         **{
-            "if": [altitude_below(100), altitude_at_least(100, join="or")],
+            "if": [
+                altitude_below(100, quantifier=None),
+                altitude_at_least(100, join="or", quantifier=None),
+            ],
             "then": [altitude_below(100)],
         }
     ).evaluate(track)
     skipped = rule(
         **{
-            "if": [altitude_below(100), altitude_below(100, join="or")],
+            "if": [
+                altitude_below(100, quantifier=None),
+                altitude_below(100, join="or", quantifier=None),
+            ],
             "then": [altitude_below(100)],
         }
     ).evaluate(track)
@@ -687,3 +588,94 @@ def test_the_first_condition_cannot_be_joined_with_or(part):
 def test_a_join_must_be_and_or_or():
     with pytest.raises(ValidationError):
         condition(**altitude_at_least(1, join="xor"))
+
+
+@pytest.mark.parametrize(
+    ("stage", "at", "holds"),
+    [
+        ("ascent", "launch", True),
+        ("ascent", "burst", False),
+        ("float", "burst", False),
+        ("descent", "burst", True),
+        ("descent", "land", True),
+        ("descent", "launch", False),
+    ],
+)
+def test_stage_is_named_in_a_condition(track, stage, at, holds):
+    outcome = evaluate(track, at=at, parameter="stage", comparator="eq", value=stage)
+    assert outcome.holds is holds
+
+
+def test_stages_are_ordered(track):
+    fields = {"parameter": "stage", "comparator": "lt", "value": "descent"}
+    assert evaluate(track, at="launch", **fields).holds
+    assert not evaluate(track, at="land", **fields).holds
+
+
+def test_an_unknown_stage_is_rejected():
+    with pytest.raises(ValidationError, match="Expected ascent, float, descent"):
+        condition(parameter="stage", comparator="eq", value="orbit")
+
+
+def test_then_must_hold_at_every_point_the_if_picks(track):
+    ascent = {"parameter": "stage", "comparator": "eq", "value": "ascent"}
+    rising = rule(
+        **{
+            "if": [ascent],
+            "then": [{"parameter": "vertical_speed", "comparator": "gt", "value": 0}],
+        }
+    )
+    unlimited = rule(
+        then=[{"parameter": "vertical_speed", "comparator": "gt", "value": 0}]
+    )
+
+    assert rising.evaluate(track).holds
+    assert not unlimited.evaluate(track).holds
+
+
+def test_if_conditions_are_tested_together_at_each_point(track):
+    early = {"parameter": "elapsed_time", "comparator": "lt", "value": 2000}
+    ascent = {"parameter": "stage", "comparator": "eq", "value": "ascent"}
+    far = {"parameter": "distance", "comparator": "lte", "value": 1}
+
+    picked = rule(**{"if": [ascent, early], "then": [far]}).evaluate(track)
+    apart = rule(**{"if": [ascent, {**early, "value": 100}], "then": [far]}).evaluate(
+        track
+    )
+
+    assert picked.applied
+    assert not picked.holds
+    assert apart.applied
+    assert apart.holds
+
+
+def test_a_rule_whose_if_picks_no_point_is_not_applied(track):
+    outcome = rule(
+        **{
+            "if": [
+                {"parameter": "stage", "comparator": "eq", "value": "float"},
+            ],
+            "then": [{"parameter": "altitude", "comparator": "lt", "value": 1}],
+        }
+    ).evaluate(track)
+
+    assert (outcome.applied, outcome.holds) == (False, True)
+
+
+def test_a_then_may_hold_at_some_point_only(track):
+    below = {"parameter": "altitude", "comparator": "gt", "value": 20_000}
+
+    assert not rule(then=[below]).evaluate(track).holds
+    assert rule(then=[{**below, "quantifier": "any"}]).evaluate(track).holds
+
+
+def test_an_if_condition_has_no_quantifier():
+    with pytest.raises(ValidationError, match="has no quantifier"):
+        rule(**{"if": [altitude_at_least(1)], "then": [altitude_at_least(1)]})
+
+
+def test_when_and_where_are_no_longer_conditions():
+    with pytest.raises(ValidationError):
+        condition(parameter="altitude", comparator="gt", value=1, where={"shape": "x"})
+    with pytest.raises(ValidationError):
+        condition(parameter="altitude", comparator="gt", value=1, when={"kind": "x"})

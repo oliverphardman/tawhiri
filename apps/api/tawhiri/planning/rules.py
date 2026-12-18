@@ -22,12 +22,8 @@ def _alternatives(conditions):
     return groups
 
 
-def _evaluate(conditions, track, quantifier):
-    """Holds when every condition of any one alternative holds."""
-    groups = [
-        [condition.evaluate(track, quantifier) for condition in group]
-        for group in _alternatives(conditions)
-    ]
+def _combine(groups):
+    """Holds when every outcome of any one group holds."""
     return Outcome(
         any(all(outcome.holds for outcome in group) for group in groups),
         min(sum(outcome.shortfall for outcome in group) for group in groups),
@@ -40,8 +36,14 @@ def _starts_with_and(conditions):
     return conditions
 
 
+def _tested_at_each_point(conditions):
+    if any(condition.quantifier is not None for condition in conditions):
+        raise ValueError("An if condition is tested at each point, so has no quantifier.")
+    return conditions
+
+
 class Rule(BaseModel):
-    """When the if conditions hold, the then conditions must hold."""
+    """Where the if conditions hold, the then conditions must hold."""
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -49,21 +51,44 @@ class Rule(BaseModel):
         default_factory=list,
         alias="if",
         max_length=limits.MAX_CONDITIONS,
-        description="Empty always applies. Conditions joined by and form an "
-        "alternative, and the rule applies when any alternative holds.",
+        description="Picks the points of the flight the rule is about, and is "
+        "tested at each one. Empty picks every point. Conditions joined by and form "
+        "an alternative, and a point is picked when any alternative holds there.",
     )
     requirements: list[Condition] = Field(
         alias="then",
         min_length=1,
         max_length=limits.MAX_CONDITIONS,
-        description="Grouped like the if conditions, and any alternative holding "
-        "satisfies the rule.",
+        description="Tested over the picked points, each at every one of them unless "
+        "its quantifier is any. Grouped like the if conditions, and any alternative "
+        "holding satisfies the rule.",
     )
 
     _check_conditions = field_validator("conditions", "requirements")(_starts_with_and)
+    _check_if = field_validator("conditions")(_tested_at_each_point)
+
+    def _picks(self, sample, track):
+        groups = [
+            [condition.at(sample, track) for condition in group]
+            for group in _alternatives(self.conditions)
+        ]
+        return any(
+            all(outcome is not None and outcome.holds for outcome in group)
+            for group in groups
+        )
 
     def evaluate(self, track):
-        if self.conditions and not _evaluate(self.conditions, track, "any").holds:
+        samples = [
+            sample
+            for sample in track.samples
+            if not self.conditions or self._picks(sample, track)
+        ]
+        if not samples:
             return RuleOutcome(False, True, 0.0)
-        outcome = _evaluate(self.requirements, track, "all")
+        outcome = _combine(
+            [
+                [condition.evaluate(track, samples) for condition in group]
+                for group in _alternatives(self.requirements)
+            ]
+        )
         return RuleOutcome(True, outcome.holds, outcome.shortfall)

@@ -47,20 +47,9 @@ function addThenCondition(): void {
 		?.click();
 }
 
-/** The nth test of the first rule's then list, which has limits among its rows. */
-function testOf(builder: RuleBuilder, n = 0) {
-	const rows = builder.read()[0]?.requirements ?? [];
-	const found = rows.filter((row) => row.kind === "test")[n];
-	return found?.kind === "test" ? found : undefined;
-}
-
-const limitOf = (builder: RuleBuilder, kind: string) =>
-	builder.read()[0]?.requirements.find((row) => row.kind === kind);
-
-const addLimit = () =>
-	[...byId("rules").querySelectorAll("button")]
-		.filter((button) => button.textContent === "Add limit")[1]
-		?.click();
+/** The nth then condition of the first rule. */
+const testOf = (builder: RuleBuilder, n = 0) =>
+	builder.read()[0]?.requirements[n];
 
 const buttons = () =>
 	[...byId("rules").querySelectorAll("button")].map((b) => b.textContent);
@@ -73,20 +62,14 @@ describe("RuleBuilder", () => {
 		expect(byId("rules").textContent).toContain("every launch time");
 	});
 
-	it("adds a rule with one then condition, limited to the landing, and removes it", () => {
+	it("adds a rule with one then condition, and removes it", () => {
 		const { builder, changed } = setUp();
 
 		byId("add-rule").click();
 
 		expect(builder.read()).toHaveLength(1);
 		expect(builder.read()[0]?.conditions).toHaveLength(0);
-		expect(builder.read()[0]?.requirements.map((row) => row.kind)).toEqual([
-			"when",
-			"test",
-		]);
-		expect(limitOf(builder, "when")).toMatchObject({
-			when: { kind: "at", moment: { stage: "land" } },
-		});
+		expect(builder.read()[0]?.requirements).toHaveLength(1);
 		expect(changed).toHaveBeenCalledTimes(1);
 		expect(byId("rules").textContent).toContain("Rule 1");
 
@@ -120,9 +103,7 @@ describe("RuleBuilder", () => {
 		addCondition()[0]?.click();
 		addCondition()[1]?.click();
 
-		expect(builder.read()[0]?.conditions.map((row) => row.kind)).toEqual([
-			"test",
-		]);
+		expect(builder.read()[0]?.conditions).toHaveLength(1);
 		expect(testOf(builder, 1)).toBeDefined();
 		expect(
 			byId("rules").querySelectorAll('select[aria-label^="How this joins"]'),
@@ -158,18 +139,7 @@ describe("RuleBuilder", () => {
 		expect(testOf(builder)?.join).toBe("and");
 	});
 
-	it("does not join a limit to anything", () => {
-		setUp();
-		byId("add-rule").click();
-		addThenCondition();
-		addLimit();
-
-		expect(
-			byId("rules").querySelectorAll('select[aria-label^="How this joins"]'),
-		).toHaveLength(1);
-	});
-
-	it("keeps the last then test, though its limits may go", () => {
+	it("keeps the last then condition", () => {
 		setUp();
 		byId("add-rule").click();
 
@@ -177,7 +147,7 @@ describe("RuleBuilder", () => {
 			(button) => button.textContent === "Remove condition",
 		);
 
-		expect(removes.map((remove) => remove.disabled)).toEqual([false, true]);
+		expect(removes.map((remove) => remove.disabled)).toEqual([true]);
 	});
 
 	it("reads the typed value", () => {
@@ -199,7 +169,7 @@ describe("RuleBuilder", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
 
-		choose("Parameter", "course", 1);
+		choose("Parameter", "course");
 		const options = [
 			...(
 				byId("rules").querySelector(
@@ -231,7 +201,7 @@ describe("RuleBuilder", () => {
 		setUp();
 		byId("add-rule").click();
 
-		choose("Parameter", "time_of_day", 1);
+		choose("Parameter", "time_of_day");
 
 		expect(
 			byId("rules").querySelector<HTMLInputElement>('input[aria-label="Value"]')
@@ -257,7 +227,7 @@ describe("RuleBuilder", () => {
 	it("asks for a circle or an area for position", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position", 1);
+		choose("Parameter", "position");
 
 		expect(testOf(builder)?.comparator).toBe("inside");
 		fill("Maximum distance in km", "25");
@@ -274,7 +244,7 @@ describe("RuleBuilder", () => {
 	it("draws and edits an area on the map", () => {
 		const { builder, tool, stop, changed } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position", 1);
+		choose("Parameter", "position");
 		choose("Kind of region", "polygon");
 		expect(buttons()).toContain("Draw on map");
 
@@ -307,7 +277,7 @@ describe("RuleBuilder", () => {
 	it("clears a drawn area", () => {
 		const { builder, tool } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position", 1);
+		choose("Parameter", "position");
 		choose("Kind of region", "polygon");
 		const draw = [...byId("rules").querySelectorAll("button")].find(
 			(button) => button.textContent === "Draw on map",
@@ -331,7 +301,7 @@ describe("RuleBuilder", () => {
 		byId("add-rule").click();
 		byId("add-rule").click();
 		for (const index of [0, 1]) {
-			choose("Parameter", "position", index * 2 + 1);
+			choose("Parameter", "position", index);
 			choose("Kind of region", "polygon", index);
 		}
 		const [first, second] = [
@@ -345,100 +315,58 @@ describe("RuleBuilder", () => {
 		expect(stop).toHaveBeenCalledTimes(1);
 	});
 
-	it("limits the conditions below to a stage, an area and how often", () => {
+	it("names a stage", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
 
-		choose("When", "between");
-		choose("From stage", "burst");
-		fill("Seconds after the stage", "-600");
-		addLimit();
-		choose("Parameter", "limit:where", 2);
-		choose("Where", "region");
-		choose("Kind of region", "circle");
-		fill("Maximum distance in km", "30");
-		addLimit();
-		choose("Parameter", "limit:quantifier", 3);
-		choose("How often it must hold", "all");
+		choose("Parameter", "stage");
+		expect(testOf(builder)).toMatchObject({
+			parameter: "stage",
+			comparator: "lte",
+			value: "ascent",
+		});
+		expect(
+			[
+				...byId("rules").querySelectorAll<HTMLOptionElement>(
+					'select[aria-label="Value"] option',
+				),
+			].map((option) => option.value),
+		).toEqual(["ascent", "float", "descent"]);
 
-		expect(limitOf(builder, "when")).toMatchObject({
-			when: {
-				kind: "between",
-				start: { stage: "burst", offset: "-600" },
-				end: { stage: "land" },
-			},
-		});
-		expect(limitOf(builder, "where")).toMatchObject({
-			where: { kind: "region", region: { shape: "circle", maxKm: "30" } },
-		});
-		expect(limitOf(builder, "quantifier")).toMatchObject({ quantifier: "all" });
+		choose("Value", "descent");
+		expect(testOf(builder)?.value).toBe("descent");
+		expect(
+			[
+				...byId("rules").querySelectorAll<HTMLOptionElement>(
+					'select[aria-label="Comparison"] option',
+				),
+			].map((option) => option.value),
+		).not.toContain("between");
 	});
 
-	it("limits to a time of day and weekdays", () => {
+	it("asks how often a then condition must hold, but not an if condition", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
+		[...byId("rules").querySelectorAll("button")]
+			.filter((button) => button.textContent === "Add condition")[0]
+			?.click();
 
-		choose("When", "clock");
-		fill("Start time", "10:00");
-		fill("End time", "14:00");
-		fill("Date, or blank for every day", "2026-05-04");
-		const monday = byId("rules").querySelector<HTMLInputElement>(
-			'input[type="checkbox"][value="mon"]',
-		) as HTMLInputElement;
-		monday.checked = true;
-		monday.dispatchEvent(new Event("change", { bubbles: true }));
+		expect(
+			byId("rules").querySelectorAll(
+				'select[aria-label="How often it must hold"]',
+			),
+		).toHaveLength(1);
+		expect(testOf(builder)?.quantifier).toBe("all");
 
-		expect(limitOf(builder, "when")).toMatchObject({
-			when: {
-				kind: "clock",
-				startTime: "10:00",
-				endTime: "14:00",
-				date: "2026-05-04",
-				weekdays: ["mon"],
-			},
-		});
+		choose("How often it must hold", "any");
 
-		monday.checked = false;
-		monday.dispatchEvent(new Event("change", { bubbles: true }));
-		expect(limitOf(builder, "when")).toMatchObject({
-			when: { weekdays: [] },
-		});
-	});
-
-	it("shows a limit as a row of its own, picked like a parameter", () => {
-		setUp();
-		byId("add-rule").click();
-
-		const parameters = byId("rules").querySelectorAll<HTMLSelectElement>(
-			'select[aria-label="Parameter"]',
-		);
-
-		expect([...parameters].map((select) => select.value)).toEqual([
-			"limit:when",
-			"distance",
-		]);
-		expect(byId("rules").querySelector("details")).toBeNull();
-		expect(byId("rules").querySelectorAll(".condition.limit")).toHaveLength(1);
-	});
-
-	it("turns a row into a limit, and back into a test", () => {
-		const { builder } = setUp();
-		byId("add-rule").click();
-
-		choose("Parameter", "limit:quantifier", 1);
-		expect(builder.read()[0]?.requirements.map((row) => row.kind)).toEqual([
-			"when",
-			"quantifier",
-		]);
-
-		choose("Parameter", "altitude", 1);
-		expect(testOf(builder)).toMatchObject({ parameter: "altitude" });
+		expect(testOf(builder)?.quantifier).toBe("any");
 	});
 
 	it("compares a position with a point by compass direction", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position", 1);
+		choose("Parameter", "position");
 
 		choose("Comparison", "north_of");
 		fill("Latitude of the point", "51.5");
@@ -453,7 +381,7 @@ describe("RuleBuilder", () => {
 	it("compares a position with a stage of the flight instead of a point", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position", 1);
+		choose("Parameter", "position");
 		choose("Comparison", "east_of");
 
 		choose("Compared with", "launch");
@@ -470,7 +398,7 @@ describe("RuleBuilder", () => {
 		function pointCondition() {
 			const set = setUp();
 			byId("add-rule").click();
-			choose("Parameter", "position", 1);
+			choose("Parameter", "position");
 			choose("Comparison", "north_of");
 			return set;
 		}
@@ -551,7 +479,7 @@ describe("RuleBuilder", () => {
 		it("fills the centre of a circle", () => {
 			const { builder, map } = setUp();
 			byId("add-rule").click();
-			choose("Parameter", "position", 1);
+			choose("Parameter", "position");
 			choose("Centre of the circle", "point");
 
 			toggle()?.click();
@@ -565,7 +493,7 @@ describe("RuleBuilder", () => {
 		it("stops drawing an area when picking starts, and the reverse", () => {
 			const { map, stop } = setUp();
 			byId("add-rule").click();
-			choose("Parameter", "position", 1);
+			choose("Parameter", "position");
 			choose("Kind of region", "polygon");
 			const draw = () =>
 				[...byId("rules").querySelectorAll("button")].find(
@@ -593,53 +521,5 @@ describe("RuleBuilder", () => {
 
 		expect(byId("rules").querySelectorAll("section.rule")).toHaveLength(2);
 		expect(changed).toHaveBeenCalledTimes(2);
-	});
-});
-
-describe("RuleBuilder highlighting", () => {
-	function withDate() {
-		const { builder } = setUp();
-		byId("add-rule").click();
-		const limit = limitOf(builder, "when");
-		if (limit?.kind !== "when") {
-			throw new Error("No limit.");
-		}
-		limit.when = {
-			kind: "clock",
-			startTime: "10:00",
-			endTime: "11:00",
-			date: "2026-01-01",
-			weekdays: [],
-		};
-		builder.set(builder.read());
-		return { builder, when: limit.when };
-	}
-
-	const dateInput = () =>
-		byId("rules").querySelector<HTMLInputElement>('input[type="date"]');
-
-	it("marks the date of a condition until it is changed", () => {
-		const { builder, when } = withDate();
-
-		builder.highlight([when]);
-		expect(dateInput()?.getAttribute("aria-invalid")).toBe("true");
-
-		if (dateInput()) {
-			(dateInput() as HTMLInputElement).value = "2030-01-01";
-			dateInput()?.dispatchEvent(new Event("input", { bubbles: true }));
-		}
-		expect(dateInput()?.hasAttribute("aria-invalid")).toBe(false);
-		expect(limitOf(builder, "when")).toMatchObject({
-			when: { date: "2030-01-01" },
-		});
-	});
-
-	it("marks nothing when nothing is given", () => {
-		const { builder, when } = withDate();
-		builder.highlight([when]);
-
-		builder.highlight([]);
-
-		expect(dateInput()?.hasAttribute("aria-invalid")).toBe(false);
 	});
 });
