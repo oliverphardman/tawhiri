@@ -83,7 +83,7 @@ export class FlightViewer {
 		this.showLegend();
 		this.map.showFlights(flights, (index) => this.select(index));
 		this.shown.forEach((listener) => listener(set));
-		this.select(0);
+		this.choose(0, true);
 	}
 
 	/** Writes the times out again, after the time zone changes. */
@@ -118,12 +118,16 @@ export class FlightViewer {
 	}
 
 	select(index: number): void {
+		this.choose(index, false);
+	}
+
+	private choose(index: number, animate: boolean): void {
 		const flight = this.flights[index];
 		if (!flight) {
 			return;
 		}
 		this.index = index;
-		this.map.select(index, this.preferences.get("animate"));
+		this.map.select(index, animate && this.preferences.get("animate"));
 		if (!this.timeline.includes(flight)) {
 			this.timeline = this.flights.filter(
 				(other) => other.provider === flight.provider,
