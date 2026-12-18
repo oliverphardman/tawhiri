@@ -13,14 +13,18 @@ import type { TimeZone } from "../time/timeZone.ts";
 import { comparatorInfo, parameterInfo } from "./catalogue.ts";
 import {
 	WEEKDAYS,
-	newCondition,
+	newScope,
+	newTest,
 	type ConditionDraft,
+	type LimitDraft,
 	type MomentDraft,
 	type PlanDraft,
 	type RangeDraft,
 	type ReferenceDraft,
 	type RegionDraft,
 	type RuleDraft,
+	type Scope,
+	type TestDraft,
 	type WhenDraft,
 	type WindowDraft,
 } from "./draft.ts";
@@ -116,13 +120,43 @@ function windowDraft(
 
 function ruleDraft(rule: ApiRule): RuleDraft {
 	return {
-		conditions: rule.if.map(conditionDraft),
-		requirements: rule.then.map(conditionDraft),
+		conditions: rows(rule.if),
+		requirements: rows(rule.then),
 	};
 }
 
-function conditionDraft(condition: ApiCondition): ConditionDraft {
-	const draft = newCondition();
+/** The tests, with a limit before each that changes what the one before had. */
+function rows(conditions: readonly ApiCondition[]): ConditionDraft[] {
+	let scope = newScope();
+	return conditions.flatMap((condition) => {
+		const wanted: Scope = {
+			when: whenDraft(condition.when),
+			where: condition.where
+				? { kind: "region", region: regionDraft(condition.where) }
+				: { kind: "anywhere" },
+			quantifier: condition.quantifier ?? "",
+		};
+		const limits: LimitDraft[] = [];
+		if (!same(wanted.when, scope.when)) {
+			limits.push({ kind: "when", when: wanted.when });
+		}
+		if (!same(wanted.where, scope.where)) {
+			limits.push({ kind: "where", where: wanted.where });
+		}
+		if (wanted.quantifier !== scope.quantifier) {
+			limits.push({ kind: "quantifier", quantifier: wanted.quantifier });
+		}
+		scope = wanted;
+		return [...limits, testDraft(condition)];
+	});
+}
+
+function same(first: unknown, second: unknown): boolean {
+	return JSON.stringify(first) === JSON.stringify(second);
+}
+
+function testDraft(condition: ApiCondition): TestDraft {
+	const draft = newTest();
 	draft.parameter = condition.parameter;
 	draft.comparator = condition.comparator;
 	const { shape } = comparatorInfo(condition.comparator);
@@ -141,11 +175,6 @@ function conditionDraft(condition: ApiCondition): ConditionDraft {
 	if (parameterInfo(condition.parameter).hasReference && condition.reference) {
 		draft.reference = referenceDraft(condition.reference);
 	}
-	draft.when = whenDraft(condition.when);
-	if (condition.where) {
-		draft.where = { kind: "region", region: regionDraft(condition.where) };
-	}
-	draft.quantifier = condition.quantifier ?? "";
 	draft.join = condition.join ?? "and";
 	return draft;
 }

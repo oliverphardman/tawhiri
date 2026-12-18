@@ -8,11 +8,15 @@ import {
 } from "../plans/catalogue.ts";
 import {
 	WEEKDAYS,
-	newCondition,
+	newTest,
+	newWhenLimit,
 	newMoment,
 	newRule,
 	type ConditionDraft,
 	type Join,
+	type LimitDraft,
+	type Quantifier,
+	type TestDraft,
 	type MomentDraft,
 	type ReferenceDraft,
 	type RuleDraft,
@@ -54,8 +58,8 @@ const WHERE_KINDS: readonly Choice<WhereDraft["kind"]>[] = [
 	["region", "Only within an area"],
 ];
 
-const QUANTIFIERS: readonly Choice<ConditionDraft["quantifier"]>[] = [
-	["", "Usual for this part of the rule"],
+const QUANTIFIERS: readonly Choice<Quantifier>[] = [
+	["", "As usual for this part of the rule"],
 	["all", "At every point"],
 	["any", "At some point"],
 ];
@@ -63,6 +67,14 @@ const QUANTIFIERS: readonly Choice<ConditionDraft["quantifier"]>[] = [
 const JOINS: readonly Choice<Join>[] = [
 	["and", "and"],
 	["or", "or"],
+];
+
+/** Limits sit among the parameters, and apply to the conditions below them. */
+const LIMIT_PREFIX = "limit:";
+const LIMITS: readonly Choice<string>[] = [
+	[`${LIMIT_PREFIX}when`, "When (limits the conditions below)"],
+	[`${LIMIT_PREFIX}where`, "Where (limits the conditions below)"],
+	[`${LIMIT_PREFIX}quantifier`, "How often (limits the conditions below)"],
 ];
 
 type Part = "conditions" | "requirements";
@@ -167,44 +179,55 @@ export class RuleBuilder {
 		if (conditions.length === 0) {
 			section.append(create("p", { className: "hint", textContent: hint }));
 		}
-		conditions.forEach((condition, index) => {
-			if (index > 0) {
-				const join = selectOf(
-					JOINS,
-					condition.join,
-					(value) => {
-						condition.join = value;
-						this.changed();
-					},
-					"How this joins the condition above",
-				);
-				join.classList.add("join");
-				section.append(join);
+		const tests = conditions.filter((row) => row.kind === "test");
+		conditions.forEach((row, index) => {
+			if (row.kind === "test" && row !== tests[0]) {
+				section.append(this.joinView(row));
 			}
 			const remove = button("Remove condition", () => {
 				this.editing.stop?.();
 				conditions.splice(index, 1);
-				const [first] = conditions;
+				const first = conditions.find((other) => other.kind === "test");
 				if (first) {
 					first.join = "and";
 				}
 				this.rerender();
 			});
-			remove.disabled = part === "requirements" && conditions.length === 1;
-			section.append(this.conditionView(condition), remove);
+			remove.disabled =
+				part === "requirements" && row.kind === "test" && tests.length === 1;
+			section.append(this.rowView(conditions, index), remove);
 		});
 		const addCondition = button("Add condition", () => {
-			conditions.push(newCondition());
+			conditions.push(newTest());
 			this.rerender();
 		});
-		addCondition.disabled = conditions.length >= MAX_CONDITIONS;
-		section.append(addCondition);
+		addCondition.disabled = tests.length >= MAX_CONDITIONS;
+		const addLimit = button("Add limit", () => {
+			conditions.push(newWhenLimit());
+			this.rerender();
+		});
+		addLimit.disabled = conditions.length - tests.length >= MAX_CONDITIONS;
+		section.append(
+			create("div", { className: "line" }, [addCondition, addLimit]),
+		);
 		return section;
 	}
 
-	private handlers(
-		set: (region: ConditionDraft["region"]) => void,
-	): RegionHandlers {
+	private joinView(test: TestDraft): HTMLElement {
+		const join = selectOf(
+			JOINS,
+			test.join,
+			(value) => {
+				test.join = value;
+				this.changed();
+			},
+			"How this joins the condition above",
+		);
+		join.classList.add("join");
+		return join;
+	}
+
+	private handlers(set: (region: TestDraft["region"]) => void): RegionHandlers {
 		return {
 			changed: () => this.changed(),
 			replaced: (region) => {
@@ -217,32 +240,57 @@ export class RuleBuilder {
 		};
 	}
 
-	private conditionView(condition: ConditionDraft): HTMLElement {
-		return create("div", { className: "condition" }, [
-			facet("Test", this.testView(condition)),
-			facet("When", this.whenControls(condition)),
-			facet("Where", this.whereControls(condition)),
-			facet("How often", this.quantifierControl(condition)),
-		]);
-	}
-
-	private testView(condition: ConditionDraft): HTMLElement[] {
-		const parameter = parameterInfo(condition.parameter);
-		const comparator = comparatorInfo(condition.comparator);
+	private rowView(rows: ConditionDraft[], index: number): HTMLElement {
+		const row = rows[index] as ConditionDraft;
 		const parameters = selectOf(
-			PARAMETERS.map((info): Choice<string> => [info.name, info.label]),
-			condition.parameter,
-			(name) => {
-				condition.parameter = name;
-				if (
-					!comparatorsFor(name).some((c) => c.name === condition.comparator)
-				) {
-					condition.comparator = comparatorsFor(name)[0]?.name ?? "lt";
-				}
+			[
+				...PARAMETERS.map((info): Choice<string> => [info.name, info.label]),
+				...LIMITS,
+			],
+			row.kind === "test" ? row.parameter : `${LIMIT_PREFIX}${row.kind}`,
+			(choice) => {
+				rows[index] = this.rowOf(choice, row);
 				this.rerender();
 			},
 			"Parameter",
 		);
+		const controls =
+			row.kind === "test"
+				? this.testView(row, parameters)
+				: [parameters, ...this.limitView(row)];
+		return create(
+			"div",
+			{ className: row.kind === "test" ? "condition" : "condition limit" },
+			controls,
+		);
+	}
+
+	private rowOf(choice: string, current: ConditionDraft): ConditionDraft {
+		switch (choice) {
+			case `${LIMIT_PREFIX}when`:
+				return newWhenLimit();
+			case `${LIMIT_PREFIX}where`:
+				return {
+					kind: "where",
+					where: { kind: "region", region: { shape: "polygon", vertices: [] } },
+				};
+			case `${LIMIT_PREFIX}quantifier`:
+				return { kind: "quantifier", quantifier: "all" };
+		}
+		const test = current.kind === "test" ? current : newTest();
+		test.parameter = choice;
+		if (!comparatorsFor(choice).some((c) => c.name === test.comparator)) {
+			test.comparator = comparatorsFor(choice)[0]?.name ?? "lt";
+		}
+		return test;
+	}
+
+	private testView(
+		condition: TestDraft,
+		parameters: HTMLSelectElement,
+	): HTMLElement[] {
+		const parameter = parameterInfo(condition.parameter);
+		const comparator = comparatorInfo(condition.comparator);
 		const comparators = selectOf(
 			comparatorsFor(condition.parameter).map((info): Choice<string> => [
 				info.name,
@@ -295,8 +343,29 @@ export class RuleBuilder {
 		return view;
 	}
 
+	private limitView(limit: LimitDraft): HTMLElement[] {
+		switch (limit.kind) {
+			case "when":
+				return this.whenControls(limit);
+			case "where":
+				return this.whereControls(limit);
+			case "quantifier":
+				return [
+					selectOf(
+						QUANTIFIERS,
+						limit.quantifier,
+						(value) => {
+							limit.quantifier = value;
+							this.changed();
+						},
+						"How often it must hold",
+					),
+				];
+		}
+	}
+
 	private valueView(
-		condition: ConditionDraft,
+		condition: TestDraft,
 		parameter: ParameterInfo,
 		shape: "number" | "range",
 	): HTMLElement {
@@ -356,29 +425,33 @@ export class RuleBuilder {
 		return container;
 	}
 
-	private whenControls(condition: ConditionDraft): HTMLElement[] {
+	private whenControls(
+		limit: Extract<LimitDraft, { kind: "when" }>,
+	): HTMLElement[] {
 		return [
 			selectOf(
 				WHEN_KINDS,
-				condition.when.kind,
+				limit.when.kind,
 				(kind) => {
-					condition.when = whenOf(kind);
+					limit.when = whenOf(kind);
 					this.rerender();
 				},
 				"When",
 			),
-			...this.whenView(condition),
+			...this.whenView(limit.when),
 		];
 	}
 
-	private whereControls(condition: ConditionDraft): HTMLElement[] {
+	private whereControls(
+		limit: Extract<LimitDraft, { kind: "where" }>,
+	): HTMLElement[] {
 		const controls: HTMLElement[] = [
 			selectOf(
 				WHERE_KINDS,
-				condition.where.kind,
+				limit.where.kind,
 				(kind) => {
 					this.editing.stop?.();
-					condition.where =
+					limit.where =
 						kind === "anywhere"
 							? { kind }
 							: {
@@ -390,8 +463,8 @@ export class RuleBuilder {
 				"Where",
 			),
 		];
-		if (condition.where.kind === "region") {
-			const where = condition.where;
+		if (limit.where.kind === "region") {
+			const where = limit.where;
 			controls.push(
 				regionControls(
 					where.region,
@@ -405,22 +478,7 @@ export class RuleBuilder {
 		return controls;
 	}
 
-	private quantifierControl(condition: ConditionDraft): HTMLElement[] {
-		return [
-			selectOf(
-				QUANTIFIERS,
-				condition.quantifier,
-				(value) => {
-					condition.quantifier = value;
-					this.changed();
-				},
-				"How often it must hold",
-			),
-		];
-	}
-
-	private whenView(condition: ConditionDraft): HTMLElement[] {
-		const when = condition.when;
+	private whenView(when: WhenDraft): HTMLElement[] {
 		switch (when.kind) {
 			case "always":
 				return [];
@@ -502,13 +560,6 @@ export class RuleBuilder {
 			"s",
 		);
 	}
-}
-
-function facet(title: string, controls: readonly HTMLElement[]): HTMLElement {
-	return create("div", { className: "facet" }, [
-		create("span", { className: "facet-title", textContent: title }),
-		...controls,
-	]);
 }
 
 function whenOf(kind: WhenDraft["kind"]): WhenDraft {

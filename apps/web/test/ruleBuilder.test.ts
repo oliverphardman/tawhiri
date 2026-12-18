@@ -47,6 +47,21 @@ function addThenCondition(): void {
 		?.click();
 }
 
+/** The nth test of the first rule's then list, which has limits among its rows. */
+function testOf(builder: RuleBuilder, n = 0) {
+	const rows = builder.read()[0]?.requirements ?? [];
+	const found = rows.filter((row) => row.kind === "test")[n];
+	return found?.kind === "test" ? found : undefined;
+}
+
+const limitOf = (builder: RuleBuilder, kind: string) =>
+	builder.read()[0]?.requirements.find((row) => row.kind === kind);
+
+const addLimit = () =>
+	[...byId("rules").querySelectorAll("button")]
+		.filter((button) => button.textContent === "Add limit")[1]
+		?.click();
+
 const buttons = () =>
 	[...byId("rules").querySelectorAll("button")].map((b) => b.textContent);
 
@@ -58,14 +73,20 @@ describe("RuleBuilder", () => {
 		expect(byId("rules").textContent).toContain("every launch time");
 	});
 
-	it("adds a rule with one then condition, and removes it", () => {
+	it("adds a rule with one then condition, limited to the landing, and removes it", () => {
 		const { builder, changed } = setUp();
 
 		byId("add-rule").click();
 
 		expect(builder.read()).toHaveLength(1);
 		expect(builder.read()[0]?.conditions).toHaveLength(0);
-		expect(builder.read()[0]?.requirements).toHaveLength(1);
+		expect(builder.read()[0]?.requirements.map((row) => row.kind)).toEqual([
+			"when",
+			"test",
+		]);
+		expect(limitOf(builder, "when")).toMatchObject({
+			when: { kind: "at", moment: { stage: "land" } },
+		});
 		expect(changed).toHaveBeenCalledTimes(1);
 		expect(byId("rules").textContent).toContain("Rule 1");
 
@@ -92,16 +113,17 @@ describe("RuleBuilder", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
 
-		const addCondition = [...byId("rules").querySelectorAll("button")].filter(
-			(button) => button.textContent === "Add condition",
-		);
-		addCondition[0]?.click();
-		[...byId("rules").querySelectorAll("button")]
-			.filter((button) => button.textContent === "Add condition")[1]
-			?.click();
+		const addCondition = () =>
+			[...byId("rules").querySelectorAll("button")].filter(
+				(button) => button.textContent === "Add condition",
+			);
+		addCondition()[0]?.click();
+		addCondition()[1]?.click();
 
-		expect(builder.read()[0]?.conditions).toHaveLength(1);
-		expect(builder.read()[0]?.requirements).toHaveLength(2);
+		expect(builder.read()[0]?.conditions.map((row) => row.kind)).toEqual([
+			"test",
+		]);
+		expect(testOf(builder, 1)).toBeDefined();
 		expect(
 			byId("rules").querySelectorAll('select[aria-label^="How this joins"]'),
 		).toHaveLength(1);
@@ -111,7 +133,7 @@ describe("RuleBuilder", () => {
 		const { builder, changed } = setUp();
 		byId("add-rule").click();
 		addThenCondition();
-		const [first, second] = builder.read()[0]?.requirements ?? [];
+		const [first, second] = [testOf(builder, 0), testOf(builder, 1)];
 		expect(second?.join).toBe("and");
 		changed.mockClear();
 
@@ -129,23 +151,33 @@ describe("RuleBuilder", () => {
 		choose("How this joins the condition above", "or");
 
 		[...byId("rules").querySelectorAll("button")]
-			.find((button) => button.textContent === "Remove condition")
+			.filter((button) => button.textContent === "Remove condition")[1]
 			?.click();
 
-		const [remaining] = builder.read()[0]?.requirements ?? [];
-		expect(builder.read()[0]?.requirements).toHaveLength(1);
-		expect(remaining?.join).toBe("and");
+		expect(testOf(builder, 1)).toBeUndefined();
+		expect(testOf(builder)?.join).toBe("and");
 	});
 
-	it("keeps the last then condition", () => {
+	it("does not join a limit to anything", () => {
+		setUp();
+		byId("add-rule").click();
+		addThenCondition();
+		addLimit();
+
+		expect(
+			byId("rules").querySelectorAll('select[aria-label^="How this joins"]'),
+		).toHaveLength(1);
+	});
+
+	it("keeps the last then test, though its limits may go", () => {
 		setUp();
 		byId("add-rule").click();
 
-		const remove = [...byId("rules").querySelectorAll("button")].find(
+		const removes = [...byId("rules").querySelectorAll("button")].filter(
 			(button) => button.textContent === "Remove condition",
 		);
 
-		expect(remove?.disabled).toBe(true);
+		expect(removes.map((remove) => remove.disabled)).toEqual([false, true]);
 	});
 
 	it("reads the typed value", () => {
@@ -154,11 +186,9 @@ describe("RuleBuilder", () => {
 
 		fill("Value", "5");
 
-		expect(builder.read()[0]?.requirements[0]?.value).toBe("5");
+		expect(testOf(builder)?.value).toBe("5");
 		expect(changed).toHaveBeenCalledTimes(2);
-		expect(
-			buildCondition(builder.read()[0]?.requirements[0] as never),
-		).toMatchObject({
+		expect(buildCondition(testOf(builder) as never)).toMatchObject({
 			parameter: "distance",
 			comparator: "lte",
 			value: 5,
@@ -169,7 +199,7 @@ describe("RuleBuilder", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
 
-		choose("Parameter", "course");
+		choose("Parameter", "course", 1);
 		const options = [
 			...(
 				byId("rules").querySelector(
@@ -179,7 +209,7 @@ describe("RuleBuilder", () => {
 		].map((option) => option.value);
 
 		expect(options).toEqual(["eq", "neq", "between", "not_between"]);
-		expect(builder.read()[0]?.requirements[0]?.comparator).toBe("eq");
+		expect(testOf(builder)?.comparator).toBe("eq");
 	});
 
 	it("asks for two values to compare between", () => {
@@ -190,7 +220,7 @@ describe("RuleBuilder", () => {
 		fill("Value", "10");
 		fill("Upper value", "20");
 
-		expect(builder.read()[0]?.requirements[0]).toMatchObject({
+		expect(testOf(builder)).toMatchObject({
 			comparator: "between",
 			value: "10",
 			upper: "20",
@@ -201,7 +231,7 @@ describe("RuleBuilder", () => {
 		setUp();
 		byId("add-rule").click();
 
-		choose("Parameter", "time_of_day");
+		choose("Parameter", "time_of_day", 1);
 
 		expect(
 			byId("rules").querySelector<HTMLInputElement>('input[aria-label="Value"]')
@@ -217,7 +247,7 @@ describe("RuleBuilder", () => {
 		fill("Latitude", "51.5");
 		fill("Longitude", "-0.1");
 
-		expect(builder.read()[0]?.requirements[0]?.reference).toEqual({
+		expect(testOf(builder)?.reference).toEqual({
 			type: "point",
 			latitude: "51.5",
 			longitude: "-0.1",
@@ -227,14 +257,14 @@ describe("RuleBuilder", () => {
 	it("asks for a circle or an area for position", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position");
+		choose("Parameter", "position", 1);
 
-		expect(builder.read()[0]?.requirements[0]?.comparator).toBe("inside");
+		expect(testOf(builder)?.comparator).toBe("inside");
 		fill("Maximum distance in km", "25");
 		choose("Centre of the circle", "point");
 		fill("Latitude of the centre", "50");
 
-		expect(builder.read()[0]?.requirements[0]?.region).toMatchObject({
+		expect(testOf(builder)?.region).toMatchObject({
 			shape: "circle",
 			maxKm: "25",
 			center: { type: "point", latitude: "50" },
@@ -244,7 +274,7 @@ describe("RuleBuilder", () => {
 	it("draws and edits an area on the map", () => {
 		const { builder, tool, stop, changed } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position");
+		choose("Parameter", "position", 1);
 		choose("Kind of region", "polygon");
 		expect(buttons()).toContain("Draw on map");
 
@@ -262,7 +292,7 @@ describe("RuleBuilder", () => {
 		];
 		tool.edit.mock.calls[0]?.[1](corners);
 
-		expect(builder.read()[0]?.requirements[0]?.region).toEqual({
+		expect(testOf(builder)?.region).toEqual({
 			shape: "polygon",
 			vertices: corners,
 		});
@@ -277,7 +307,7 @@ describe("RuleBuilder", () => {
 	it("clears a drawn area", () => {
 		const { builder, tool } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position");
+		choose("Parameter", "position", 1);
 		choose("Kind of region", "polygon");
 		const draw = [...byId("rules").querySelectorAll("button")].find(
 			(button) => button.textContent === "Draw on map",
@@ -290,7 +320,7 @@ describe("RuleBuilder", () => {
 		);
 		clear?.click();
 
-		expect(builder.read()[0]?.requirements[0]?.region).toEqual({
+		expect(testOf(builder)?.region).toEqual({
 			shape: "polygon",
 			vertices: [],
 		});
@@ -301,7 +331,7 @@ describe("RuleBuilder", () => {
 		byId("add-rule").click();
 		byId("add-rule").click();
 		for (const index of [0, 1]) {
-			choose("Parameter", "position", index);
+			choose("Parameter", "position", index * 2 + 1);
 			choose("Kind of region", "polygon", index);
 		}
 		const [first, second] = [
@@ -315,30 +345,36 @@ describe("RuleBuilder", () => {
 		expect(stop).toHaveBeenCalledTimes(1);
 	});
 
-	it("limits a condition to a time and an area", () => {
+	it("limits the conditions below to a stage, an area and how often", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
 
 		choose("When", "between");
 		choose("From stage", "burst");
 		fill("Seconds after the stage", "-600");
+		addLimit();
+		choose("Parameter", "limit:where", 2);
 		choose("Where", "region");
 		choose("Kind of region", "circle");
 		fill("Maximum distance in km", "30");
+		addLimit();
+		choose("Parameter", "limit:quantifier", 3);
 		choose("How often it must hold", "all");
 
-		expect(builder.read()[0]?.requirements[0]).toMatchObject({
+		expect(limitOf(builder, "when")).toMatchObject({
 			when: {
 				kind: "between",
 				start: { stage: "burst", offset: "-600" },
 				end: { stage: "land" },
 			},
-			where: { kind: "region", region: { shape: "circle", maxKm: "30" } },
-			quantifier: "all",
 		});
+		expect(limitOf(builder, "where")).toMatchObject({
+			where: { kind: "region", region: { shape: "circle", maxKm: "30" } },
+		});
+		expect(limitOf(builder, "quantifier")).toMatchObject({ quantifier: "all" });
 	});
 
-	it("limits a condition to a time of day and weekdays", () => {
+	it("limits to a time of day and weekdays", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
 
@@ -352,44 +388,63 @@ describe("RuleBuilder", () => {
 		monday.checked = true;
 		monday.dispatchEvent(new Event("change", { bubbles: true }));
 
-		expect(builder.read()[0]?.requirements[0]?.when).toEqual({
-			kind: "clock",
-			startTime: "10:00",
-			endTime: "14:00",
-			date: "2026-05-04",
-			weekdays: ["mon"],
+		expect(limitOf(builder, "when")).toMatchObject({
+			when: {
+				kind: "clock",
+				startTime: "10:00",
+				endTime: "14:00",
+				date: "2026-05-04",
+				weekdays: ["mon"],
+			},
 		});
 
 		monday.checked = false;
 		monday.dispatchEvent(new Event("change", { bubbles: true }));
-		expect(
-			(builder.read()[0]?.requirements[0]?.when as { weekdays: string[] })
-				.weekdays,
-		).toEqual([]);
+		expect(limitOf(builder, "when")).toMatchObject({
+			when: { weekdays: [] },
+		});
 	});
 
-	it("shows when, where and how often as part of every condition", () => {
+	it("shows a limit as a row of its own, picked like a parameter", () => {
 		setUp();
 		byId("add-rule").click();
 
-		const titles = [...byId("rules").querySelectorAll(".facet-title")].map(
-			(title) => title.textContent,
+		const parameters = byId("rules").querySelectorAll<HTMLSelectElement>(
+			'select[aria-label="Parameter"]',
 		);
 
-		expect(titles).toEqual(["Test", "When", "Where", "How often"]);
+		expect([...parameters].map((select) => select.value)).toEqual([
+			"limit:when",
+			"distance",
+		]);
 		expect(byId("rules").querySelector("details")).toBeNull();
+		expect(byId("rules").querySelectorAll(".condition.limit")).toHaveLength(1);
+	});
+
+	it("turns a row into a limit, and back into a test", () => {
+		const { builder } = setUp();
+		byId("add-rule").click();
+
+		choose("Parameter", "limit:quantifier", 1);
+		expect(builder.read()[0]?.requirements.map((row) => row.kind)).toEqual([
+			"when",
+			"quantifier",
+		]);
+
+		choose("Parameter", "altitude", 1);
+		expect(testOf(builder)).toMatchObject({ parameter: "altitude" });
 	});
 
 	it("compares a position with a point by compass direction", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position");
+		choose("Parameter", "position", 1);
 
 		choose("Comparison", "north_of");
 		fill("Latitude of the point", "51.5");
 		fill("Longitude of the point", "-0.1");
 
-		expect(builder.read()[0]?.requirements[0]).toMatchObject({
+		expect(testOf(builder)).toMatchObject({
 			comparator: "north_of",
 			point: { type: "point", latitude: "51.5", longitude: "-0.1" },
 		});
@@ -398,12 +453,12 @@ describe("RuleBuilder", () => {
 	it("compares a position with a stage of the flight instead of a point", () => {
 		const { builder } = setUp();
 		byId("add-rule").click();
-		choose("Parameter", "position");
+		choose("Parameter", "position", 1);
 		choose("Comparison", "east_of");
 
 		choose("Compared with", "launch");
 
-		expect(builder.read()[0]?.requirements[0]?.point).toEqual({
+		expect(testOf(builder)?.point).toEqual({
 			type: "launch",
 		});
 		expect(
@@ -415,7 +470,7 @@ describe("RuleBuilder", () => {
 		function pointCondition() {
 			const set = setUp();
 			byId("add-rule").click();
-			choose("Parameter", "position");
+			choose("Parameter", "position", 1);
 			choose("Comparison", "north_of");
 			return set;
 		}
@@ -434,7 +489,7 @@ describe("RuleBuilder", () => {
 					'input[aria-label="Latitude of the point"]',
 				)?.value,
 			).toBe("51.5007");
-			expect(builder.read()[0]?.requirements[0]?.point).toEqual({
+			expect(testOf(builder)?.point).toEqual({
 				type: "point",
 				latitude: "51.5007",
 				longitude: "-0.1246",
@@ -486,7 +541,7 @@ describe("RuleBuilder", () => {
 			toggle()?.click();
 			map.click({ latitude: 50, longitude: 1 });
 
-			expect(builder.read()[0]?.requirements[0]?.reference).toEqual({
+			expect(testOf(builder)?.reference).toEqual({
 				type: "point",
 				latitude: "50.0000",
 				longitude: "1.0000",
@@ -496,13 +551,13 @@ describe("RuleBuilder", () => {
 		it("fills the centre of a circle", () => {
 			const { builder, map } = setUp();
 			byId("add-rule").click();
-			choose("Parameter", "position");
+			choose("Parameter", "position", 1);
 			choose("Centre of the circle", "point");
 
 			toggle()?.click();
 			map.click({ latitude: 49, longitude: 2 });
 
-			expect(builder.read()[0]?.requirements[0]?.region).toMatchObject({
+			expect(testOf(builder)?.region).toMatchObject({
 				center: { type: "point", latitude: "49.0000", longitude: "2.0000" },
 			});
 		});
@@ -510,7 +565,7 @@ describe("RuleBuilder", () => {
 		it("stops drawing an area when picking starts, and the reverse", () => {
 			const { map, stop } = setUp();
 			byId("add-rule").click();
-			choose("Parameter", "position");
+			choose("Parameter", "position", 1);
 			choose("Kind of region", "polygon");
 			const draw = () =>
 				[...byId("rules").querySelectorAll("button")].find(
@@ -545,11 +600,11 @@ describe("RuleBuilder highlighting", () => {
 	function withDate() {
 		const { builder } = setUp();
 		byId("add-rule").click();
-		const condition = builder.read()[0]?.requirements[0];
-		if (!condition) {
-			throw new Error("No condition.");
+		const limit = limitOf(builder, "when");
+		if (limit?.kind !== "when") {
+			throw new Error("No limit.");
 		}
-		condition.when = {
+		limit.when = {
 			kind: "clock",
 			startTime: "10:00",
 			endTime: "11:00",
@@ -557,7 +612,7 @@ describe("RuleBuilder highlighting", () => {
 			weekdays: [],
 		};
 		builder.set(builder.read());
-		return { builder, when: condition.when };
+		return { builder, when: limit.when };
 	}
 
 	const dateInput = () =>
@@ -574,8 +629,8 @@ describe("RuleBuilder highlighting", () => {
 			dateInput()?.dispatchEvent(new Event("input", { bubbles: true }));
 		}
 		expect(dateInput()?.hasAttribute("aria-invalid")).toBe(false);
-		expect(builder.read()[0]?.requirements[0]?.when).toMatchObject({
-			date: "2030-01-01",
+		expect(limitOf(builder, "when")).toMatchObject({
+			when: { date: "2030-01-01" },
 		});
 	});
 

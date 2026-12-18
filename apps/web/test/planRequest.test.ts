@@ -2,16 +2,17 @@ import { describe, expect, it } from "vitest";
 import type { Weekday } from "../src/api/types.ts";
 import {
 	newCircle,
-	newCondition,
 	newRule,
-	type ConditionDraft,
+	newTest,
+	newWhenLimit,
 	type PlanDraft,
 	type WindowDraft,
 } from "../src/plans/draft.ts";
-import { buildCondition, buildPlanRequest } from "../src/plans/planRequest.ts";
+import { buildPlanRequest } from "../src/plans/planRequest.ts";
 import { buildWindow } from "../src/plans/window.ts";
 import { InvalidSettings } from "../src/prediction/settings.ts";
 import { TimeZone } from "../src/time/timeZone.ts";
+import { buildCondition, condition, rowsOf } from "./conditions.ts";
 import { NOW } from "./fixtures.ts";
 import { utc } from "./page.ts";
 
@@ -47,10 +48,6 @@ function draft(overrides: Partial<PlanDraft> = {}): PlanDraft {
 		pointSeconds: 60,
 		...overrides,
 	};
-}
-
-function condition(overrides: Partial<ConditionDraft>): ConditionDraft {
-	return { ...newCondition(), ...overrides };
 }
 
 const build = (overrides?: Partial<PlanDraft>) =>
@@ -282,7 +279,10 @@ describe("conditions", () => {
 		expect(() =>
 			buildCondition({
 				...unset,
-				point: { type: "point", latitude: "91", longitude: "0" },
+				test: {
+					...unset.test,
+					point: { type: "point", latitude: "91", longitude: "0" },
+				},
 			}),
 		).toThrow("not a valid position");
 	});
@@ -539,7 +539,7 @@ describe("rules", () => {
 		const third = condition({ value: "7" });
 
 		const [built] = build({
-			rules: [{ conditions: [], requirements: [first, second, third] }],
+			rules: [{ conditions: [], requirements: rowsOf(first, second, third) }],
 		}).rules;
 
 		expect(built?.then.map((c) => c.join)).toEqual([
@@ -551,7 +551,7 @@ describe("rules", () => {
 
 	it("chains the conditions of if and then", () => {
 		const rule = {
-			conditions: [
+			conditions: rowsOf(
 				condition({
 					parameter: "weekday",
 					comparator: "eq",
@@ -564,8 +564,8 @@ describe("rules", () => {
 					value: "1",
 					when: { kind: "always" },
 				}),
-			],
-			requirements: [condition({ value: "5" })],
+			),
+			requirements: rowsOf(condition({ value: "5" })),
 		};
 
 		const [built] = build({ rules: [rule] }).rules;
@@ -579,7 +579,10 @@ describe("rules", () => {
 			newRule(),
 			{
 				conditions: [],
-				requirements: [condition({ value: "5" }), condition({ value: "" })],
+				requirements: rowsOf(
+					condition({ value: "5" }),
+					condition({ value: "" }),
+				),
 			},
 		];
 
@@ -589,7 +592,7 @@ describe("rules", () => {
 		expect(() =>
 			build({
 				rules: [
-					{ ...newRule(), requirements: [condition({ value: "5" })] },
+					{ ...newRule(), requirements: rowsOf(condition({ value: "5" })) },
 					rules[1] as never,
 				],
 			}),
@@ -597,7 +600,10 @@ describe("rules", () => {
 	});
 
 	it("limits the number of rules and conditions", () => {
-		const ok = { conditions: [], requirements: [condition({ value: "5" })] };
+		const ok = {
+			conditions: [],
+			requirements: rowsOf(condition({ value: "5" })),
+		};
 
 		expect(() => build({ rules: Array(11).fill(ok) })).toThrow(
 			/at most 10 rules/,
@@ -605,10 +611,69 @@ describe("rules", () => {
 		expect(() =>
 			build({
 				rules: [
-					{ ...ok, conditions: Array(11).fill(condition({ value: "1" })) },
+					{
+						...ok,
+						conditions: Array(11).fill({ ...newTest(), value: "1" }),
+					},
 				],
 			}),
 		).toThrow(/at most 10 if conditions/);
+	});
+
+	it("applies a limit to the conditions below it, until another replaces it", () => {
+		const rule = {
+			conditions: [],
+			requirements: [
+				newWhenLimit({ kind: "at", moment: { stage: "burst", offset: "0" } }),
+				{ ...newTest(), value: "1" },
+				{ ...newTest(), value: "2" },
+				newWhenLimit({ kind: "always" }),
+				{ kind: "quantifier", quantifier: "any" },
+				{
+					kind: "where",
+					where: { kind: "region", region: { ...newCircle(), maxKm: "5" } },
+				},
+				{ ...newTest(), value: "3" },
+			],
+		} as const;
+
+		const [built] = build({ rules: [rule as never] }).rules;
+
+		expect(built?.then.map((c) => c.when?.kind)).toEqual([
+			"relative",
+			"relative",
+			undefined,
+		]);
+		expect(built?.then.map((c) => c.quantifier)).toEqual([
+			undefined,
+			undefined,
+			"any",
+		]);
+		expect(built?.then.map((c) => c.where?.shape)).toEqual([
+			undefined,
+			undefined,
+			"circle",
+		]);
+	});
+
+	it("builds a condition from each test only, not from a limit", () => {
+		const rule = {
+			conditions: [newWhenLimit(), { ...newTest(), value: "1" }],
+			requirements: [{ ...newTest(), value: "1" }],
+		};
+
+		const [built] = build({ rules: [rule] }).rules;
+
+		expect(built?.if).toHaveLength(1);
+		expect(built?.then[0]?.when).toBeUndefined();
+	});
+
+	it("needs a then condition, not only a limit", () => {
+		expect(() =>
+			build({
+				rules: [{ conditions: [], requirements: [newWhenLimit()] }],
+			}),
+		).toThrow(/needs a "then"/);
 	});
 
 	it("needs a then condition", () => {
