@@ -35,7 +35,7 @@ export function elapsedDates(
 	const today = now.toISOString().slice(0, 10);
 	const whens = draft.rules
 		.flatMap((rule) => [...rule.conditions, ...rule.requirements])
-		.map((condition) => condition.when)
+		.flatMap((row) => (row.kind === "when" ? [row.when] : []))
 		.filter((when) => when.kind === "clock" && when.date && when.date < today);
 	return { fields, whens };
 }

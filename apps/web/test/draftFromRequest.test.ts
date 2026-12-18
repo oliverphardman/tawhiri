@@ -3,26 +3,21 @@ import type { PlanRequest } from "../src/api/types.ts";
 import { draftFromRequest } from "../src/plans/draftFromRequest.ts";
 import {
 	newCircle,
-	newCondition,
-	type ConditionDraft,
 	type PlanDraft,
 	type RuleDraft,
 } from "../src/plans/draft.ts";
 import { buildPlanRequest } from "../src/plans/planRequest.ts";
 import { TimeZone } from "../src/time/timeZone.ts";
+import { condition, rowsOf } from "./conditions.ts";
 import { NOW } from "./fixtures.ts";
 import { utc } from "./page.ts";
 import { planRequest } from "./plans.ts";
 
 const zone = (name: string) => new TimeZone(() => name);
-const condition = (overrides: Partial<ConditionDraft>): ConditionDraft => ({
-	...newCondition(),
-	...overrides,
-});
 
 const rules: RuleDraft[] = [
 	{
-		conditions: [
+		conditions: rowsOf(
 			condition({
 				parameter: "altitude",
 				comparator: "gte",
@@ -43,8 +38,8 @@ const rules: RuleDraft[] = [
 					weekdays: ["mon", "wed"],
 				},
 			}),
-		],
-		requirements: [
+		),
+		requirements: rowsOf(
 			condition({
 				parameter: "distance",
 				comparator: "lte",
@@ -91,7 +86,7 @@ const rules: RuleDraft[] = [
 				reference: { type: "burst" },
 				quantifier: "all",
 			}),
-		],
+		),
 	},
 ];
 
@@ -196,9 +191,64 @@ describe("draftFromRequest", () => {
 			endTime: "17:00",
 			intervalMinutes: "60",
 		});
-		expect(shown.rules[0]?.requirements[0]).toMatchObject({
-			value: "10:00",
+		const [limit, test] = shown.rules[0]?.requirements ?? [];
+		expect(limit).toMatchObject({
+			kind: "when",
 			when: { startTime: "09:00", endTime: "10:00" },
+		});
+		expect(test).toMatchObject({ kind: "test", value: "10:00" });
+	});
+
+	describe("limits", () => {
+		const altitude = (extra: object) => ({
+			parameter: "altitude",
+			comparator: "gt",
+			value: 1,
+			...extra,
+		});
+		const at = (stage: string) => ({
+			kind: "relative",
+			start: { stage, offset: 0 },
+		});
+		const rowKinds = (then: object[]) =>
+			draftFromRequest(
+				planRequest({ rules: [{ if: [], then: then as never }] }),
+				utc,
+				NOW,
+			).rules[0]?.requirements.map((row) => row.kind);
+
+		it("adds no limit for conditions that are about the whole flight", () => {
+			expect(rowKinds([altitude({}), altitude({})])).toEqual(["test", "test"]);
+		});
+
+		it("adds a limit where the conditions start to be about something else", () => {
+			expect(
+				rowKinds([
+					altitude({ when: at("burst") }),
+					altitude({ when: at("burst") }),
+					altitude({ when: at("land") }),
+				]),
+			).toEqual(["when", "test", "test", "when", "test"]);
+		});
+
+		it("adds a limit that puts the flight back to the whole of it", () => {
+			expect(rowKinds([altitude({ when: at("burst") }), altitude({})])).toEqual(
+				["when", "test", "when", "test"],
+			);
+		});
+
+		it("adds limits for where and how often, which are not about when", () => {
+			const where = {
+				shape: "circle",
+				center: "launch",
+				min_km: 0,
+				max_km: 5,
+			};
+			expect(rowKinds([altitude({ where, quantifier: "all" })])).toEqual([
+				"where",
+				"quantifier",
+				"test",
+			]);
 		});
 	});
 

@@ -977,33 +977,23 @@ dialog > form[method="dialog"] {
 	text-transform: uppercase;
 }
 
+.condition,
 .region,
-.stack,
-.facet {
+.stack {
 	display: flex;
 	flex-direction: column;
 	gap: 0.4rem;
 }
 
 .condition {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-	gap: 0.6rem;
 	padding: 0.5rem;
 	border-radius: var(--radius);
 	background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
-.facet {
-	min-width: 0;
-}
-
-.facet-title {
-	color: var(--muted);
-	font-size: 0.75rem;
-	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
+.condition.limit {
+	border-left: 3px solid var(--muted);
+	background: none;
 }
 
 .line {

@@ -19,15 +19,17 @@ export function overlays(
 		.flatMap((region) => overlay(region, launch));
 }
 
-function regionsOf(condition: ConditionDraft): RegionDraft[] {
-	const regions: RegionDraft[] = [];
-	if (condition.comparator === "inside" || condition.comparator === "outside") {
-		regions.push(condition.region);
+function regionsOf(row: ConditionDraft): RegionDraft[] {
+	switch (row.kind) {
+		case "test":
+			return row.comparator === "inside" || row.comparator === "outside"
+				? [row.region]
+				: [];
+		case "where":
+			return row.where.kind === "region" ? [row.where.region] : [];
+		default:
+			return [];
 	}
-	if (condition.where.kind === "region") {
-		regions.push(condition.where.region);
-	}
-	return regions;
 }
 
 function overlay(region: RegionDraft, launch: Position): Overlay[] {

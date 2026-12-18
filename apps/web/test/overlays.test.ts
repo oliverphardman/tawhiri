@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { overlays } from "../src/plans/overlays.ts";
 import {
 	newCircle,
-	newCondition,
+	newTest,
+	type TestDraft,
 	type ConditionDraft,
 	type RuleDraft,
 } from "../src/plans/draft.ts";
@@ -23,7 +24,7 @@ const polygon = (count: number) => ({
 describe("overlays", () => {
 	it("draws a circle around the launch site for position tests", () => {
 		const condition = {
-			...newCondition(),
+			...newTest(),
 			parameter: "position",
 			comparator: "inside",
 			region: { ...newCircle(), maxKm: "5", minKm: "1" },
@@ -35,12 +36,27 @@ describe("overlays", () => {
 	});
 
 	it("draws regions that limit where a condition applies", () => {
-		const condition: ConditionDraft = {
-			...newCondition(),
+		const limit: ConditionDraft = {
+			kind: "where",
 			where: { kind: "region", region: { ...newCircle(), maxKm: "20" } },
 		};
 
-		expect(overlays([rule(condition)], launch)).toHaveLength(1);
+		expect(overlays([rule(limit, newTest())], launch)).toHaveLength(1);
+	});
+
+	it("draws nothing for limits on when, or on how often", () => {
+		expect(
+			overlays(
+				[
+					rule(
+						{ kind: "when", when: { kind: "always" } },
+						{ kind: "quantifier", quantifier: "all" },
+						{ kind: "where", where: { kind: "anywhere" } },
+					),
+				],
+				launch,
+			),
+		).toEqual([]);
 	});
 
 	it("draws circles around a fixed position", () => {
@@ -50,7 +66,7 @@ describe("overlays", () => {
 			maxKm: "3",
 		};
 		const condition = {
-			...newCondition(),
+			...newTest(),
 			parameter: "position",
 			comparator: "outside",
 			region,
@@ -67,8 +83,8 @@ describe("overlays", () => {
 	});
 
 	it("draws drawn areas once they have a corner", () => {
-		const condition = (count: number): ConditionDraft => ({
-			...newCondition(),
+		const condition = (count: number): TestDraft => ({
+			...newTest(),
 			parameter: "position",
 			comparator: "inside",
 			region: polygon(count),
@@ -79,13 +95,13 @@ describe("overlays", () => {
 	});
 
 	it("ignores regions it cannot place yet", () => {
-		const unplaced = (region: ConditionDraft["region"]): ConditionDraft => ({
-			...newCondition(),
+		const unplaced = (region: TestDraft["region"]): TestDraft => ({
+			...newTest(),
 			parameter: "position",
 			comparator: "inside",
 			region,
 		});
-		const around = (center: ConditionDraft["reference"]) =>
+		const around = (center: TestDraft["reference"]) =>
 			unplaced({ ...newCircle(), center });
 
 		expect(
@@ -111,6 +127,6 @@ describe("overlays", () => {
 	});
 
 	it("ignores regions of conditions that do not use them", () => {
-		expect(overlays([rule(newCondition())], launch)).toEqual([]);
+		expect(overlays([rule(newTest())], launch)).toEqual([]);
 	});
 });

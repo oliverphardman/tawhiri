@@ -467,16 +467,18 @@ describe("PlanApp elapsed dates", () => {
 		const { rules, client } = setUp();
 		byId("add-rule").click();
 		const [rule] = rules.read();
-		const condition = rule?.requirements[0];
-		if (condition) {
-			condition.value = "1";
-			condition.when = {
-				kind: "clock",
-				startTime: "10:00",
-				endTime: "12:00",
-				date: "2026-04-01",
-				weekdays: [],
-			};
+		for (const row of rule?.requirements ?? []) {
+			if (row.kind === "test") {
+				row.value = "1";
+			} else if (row.kind === "when") {
+				row.when = {
+					kind: "clock",
+					startTime: "10:00",
+					endTime: "12:00",
+					date: "2026-04-01",
+					weekdays: [],
+				};
+			}
 		}
 		rules.set(rules.read());
 

@@ -15,15 +15,19 @@ import {
 	parameterInfo,
 	type ParameterInfo,
 } from "./catalogue.ts";
-import type {
-	ConditionDraft,
-	MomentDraft,
-	PlanDraft,
-	RangeDraft,
-	ReferenceDraft,
-	RegionDraft,
-	RuleDraft,
-	WhenDraft,
+import {
+	limitedBy,
+	newScope,
+	type ConditionDraft,
+	type MomentDraft,
+	type PlanDraft,
+	type RangeDraft,
+	type ReferenceDraft,
+	type RegionDraft,
+	type RuleDraft,
+	type Scope,
+	type TestDraft,
+	type WhenDraft,
 } from "./draft.ts";
 import { buildWindow } from "./window.ts";
 
@@ -101,38 +105,57 @@ function range(draft: RangeDraft, label: string, scale = 1): Adjustable {
 }
 
 function buildRule(rule: RuleDraft, position: number): ApiRule {
-	const within = (name: string, conditions: readonly ConditionDraft[]) => {
-		if (conditions.length > MAX_CONDITIONS) {
-			throw new InvalidSettings(
-				`Rule ${position} can have at most ${MAX_CONDITIONS} ${name} conditions.`,
-			);
-		}
-		return conditions.map((condition, index) => {
-			try {
-				const built = buildCondition(condition);
-				return index > 0 && condition.join === "or"
-					? { ...built, join: "or" as const }
-					: built;
-			} catch (error) {
-				if (error instanceof InvalidSettings) {
-					throw new InvalidSettings(
-						`Rule ${position}, ${name} ${index + 1}: ${error.message}`,
-					);
-				}
-				throw error;
-			}
-		});
-	};
-	if (rule.requirements.length === 0) {
-		throw new InvalidSettings(`Rule ${position} needs a "then" condition.`);
-	}
 	return {
-		if: within("if", rule.conditions),
-		then: within("then", rule.requirements),
+		if: buildPart(rule.conditions, "if", position),
+		then: buildPart(rule.requirements, "then", position),
 	};
 }
 
-export function buildCondition(draft: ConditionDraft): ApiCondition {
+/** The tests of a list, each limited by the limits above it. */
+function buildPart(
+	rows: readonly ConditionDraft[],
+	name: string,
+	position: number,
+): ApiCondition[] {
+	const tests = rows.filter((row) => row.kind === "test");
+	if (tests.length > MAX_CONDITIONS) {
+		throw new InvalidSettings(
+			`Rule ${position} can have at most ${MAX_CONDITIONS} ${name} conditions.`,
+		);
+	}
+	if (name === "then" && tests.length === 0) {
+		throw new InvalidSettings(`Rule ${position} needs a "then" condition.`);
+	}
+	let scope = newScope();
+	const built: ApiCondition[] = [];
+	for (const row of rows) {
+		if (row.kind !== "test") {
+			scope = limitedBy(scope, row);
+			continue;
+		}
+		try {
+			const condition = buildCondition(row, scope);
+			built.push(
+				built.length > 0 && row.join === "or"
+					? { ...condition, join: "or" }
+					: condition,
+			);
+		} catch (error) {
+			if (error instanceof InvalidSettings) {
+				throw new InvalidSettings(
+					`Rule ${position}, ${name} ${built.length + 1}: ${error.message}`,
+				);
+			}
+			throw error;
+		}
+	}
+	return built;
+}
+
+export function buildCondition(
+	draft: TestDraft,
+	scope: Scope = newScope(),
+): ApiCondition {
 	const parameter = parameterInfo(draft.parameter);
 	const comparator = comparatorInfo(draft.comparator);
 	const condition: ApiCondition = {
@@ -150,15 +173,15 @@ export function buildCondition(draft: ConditionDraft): ApiCondition {
 	if (parameter.hasReference && draft.reference.type !== "launch") {
 		condition.reference = reference(draft.reference);
 	}
-	const when = buildWhen(draft.when);
+	const when = buildWhen(scope.when);
 	if (when) {
 		condition.when = when;
 	}
-	if (draft.where.kind === "region") {
-		condition.where = region(draft.where.region);
+	if (scope.where.kind === "region") {
+		condition.where = region(scope.where.region);
 	}
-	if (draft.quantifier) {
-		condition.quantifier = draft.quantifier;
+	if (scope.quantifier) {
+		condition.quantifier = scope.quantifier;
 	}
 	return condition;
 }

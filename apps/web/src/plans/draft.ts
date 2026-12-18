@@ -53,8 +53,18 @@ export type WhereDraft =
 	{ kind: "anywhere" } | { kind: "region"; region: RegionDraft };
 
 export type Join = "and" | "or";
+export type Quantifier = "" | "all" | "any";
 
-export interface ConditionDraft {
+/** Which part of the flight the conditions that follow it are about. */
+export interface Scope {
+	when: WhenDraft;
+	where: WhereDraft;
+	quantifier: Quantifier;
+}
+
+/** A test of one parameter, over the part of the flight set by the limits above it. */
+export interface TestDraft {
+	kind: "test";
 	parameter: string;
 	comparator: string;
 	value: string;
@@ -64,12 +74,17 @@ export interface ConditionDraft {
 	/** What a direction such as north of is measured against. */
 	point: ReferenceDraft;
 	reference: ReferenceDraft;
-	/** How the condition combines with the one before it. */
+	/** How the test combines with the one before it. */
 	join: Join;
-	when: WhenDraft;
-	where: WhereDraft;
-	quantifier: "" | "all" | "any";
 }
+
+/** Changes the part of the flight that the conditions below it are about. */
+export type LimitDraft =
+	| { kind: "when"; when: WhenDraft }
+	| { kind: "where"; where: WhereDraft }
+	| { kind: "quantifier"; quantifier: Quantifier };
+
+export type ConditionDraft = TestDraft | LimitDraft;
 
 export interface RuleDraft {
 	conditions: ConditionDraft[];
@@ -120,8 +135,19 @@ export const newCircle = (): CircleDraft => ({
 	maxKm: "10",
 });
 
-export function newCondition(): ConditionDraft {
+export const newScope = (): Scope => ({
+	when: { kind: "always" },
+	where: { kind: "anywhere" },
+	quantifier: "",
+});
+
+export const newWhenLimit = (
+	when: WhenDraft = { kind: "at", moment: newMoment() },
+): LimitDraft => ({ kind: "when", when });
+
+export function newTest(): TestDraft {
 	return {
+		kind: "test",
 		parameter: "distance",
 		comparator: "lte",
 		value: "",
@@ -130,12 +156,21 @@ export function newCondition(): ConditionDraft {
 		point: { type: "point", latitude: "", longitude: "" },
 		reference: { type: "launch" },
 		join: "and",
-		when: { kind: "at", moment: newMoment() },
-		where: { kind: "anywhere" },
-		quantifier: "",
 	};
 }
 
+/** The scope once a limit has been passed. */
+export function limitedBy(scope: Scope, limit: LimitDraft): Scope {
+	switch (limit.kind) {
+		case "when":
+			return { ...scope, when: limit.when };
+		case "where":
+			return { ...scope, where: limit.where };
+		case "quantifier":
+			return { ...scope, quantifier: limit.quantifier };
+	}
+}
+
 export function newRule(): RuleDraft {
-	return { conditions: [], requirements: [newCondition()] };
+	return { conditions: [], requirements: [newWhenLimit(), newTest()] };
 }
