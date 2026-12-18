@@ -462,6 +462,11 @@ footer {
 	color: light-dark(#a40e26, #ff8b95);
 }
 
+[aria-invalid="true"] {
+	outline: 2px solid light-dark(#c0162f, #ff6b78);
+	outline-offset: 1px;
+}
+
 #toasts {
 	--shift: 0.5rem;
 
@@ -842,6 +847,309 @@ dialog > form[method="dialog"] {
 	color: var(--muted);
 }
 
+/* The simple form and the flight plan finder share the panel. */
+#panel[data-mode="simple"] [data-mode="advanced"],
+#panel[data-mode="advanced"] [data-mode="simple"] {
+	display: none;
+}
+
+#mode-tabs {
+	display: flex;
+	gap: 0.25rem;
+	padding: 0.5rem 1.25rem 0;
+	border-bottom: 1px solid var(--line);
+}
+
+#panel.collapsed #mode-tabs {
+	display: none;
+}
+
+#mode-tabs > button {
+	flex: 1;
+	min-height: 2.2rem;
+	border-width: 0 0 2px;
+	border-radius: var(--radius) var(--radius) 0 0;
+	border-color: transparent;
+	background: none;
+	color: var(--muted);
+}
+
+#mode-tabs > button[aria-selected="true"] {
+	border-color: var(--accent);
+	color: var(--text);
+	font-weight: 650;
+}
+
+.hint {
+	margin: 0;
+	color: var(--muted);
+	font-size: 0.8rem;
+}
+
+.ranges,
+.window {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.6rem 0.75rem;
+	align-items: end;
+}
+
+.range-row {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: 1fr minmax(0, 5.5rem) auto minmax(0, 5.5rem);
+	gap: 0.5rem;
+	align-items: center;
+}
+
+.range-label {
+	color: var(--muted);
+	font-size: 0.85rem;
+	font-weight: 500;
+}
+
+.range-row > span:nth-child(3) {
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.weekdays {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem 0.75rem;
+	align-items: center;
+}
+
+#rules {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.rule {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	padding: 0.75rem;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+}
+
+.rule > header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.rule button {
+	min-height: 2rem;
+	font-size: 0.85rem;
+}
+
+.rule-part {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding-left: 0.6rem;
+	border-left: 3px solid var(--accent);
+}
+
+.rule-part:last-child {
+	border-left-color: var(--highlight);
+}
+
+.rule-part h4 {
+	margin: 0;
+	font-size: 0.8rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.and {
+	margin: 0;
+	color: var(--muted);
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-transform: uppercase;
+}
+
+.condition,
+.region,
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.condition {
+	padding: 0.5rem;
+	border-radius: var(--radius);
+	background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.condition details {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.condition details > summary {
+	margin-bottom: 0.4rem;
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	align-items: center;
+	font-size: 0.85rem;
+}
+
+.line > input,
+.line > select {
+	flex: 1;
+	min-width: 5rem;
+}
+
+.leaflet-container.drawing {
+	cursor: crosshair;
+}
+
+.vertex {
+	width: 14px;
+	height: 14px;
+	box-sizing: border-box;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	background: #7048e8;
+	box-shadow: 0 0 0 1px rgb(0 0 0 / 40%);
+	cursor: grab;
+}
+
+/* Flights emerge from the right edge, beside the map's own controls. */
+#flight-list {
+	--list-width: 20rem;
+
+	position: absolute;
+	z-index: 1000;
+	top: 0;
+	right: 0;
+	bottom: var(--dock-height);
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: var(--list-width);
+	max-width: 85%;
+	padding: 0.9rem 0.9rem 0.5rem;
+	border-left: 1px solid var(--line);
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: var(--shadow);
+	backdrop-filter: blur(8px);
+	transition: transform 0.25s ease-out;
+}
+
+#flight-list.collapsed {
+	transform: translateX(100%);
+	box-shadow: none;
+}
+
+#flight-list h2 {
+	margin: 0 0 0.6rem;
+	padding-left: 2.2rem;
+	font-size: 1rem;
+}
+
+#toggle-flight-list {
+	position: absolute;
+	top: 0.75rem;
+	left: 0.5rem;
+	min-height: 1.8rem;
+	width: 1.8rem;
+	border-color: transparent;
+	background: none;
+}
+
+#flight-list.collapsed #toggle-flight-list {
+	left: calc(-1.8rem - 0.75rem);
+	border-color: var(--line);
+	background: var(--surface);
+	box-shadow: var(--shadow);
+}
+
+#toggle-flight-list > svg {
+	rotate: 90deg;
+}
+
+#flight-list.collapsed #toggle-flight-list > svg {
+	rotate: -90deg;
+}
+
+#flight-rows {
+	flex: 1;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+#flight-rows button {
+	display: flex;
+	gap: 0.6rem;
+	align-items: flex-start;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 0;
+	padding: 0.5rem 0.6rem;
+	border-color: transparent;
+	background: none;
+	font-weight: 400;
+	text-align: left;
+}
+
+#flight-rows button:hover {
+	border-color: var(--line);
+}
+
+#flight-rows button[aria-current="true"] {
+	border-color: var(--highlight);
+	background: color-mix(in srgb, var(--highlight) 12%, transparent);
+}
+
+#flight-rows .swatch {
+	flex-shrink: 0;
+	width: 0.75rem;
+	height: 0.75rem;
+	margin-top: 0.3rem;
+	border-radius: 50%;
+}
+
+#flight-rows .details {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+#flight-rows .launch {
+	font-weight: 600;
+}
+
+#flight-rows :is(.range, .note, .provider) {
+	color: var(--muted);
+	font-size: 0.8rem;
+}
+
+body.has-flight-list .leaflet-right {
+	margin-right: calc(var(--list-width, 20rem) + 0px);
+}
+
+.leaflet-right {
+	transition: margin-right 0.25s ease-out;
+}
+
 @media (width <= 700px) {
 	#panel {
 		top: auto;
@@ -871,6 +1179,16 @@ dialog > form[method="dialog"] {
 		bottom: auto;
 		left: 6px;
 		width: calc(100% - 8.5rem);
+	}
+
+	#flight-list {
+		top: calc(var(--dock-height) + 12px);
+		bottom: 50%;
+		max-width: 70%;
+	}
+
+	body.has-flight-list .leaflet-right {
+		margin-right: 0;
 	}
 
 	#dock {
@@ -931,7 +1249,9 @@ dialog > form[method="dialog"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	button {
+	button,
+	#flight-list,
+	.leaflet-right {
 		transition: none;
 	}
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseCoordinates } from "../src/prediction/geography.ts";
+import {
+	bearingDegrees,
+	compassPoint,
+	parseCoordinates,
+} from "../src/prediction/geography.ts";
 
 describe("parseCoordinates", () => {
 	it.each([
@@ -16,4 +20,39 @@ describe("parseCoordinates", () => {
 			expect(parseCoordinates(text)).toBeNull();
 		},
 	);
+});
+
+describe("bearingDegrees", () => {
+	const origin = { latitude: 0, longitude: 0 };
+
+	it.each([
+		[{ latitude: 1, longitude: 0 }, 0],
+		[{ latitude: 0, longitude: 1 }, 90],
+		[{ latitude: -1, longitude: 0 }, 180],
+		[{ latitude: 0, longitude: -1 }, 270],
+	])("points from the origin to %j along %d", (to, expected) => {
+		expect(bearingDegrees(origin, to)).toBeCloseTo(expected, 6);
+	});
+
+	it("goes the short way round the antimeridian", () => {
+		expect(
+			bearingDegrees(
+				{ latitude: 0, longitude: 179.5 },
+				{ latitude: 0, longitude: -179.5 },
+			),
+		).toBeCloseTo(90, 6);
+	});
+});
+
+describe("compassPoint", () => {
+	it.each([
+		[0, "N"],
+		[44, "NE"],
+		[90, "E"],
+		[181, "S"],
+		[270, "W"],
+		[359, "N"],
+	])("names %d degrees %s", (bearing, name) => {
+		expect(compassPoint(bearing)).toBe(name);
+	});
 });

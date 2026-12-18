@@ -20,8 +20,11 @@ def _point(point):
     }
 
 
-def _entry(prediction):
-    entry = {"commence_datetime": format_timestamp(prediction.commencement)}
+def _entry(prediction, flight_id):
+    entry = {
+        "id": flight_id,
+        "commence_datetime": format_timestamp(prediction.commencement),
+    }
     if prediction.error:
         entry["error"] = {"title": _FAILED_TITLE, "detail": prediction.error}
     else:
@@ -36,9 +39,14 @@ def _entry(prediction):
 def render_json(result):
     body = {"params": result.parameters} if result.parameters["include_params"] else {}
     body["output"] = {
-        "predictions": [_entry(p) for p in result.predictions],
+        "predictions": [
+            _entry(p, flight_id)
+            for p, flight_id in zip(result.predictions, result.flight_ids, strict=True)
+        ],
         "attributions": result.attributions,
     }
+    if result.flight_set_id:
+        body["output"]["flight_set_id"] = result.flight_set_id
     return Response(to_json(body), media_type="application/json")
 
 

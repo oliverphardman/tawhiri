@@ -10,6 +10,8 @@ from tawhiri.errors import (
     ForecastNotFound,
     ForecastUnavailable,
     InvalidRequest,
+    RecordExpired,
+    RecordNotFound,
     TawhiriError,
 )
 
@@ -19,6 +21,8 @@ _STATUSES = {
     InvalidRequest: HTTPStatus.BAD_REQUEST,
     ForecastNotFound: HTTPStatus.NOT_FOUND,
     ForecastUnavailable: HTTPStatus.SERVICE_UNAVAILABLE,
+    RecordNotFound: HTTPStatus.NOT_FOUND,
+    RecordExpired: HTTPStatus.GONE,
     ElevationUnavailable: HTTPStatus.SERVICE_UNAVAILABLE,
 }
 
@@ -44,7 +48,7 @@ def _domain_error(request, error):
 def _validation_error(request, error):
     errors = [
         ParameterError(
-            parameter=str(item["loc"][-1]),
+            parameter=".".join(map(str, item["loc"][1:])) or str(item["loc"][-1]),
             message="Unknown parameter."
             if item["type"] == "extra_forbidden"
             else item["msg"],

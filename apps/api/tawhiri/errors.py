@@ -18,3 +18,11 @@ class ForecastUnavailable(TawhiriError):
 
 class ElevationUnavailable(TawhiriError):
     pass
+
+
+class RecordNotFound(TawhiriError):
+    pass
+
+
+class RecordExpired(TawhiriError):
+    pass

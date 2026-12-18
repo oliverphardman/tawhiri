@@ -13,6 +13,7 @@ Contents:
    predictor
    implementation
    api
+   flight_plans
    web_interface
    code/modules
 

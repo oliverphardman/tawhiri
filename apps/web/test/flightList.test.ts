@@ -1,0 +1,180 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TimeZone } from "../src/time/timeZone.ts";
+import { FlightList } from "../src/ui/flightList.ts";
+import { byId } from "../src/ui/dom.ts";
+import { plannedFlights } from "../src/plans/plannedFlights.ts";
+import { Prediction } from "../src/prediction/prediction.ts";
+import { entry, predictions, settings } from "./fixtures.ts";
+import { planFlight, planRequest, planResponse } from "./plans.ts";
+import { loadPage, utc } from "./page.ts";
+
+beforeEach(() => {
+	loadPage();
+	Element.prototype.scrollIntoView = vi.fn();
+});
+
+const rows = () => [...byId("flight-rows").querySelectorAll("li button")];
+
+function setUp() {
+	const actions = { select: vi.fn<(index: number) => void>() };
+	const list = new FlightList(utc, actions);
+	return { list, actions };
+}
+
+function planned(...hours: number[]) {
+	return plannedFlights(
+		planResponse(...hours.map((hour) => planFlight(hour))),
+		planRequest(),
+	);
+}
+
+describe("FlightList", () => {
+	it("is hidden until there are flights to choose between", () => {
+		const { list } = setUp();
+		expect(byId("flight-list").hidden).toBe(true);
+
+		list.show(
+			Prediction.fromResponse(
+				predictions(
+					entry([
+						[0, 0],
+						[1, 0],
+					]),
+				),
+				settings(),
+			),
+		);
+
+		expect(byId("flight-list").hidden).toBe(true);
+	});
+
+	it("lists the flights of a prediction, with where they land and how long they take", () => {
+		const { list } = setUp();
+		const flight = entry(
+			[
+				[0, 0],
+				[1, 30_000],
+				[2, 0],
+			],
+			1,
+		);
+
+		list.show(Prediction.fromResponse(predictions(flight, flight), settings()));
+
+		expect(byId("flight-list").hidden).toBe(false);
+		expect(byId("flight-count").textContent).toBe("2 flights");
+		expect(rows()).toHaveLength(2);
+		expect(rows()[0]?.textContent).toContain("1 May, 10:15");
+		expect(rows()[0]?.textContent).toMatch(/Lands 1\d\d\.\d km E · 2 h 00 min/);
+	});
+
+	it("names the provider of each flight", () => {
+		const { list } = setUp();
+		const flight = entry(
+			[
+				[0, 0],
+				[1, 30_000],
+			],
+			1,
+		);
+
+		list.show(
+			Prediction.fromResponse(
+				predictions(
+					{ ...flight, provider: "noaa" },
+					{ ...flight, provider: "ecmwf" },
+				),
+				settings(),
+			),
+		);
+
+		expect(
+			rows().map((row) => row.querySelector(".provider")?.textContent),
+		).toEqual(["NOAA GFS", "ECMWF"]);
+	});
+
+	it("shows a single planned flight, with what the search chose", () => {
+		const { list } = setUp();
+
+		list.show(planned(0));
+
+		expect(byId("flight-list").hidden).toBe(false);
+		expect(byId("flight-count").textContent).toBe("1 flight");
+		expect(rows()[0]?.querySelector(".note")?.textContent).toBe(
+			"Descent 7.3 m/s",
+		);
+	});
+
+	it("selects the flight that is clicked", () => {
+		const { list, actions } = setUp();
+		list.show(planned(0, 2, 4));
+
+		(rows()[2]?.querySelector(".launch") as HTMLElement).click();
+
+		expect(actions.select).toHaveBeenCalledWith(2);
+	});
+
+	it("marks the selected flight", () => {
+		const { list } = setUp();
+		list.show(planned(0, 2));
+		expect(rows()[0]?.getAttribute("aria-current")).toBe("true");
+
+		list.select(1);
+
+		expect(rows().map((row) => row.getAttribute("aria-current"))).toEqual([
+			"false",
+			"true",
+		]);
+		expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+	});
+
+	it("slides away and back, keeping the map's controls clear while open", () => {
+		const { list } = setUp();
+		list.show(planned(0, 2));
+		expect(document.body.classList.contains("has-flight-list")).toBe(true);
+
+		byId("toggle-flight-list").click();
+		expect(byId("flight-list").classList.contains("collapsed")).toBe(true);
+		expect(byId("toggle-flight-list").getAttribute("aria-label")).toBe(
+			"Show flights",
+		);
+		expect(document.body.classList.contains("has-flight-list")).toBe(false);
+
+		byId("toggle-flight-list").click();
+		expect(byId("flight-list").classList.contains("collapsed")).toBe(false);
+		expect(document.body.classList.contains("has-flight-list")).toBe(true);
+	});
+
+	it("opens again for each new set of flights", () => {
+		const { list } = setUp();
+		list.show(planned(0, 2));
+		byId("toggle-flight-list").click();
+
+		list.show(planned(0, 3));
+
+		expect(byId("flight-list").classList.contains("collapsed")).toBe(false);
+	});
+
+	it("goes away when cleared", () => {
+		const { list } = setUp();
+		list.show(planned(0, 2));
+
+		list.clear();
+
+		expect(byId("flight-list").hidden).toBe(true);
+		expect(rows()).toHaveLength(0);
+		expect(document.body.classList.contains("has-flight-list")).toBe(false);
+	});
+
+	it("writes the times again for another time zone", () => {
+		let zone = "UTC";
+		const list = new FlightList(new TimeZone(() => zone), { select: vi.fn() });
+		list.show(planned(0, 2));
+		expect(rows()[0]?.textContent).toContain("10:15");
+
+		zone = "Asia/Kolkata";
+		list.refresh();
+
+		expect(rows()[0]?.textContent).toContain("15:45");
+	});
+});

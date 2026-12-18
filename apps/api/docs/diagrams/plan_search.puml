@@ -1,0 +1,64 @@
+@startuml
+title Searching for a plan (the worker side of POST /api/v2/plans)
+
+actor Client
+participant "FastAPI route" as Route
+participant PlanRequest
+participant PlanService as Planner
+participant Window
+participant WindCatalogue as Catalogue
+participant ForecastSelection as Selection
+participant LaunchSearch as Search
+participant ParameterSpace as Space
+participant FlightEvaluator as Evaluator
+participant PredictionService as Service
+participant FlightTrack as Track
+participant Rule
+participant Allowance
+
+Client -> Route : plan ids (see records.puml)
+Route -> Planner : search(request)
+Planner -> Window : launch_times(now, max window)
+note right: at most 300, filtered by weekday
+Planner -> Catalogue : select(dataset_providers)
+Catalogue --> Planner : ForecastSelection
+alt no launch time is covered by the forecast
+  Planner --> Route : InvalidRequest\n(the plan is marked failed)
+end
+Planner -> Selection : prefetch(launch position, first and last launch time)
+Planner -> Planner : budget per launch time =\nmin(2000 / launch times, 64)
+loop each launch time
+  Planner -> Search : run(launch time, budget)
+  Search -> Space : grid(budget)
+  note right: the middle of the ranges first,\nthen the least adjusted values
+  loop each candidate
+    Search -> Evaluator : evaluate(launch time, values)
+    Evaluator -> Allowance : begin()
+    alt evaluations, points or time used up
+      Allowance --> Planner : SearchExhausted
+      Allowance --> Planner : flights found so far,\nwith a warning
+    end
+    Evaluator -> Service : predict_one(job)
+    Service --> Evaluator : prediction
+    Evaluator -> Track : build samples with velocities
+    loop each rule
+      Evaluator -> Rule : evaluate(track)
+      note right: if conditions (any) gate\nthen conditions (all)
+    end
+    Evaluator --> Search : Evaluation (holds, shortfall)
+    opt every rule holds
+      Search --> Planner : the flight
+    end
+  end
+  opt none passed
+    loop while budget remains
+      Search -> Space : neighbours(best, step)
+      note right: nudge each adjustable value\nand halve the step on no gain
+      Search -> Evaluator : evaluate
+    end
+  end
+end
+Planner -> Planner : rank by adjustment, then time\nkeep max_results
+Planner --> Route : PlanResult
+Route --> Client : stored as a flight set (see records.puml)
+@enduml

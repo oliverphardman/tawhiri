@@ -6,7 +6,6 @@ import { SavedFlights } from "../src/flights/savedFlights.ts";
 import type { PredictionMap } from "../src/map/predictionMap.ts";
 import type { FlightViewer } from "../src/player/flightViewer.ts";
 import { PredictorApp } from "../src/predictorApp.ts";
-import type { Flight } from "../src/prediction/flight.ts";
 import type { Prediction } from "../src/prediction/prediction.ts";
 import { byId } from "../src/ui/dom.ts";
 import type { Position } from "../src/prediction/geography.ts";
@@ -15,6 +14,11 @@ import { ResultsPanel } from "../src/ui/resultsPanel.ts";
 import { Toaster } from "../src/ui/toaster.ts";
 import { entry, failed, NOW, predictions } from "./fixtures.ts";
 import { click, loadPage, type, utc } from "./page.ts";
+import { planFlight } from "./plans.ts";
+import { viewerStub } from "./viewerStub.ts";
+
+const FIRST = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const SECOND = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 const flight = entry(
 	[
@@ -28,6 +32,7 @@ const flight = entry(
 function setUp() {
 	const client = {
 		predict: vi.fn(async () => predictions(flight)),
+		flight: vi.fn<TawhiriClient["flight"]>(),
 		latestDatasets: vi.fn(async () => [
 			{
 				provider: "noaa",
@@ -43,17 +48,7 @@ function setUp() {
 		showLaunch: vi.fn(),
 		onClick: vi.fn<(listener: (position: Position) => void) => void>(),
 	};
-	let selected: Flight | null = null;
-	const viewer = {
-		get selected() {
-			return selected;
-		},
-		show: vi.fn((prediction: Prediction) => {
-			selected = prediction.flights[0] as Flight;
-		}),
-		clear: vi.fn(() => (selected = null)),
-		setBusy: vi.fn<(busy: boolean) => void>(),
-	};
+	const viewer = viewerStub();
 	const clipboard = {
 		writeText: vi.fn<Clipboard["writeText"]>(async () => {}),
 	};
@@ -153,6 +148,48 @@ describe("PredictorApp", () => {
 			"tawhiri_2026-05-01T1015.csv",
 			"tawhiri_2026-05-01T1015.kml",
 		]);
+	});
+
+	it("puts the identifier of the selected flight in the URL", async () => {
+		const { app, client, viewer } = setUp();
+		client.predict.mockResolvedValue(
+			predictions({ ...flight, id: FIRST }, { ...flight, id: SECOND }),
+		);
+
+		await app.predict();
+		expect(shared().get("flight")).toBe(FIRST);
+
+		viewer.select(1);
+		expect(shared().get("flight")).toBe(SECOND);
+		expect(shared().get("launch_datetime")).toBe(NOW.toISOString());
+	});
+
+	it("leaves the identifier out for a flight that has none", async () => {
+		const { app } = setUp();
+		await app.predict();
+		expect(shared().has("flight")).toBe(false);
+	});
+
+	it("exports only the selected flight", async () => {
+		const { app, client, viewer } = setUp();
+		client.predict.mockResolvedValue(
+			predictions({ ...flight, id: FIRST }, { ...flight, id: SECOND }),
+		);
+		await app.predict();
+		const files: Blob[] = [];
+		URL.createObjectURL = vi.fn((blob: Blob | MediaSource) => {
+			files.push(blob as Blob);
+			return "blob:file";
+		});
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+		viewer.select(1);
+		click("export-formats", "JSON");
+
+		const exported = JSON.parse(await (files[0] as Blob).text());
+		expect(
+			exported.output.predictions.map((p: { id: string }) => p.id),
+		).toEqual([SECOND]);
 	});
 
 	it("says how many launch times failed", async () => {
@@ -280,6 +317,67 @@ describe("PredictorApp", () => {
 		);
 		expect(form.read().time).toBeNull();
 		expect(information()).toContain("has passed");
+	});
+
+	it("selects the flight a shared link names", async () => {
+		const { app, client, viewer } = setUp();
+		client.predict.mockResolvedValue(
+			predictions({ ...flight, id: FIRST }, { ...flight, id: SECOND }),
+		);
+
+		await app.openLink(
+			new URLSearchParams(
+				`launch_datetime=2026-05-02T09:00:00Z&flight=${SECOND}`,
+			),
+		);
+
+		expect(viewer.select).toHaveBeenCalledWith(1);
+		expect(shared().get("flight")).toBe(SECOND);
+	});
+
+	it("opens a flight from its identifier alone", async () => {
+		const { app, client, form, viewer } = setUp();
+		client.flight.mockResolvedValue(planFlight(0, { id: FIRST }));
+
+		await app.openLink(new URLSearchParams(`flight=${FIRST}`));
+
+		expect(client.flight).toHaveBeenCalledWith(FIRST);
+		expect(client.predict).not.toHaveBeenCalled();
+		expect(form.read()).toMatchObject({
+			latitude: 52,
+			longitude: 0,
+			ascentRate: 5,
+			targetAltitude: 30_000,
+			descentRate: 7.25,
+		});
+		expect(viewer.show).toHaveBeenCalledTimes(1);
+		expect(shared().get("flight")).toBe(FIRST);
+		expect(byId<HTMLButtonElement>("open-export").disabled).toBe(false);
+	});
+
+	it("says when the flight in a link is gone", async () => {
+		const { app, client, viewer } = setUp();
+		client.flight.mockRejectedValue(
+			new ApiError("No such flight exists, or it has expired.", {
+				status: 404,
+			}),
+		);
+
+		await app.openLink(new URLSearchParams(`flight=${FIRST}`));
+
+		expect(viewer.show).not.toHaveBeenCalled();
+		expect(toasts("error")).toEqual([
+			"No such flight exists, or it has expired.",
+		]);
+		expect(byId<HTMLButtonElement>("run").disabled).toBe(false);
+	});
+
+	it("ignores a flight that is not an identifier", async () => {
+		const { app, client } = setUp();
+
+		await app.openLink(new URLSearchParams("flight=../x&launch_latitude=3"));
+
+		expect(client.flight).not.toHaveBeenCalled();
 	});
 
 	it("only fills in a link that names no launch", async () => {

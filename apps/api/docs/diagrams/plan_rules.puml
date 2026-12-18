@@ -1,0 +1,137 @@
+@startuml
+title Flight plan rules
+
+package planning {
+  class PlanRequest {
+    profile
+    ascent_rate : Range
+    burst_altitude / float_altitude : Range
+    descent_rate / float_duration : Range
+    window : Window
+    rules : Rule[0..10]
+    max_results
+    flight_profile(values, launch time)
+  }
+  class Range {
+    min
+    max
+  }
+  class Window {
+    launch_times(now, max window)
+  }
+  class Rule {
+    if : Condition[0..10]
+    then : Condition[1..10]
+    evaluate(track)
+  }
+  class Condition {
+    parameter
+    comparator
+    value
+    reference
+    quantifier
+    evaluate(track, default quantifier)
+  }
+  class Outcome {
+    holds
+    shortfall
+  }
+  class RuleOutcome {
+    applied
+    holds
+    shortfall
+  }
+
+  class Parameter <<registry>> {
+    name
+    kind : linear | angle | position
+    scale
+    measure(sample, track, reference)
+  }
+  class Comparator <<registry>> {
+    shape : number | range | region
+    holds(kind, actual, expected)
+    shortfall(kind, actual, expected)
+  }
+
+  abstract class When {
+    samples(track)
+  }
+  class RelativeWhen
+  class AbsoluteWhen
+  class StageMoment {
+    stage : launch | burst | land
+    offset seconds
+  }
+
+  abstract class Region {
+    contains(lat, lng, track)
+    edge_distance_km(lat, lng, track)
+  }
+  class Circle
+  class Polygon
+  class Point
+
+  class FlightTrack {
+    samples
+    launch / burst / landing
+    at(time)
+    between(start, end)
+    locate(reference)
+  }
+  class Sample {
+    time, position, altitude
+    east, north, vertical
+  }
+}
+
+package search {
+  class PlanService {
+    search(request)
+  }
+  class LaunchSearch {
+    run(launch time, budget)
+  }
+  class ParameterSpace {
+    grid(budget)
+    neighbours(values, step)
+    deviation(values)
+  }
+  class FlightEvaluator {
+    evaluate(launch time, values)
+  }
+  class Allowance {
+    begin()
+    spend(points)
+  }
+  class Evaluation
+}
+
+PlanRequest *-- Range
+PlanRequest *-- Window
+PlanRequest *-- Rule
+Rule *-- Condition
+Rule ..> RuleOutcome
+Condition ..> Outcome
+Condition --> Parameter
+Condition --> Comparator
+Condition o-- When : when
+Condition o-- Region : where, value
+When <|-- RelativeWhen
+When <|-- AbsoluteWhen
+RelativeWhen *-- StageMoment
+Region <|-- Circle
+Region <|-- Polygon
+Circle o-- Point : fixed centre
+Polygon *-- Point
+FlightTrack *-- Sample
+
+PlanService --> LaunchSearch
+PlanService --> Allowance
+LaunchSearch --> ParameterSpace
+LaunchSearch --> FlightEvaluator
+FlightEvaluator --> FlightTrack
+FlightEvaluator --> Rule
+FlightEvaluator ..> Evaluation
+FlightEvaluator --> Allowance
+@enduml

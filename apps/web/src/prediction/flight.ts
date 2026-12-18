@@ -20,6 +20,8 @@ export class Flight {
 		readonly warnings: readonly string[],
 		/** Null averages the providers. */
 		readonly provider: string | null,
+		/** Null for a flight that was saved before they had them. */
+		readonly id: string | null,
 	) {}
 
 	static fromEntry(
@@ -56,6 +58,7 @@ export class Flight {
 			turningPoint,
 			entry.warnings,
 			entry.provider ?? null,
+			entry.id ?? null,
 		);
 	}
 

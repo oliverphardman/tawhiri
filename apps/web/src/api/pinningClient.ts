@@ -1,7 +1,11 @@
 import { providerLabel } from "../prediction/providers.ts";
 import { nextMinute, utcDate, utcTime } from "../prediction/query.ts";
 import { ApiError, type PredictionClient } from "./tawhiriClient.ts";
-import type { ForecastDataset, PredictionResponse } from "./types.ts";
+import type {
+	ForecastDataset,
+	PredictionResponse,
+	SetFlight,
+} from "./types.ts";
 
 /** Long enough to spare requests, short enough for an open page to see new data. */
 const MAX_AGE_MILLISECONDS = 5 * 60_000;
@@ -28,6 +32,10 @@ export class PinningClient implements PredictionClient {
 			}
 		});
 		return loaded.datasets;
+	}
+
+	flight(id: string): Promise<SetFlight> {
+		return this.client.flight(id);
 	}
 
 	async predict(query: URLSearchParams): Promise<PredictionResponse> {

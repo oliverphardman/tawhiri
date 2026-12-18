@@ -7,6 +7,7 @@ import type { Site } from "../sites/siteRepository.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import { acceptPastedCoordinates } from "./coordinatePaste.ts";
 import { byId, create } from "./dom.ts";
+import type { Mode } from "./modeTabs.ts";
 import { ProviderPicker } from "./providerPicker.ts";
 
 export class LaunchForm {
@@ -29,6 +30,11 @@ export class LaunchForm {
 	private launchTime: Date | null = null;
 	private sites: readonly Site[] = [];
 	private edited = () => {};
+	private mode: Mode = "simple";
+	private readonly submitters: Record<Mode, () => void> = {
+		simple: () => {},
+		advanced: () => {},
+	};
 
 	constructor(private readonly zone: TimeZone) {
 		this.profile.addEventListener("change", () => this.showProfileFields());
@@ -43,17 +49,28 @@ export class LaunchForm {
 				}
 			});
 		}
+		this.form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			if (this.providers.reportValidity()) {
+				this.submitters[this.mode]();
+			}
+		});
 		this.setTime(null);
 		this.showProfileFields();
 	}
 
+	setMode(mode: Mode): void {
+		this.mode = mode;
+	}
+
+	/** Called when the simple form is submitted. */
 	onSubmit(listener: () => void): void {
-		this.form.addEventListener("submit", (event) => {
-			event.preventDefault();
-			if (this.providers.reportValidity()) {
-				listener();
-			}
-		});
+		this.submitters.simple = listener;
+	}
+
+	/** Called when the plan finder is submitted. */
+	onAdvancedSubmit(listener: () => void): void {
+		this.submitters.advanced = listener;
 	}
 
 	/** Called when the launch position changes, whether chosen or typed. */
@@ -76,8 +93,13 @@ export class LaunchForm {
 	/** Called when the user changes any launch value. */
 	onEdit(listener: () => void): void {
 		this.edited = listener;
-		this.form.addEventListener("change", listener);
-		this.pointSeconds.addEventListener("change", listener);
+		const simpleOnly = () => {
+			if (this.mode === "simple") {
+				listener();
+			}
+		};
+		this.form.addEventListener("change", simpleOnly);
+		this.pointSeconds.addEventListener("change", simpleOnly);
 	}
 
 	setSites(sites: readonly Site[]): void {

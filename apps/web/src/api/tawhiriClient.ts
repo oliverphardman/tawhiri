@@ -1,4 +1,12 @@
-import type { ForecastDataset, PredictionResponse, Problem } from "./types.ts";
+import type {
+	FlightSetResponse,
+	ForecastDataset,
+	PlanRequest,
+	PlanStatus,
+	PredictionResponse,
+	SetFlight,
+	Problem,
+} from "./types.ts";
 
 export class ApiError extends Error {
 	override name = "ApiError";
@@ -13,7 +21,12 @@ export class ApiError extends Error {
 
 export type PredictionClient = Pick<
 	TawhiriClient,
-	"predict" | "latestDatasets"
+	"predict" | "latestDatasets" | "flight"
+>;
+
+export type PlanClient = Pick<
+	TawhiriClient,
+	"createPlan" | "plan" | "flightSet" | "flight"
 >;
 
 export class TawhiriClient {
@@ -26,6 +39,31 @@ export class TawhiriClient {
 		return this.get(`/predictions?${query}`);
 	}
 
+	plan(id: string): Promise<PlanStatus> {
+		return this.get(`/plans/${encodeURIComponent(id)}`);
+	}
+
+	flightSet(id: string): Promise<FlightSetResponse> {
+		return this.get(`/flight-sets/${encodeURIComponent(id)}`);
+	}
+
+	flight(id: string): Promise<SetFlight> {
+		return this.get(`/flights/${encodeURIComponent(id)}`);
+	}
+
+	/** Starts the search, which the plan's status then reports on. */
+	async createPlan(plan: PlanRequest): Promise<PlanStatus> {
+		const body = JSON.stringify(plan);
+		return this.request("/plans", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				...(await payloadHash(body)),
+			},
+			body,
+		});
+	}
+
 	async latestDatasets(): Promise<ForecastDataset[]> {
 		const response = await this.get<{ datasets: ForecastDataset[] }>(
 			"/datasets/latest",
@@ -33,10 +71,16 @@ export class TawhiriClient {
 		return response.datasets;
 	}
 
-	private async get<T>(path: string): Promise<T> {
+	private get<T>(path: string): Promise<T> {
+		return this.request(path);
+	}
+
+	private async request<T>(path: string, init?: RequestInit): Promise<T> {
 		let response: Response;
 		try {
-			response = await this.fetcher(this.baseUrl + path);
+			response = init
+				? await this.fetcher(this.baseUrl + path, init)
+				: await this.fetcher(this.baseUrl + path);
 		} catch (cause) {
 			throw new ApiError(
 				"The prediction service could not be reached. Check your connection and try again.",
@@ -52,6 +96,19 @@ export class TawhiriClient {
 		}
 		return (await response.json()) as T;
 	}
+}
+
+/** CloudFront needs the hash of a request body to sign it for the Lambda function URL. */
+async function payloadHash(body: string): Promise<Record<string, string>> {
+	const subtle = globalThis.crypto?.subtle;
+	if (!subtle) {
+		return {};
+	}
+	const digest = await subtle.digest("SHA-256", new TextEncoder().encode(body));
+	const hex = [...new Uint8Array(digest)]
+		.map((byte) => byte.toString(16).padStart(2, "0"))
+		.join("");
+	return { "x-amz-content-sha256": hex };
 }
 
 async function describeFailure(response: Response): Promise<string> {

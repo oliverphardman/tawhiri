@@ -1,15 +1,22 @@
 import type { Insets } from "../map/predictionMap.ts";
 
-export function mapInsets(map: DOMRect, panel: DOMRect, dock: DOMRect): Insets {
+export function mapInsets(
+	map: DOMRect,
+	panel: DOMRect,
+	dock: DOMRect,
+	list?: DOMRect,
+): Insets {
+	// A list that is hidden or slid away covers none of the map.
+	const right = list && list.width > 0 ? Math.max(0, map.right - list.left) : 0;
 	// A panel about as wide as the map is a sheet along the bottom.
 	if (panel.width > map.width / 2) {
-		return { top: dock.height, right: 0, bottom: panel.height, left: 0 };
+		return { top: dock.height, right, bottom: panel.height, left: 0 };
 	}
 	// A collapsed panel is too short to be worth steering clear of.
 	const tall = panel.height > map.height / 3;
 	return {
 		top: 0,
-		right: 0,
+		right,
 		bottom: dock.height,
 		left: tall ? panel.right : 0,
 	};

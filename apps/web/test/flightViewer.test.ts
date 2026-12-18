@@ -218,4 +218,53 @@ describe("FlightViewer with providers predicted apart", () => {
 		setUp(0);
 		expect(byId("legend").hidden).toBe(true);
 	});
+
+	it("tells its listeners which flights are shown, which is selected, and when they go", () => {
+		const { viewer } = setUp(0, 6);
+		const shown = vi.fn();
+		const selected = vi.fn();
+		const cleared = vi.fn();
+		viewer.onShow(shown);
+		viewer.onSelect(selected);
+		viewer.onClear(cleared);
+
+		viewer.show(
+			Prediction.fromResponse(
+				predictions(flight(0), flight(3), flight(6)),
+				settings(),
+			),
+		);
+		expect(shown).toHaveBeenCalledTimes(1);
+		expect(shown.mock.calls[0]?.[0].flights).toHaveLength(3);
+		expect(selected).toHaveBeenLastCalledWith(0);
+
+		viewer.select(2);
+		expect(selected).toHaveBeenLastCalledWith(2);
+		expect(viewer.selected?.start.time.getTime()).toBe(
+			NOW.getTime() + 6 * HOUR,
+		);
+
+		viewer.clear();
+		expect(cleared).toHaveBeenCalledTimes(1);
+	});
+
+	it("shows flights that are not a prediction", () => {
+		const { viewer, map } = setUp(0);
+		const set = Prediction.fromResponse(
+			predictions(flight(0), flight(2)),
+			settings(),
+		);
+
+		viewer.show({
+			flights: set.flights,
+			attributions: ["Credit."],
+			notes: ["First", "Second"],
+		});
+
+		expect(byId("data-credits").textContent).toBe("Credit.");
+		expect(map.showFlights).toHaveBeenLastCalledWith(
+			set.flights,
+			expect.any(Function),
+		);
+	});
 });

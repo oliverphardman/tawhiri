@@ -21,3 +21,13 @@ variable "data_location" {
   description = "The value of TAWHIRI_DATA."
   type        = string
 }
+
+variable "records_table_arns" {
+  description = "The tables that plans, flight sets and flights are kept in."
+  type        = list(string)
+}
+
+variable "records_location" {
+  description = "The value of TAWHIRI_RECORDS."
+  type        = string
+}

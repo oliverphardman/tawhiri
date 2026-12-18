@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import FastAPI, Query, Response
 from fastapi.middleware.gzip import GZipMiddleware
@@ -7,20 +8,33 @@ from fastapi.openapi.utils import get_openapi
 
 from tawhiri import __version__
 from tawhiri.api import caching, problems
+from tawhiri.api import records as render
 from tawhiri.api.handlers import PredictionHandler
 from tawhiri.api.query import ElevationQuery, PredictionQuery
 from tawhiri.api.renderers import RENDERERS
 from tawhiri.api.schemas import (
     DatasetResponse,
     ElevationResponse,
+    FlightResponse,
+    FlightSetResponse,
     ForecastDataset,
+    PlanStatus,
     PredictionResponse,
     Problem,
+    WorkRequest,
 )
 from tawhiri.cache import ByteCache
 from tawhiri.config import Settings
 from tawhiri.elevation import ElevationDataset
+from tawhiri.limits import RECORD_RETENTION_DAYS
+from tawhiri.planning.jobs import PlanJobs
+from tawhiri.planning.plan import PlanRequest
+from tawhiri.planning.service import PlanService
 from tawhiri.providers import COMBINED
+from tawhiri.records.dispatch import open_dispatcher
+from tawhiri.records.recorder import FlightRecorder
+from tawhiri.records.repository import open_records
+from tawhiri.records.service import RecordService
 from tawhiri.storage import open_store
 from tawhiri.timestamps import format_datetime, format_timestamp
 from tawhiri.wind import WindCatalogue
@@ -28,7 +42,8 @@ from tawhiri.wind import WindCatalogue
 _PREFIX = "/api/v2"
 _PROBLEMS = {
     400: "Invalid parameters",
-    404: "Dataset not found",
+    404: "Not found",
+    410: "Expired",
     503: "Required data is unavailable",
 }
 
@@ -45,18 +60,31 @@ def _problem_responses(*statuses):
     }
 
 
-def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)):
+def create_app(
+    settings=None,
+    *,
+    elevation=None,
+    clock=lambda: datetime.now(UTC),
+    records=None,
+    dispatcher=None,
+):
     settings = settings or Settings.from_environment()
     blobs = open_store(settings.data)
     cache = ByteCache(settings.cache_megabytes * 2**20)
     catalogue = WindCatalogue(blobs, cache)
     elevation = elevation or ElevationDataset(blobs, cache)
-    handler = PredictionHandler(
-        catalogue,
-        elevation,
-        timedelta(days=settings.max_window_days),
-        clock,
+    max_window = timedelta(days=settings.max_window_days)
+    records = records or open_records(
+        settings.records, RECORD_RETENTION_DAYS * 86400, lambda: clock().timestamp()
     )
+    handler = PredictionHandler(
+        catalogue, elevation, max_window, clock, FlightRecorder(records, clock)
+    )
+    jobs = PlanJobs(
+        PlanService(catalogue, elevation, max_window, clock), records, clock, max_window
+    )
+    jobs.dispatcher = dispatcher(jobs.run) if dispatcher else open_dispatcher(jobs.run)
+    saved = RecordService(records, catalogue)
 
     app = FastAPI(
         title="Tawhiri",
@@ -95,6 +123,67 @@ def create_app(settings=None, *, elevation=None, clock=lambda: datetime.now(UTC)
             caching.PERMANENT if query.is_reproducible else caching.NEVER
         )
         return response
+
+    @app.post(
+        f"{_PREFIX}/plans",
+        operation_id="createPlan",
+        summary="Start searching for flights that satisfy rules",
+        description="Searches a launch window, and the ranges given for the "
+        "parameters, for flights that satisfy every rule. A rule says that when its "
+        "if conditions hold, its then conditions must too. The search runs in the "
+        "background: get the plan until it is complete, then get its flight set.",
+        status_code=201,
+        response_model=PlanStatus,
+        response_model_exclude_unset=True,
+        responses=_problem_responses(400),
+    )
+    def create_plan(plan: PlanRequest, response: Response):
+        record = jobs.submit(plan)
+        response.headers["Cache-Control"] = caching.NEVER
+        response.headers["Location"] = f"{_PREFIX}/plans/{record.id}"
+        return render.render_plan(record)
+
+    @app.get(
+        f"{_PREFIX}/plans/{{plan_id}}",
+        operation_id="getPlan",
+        summary="A plan and how its search is going",
+        response_model=PlanStatus,
+        response_model_exclude_unset=True,
+        responses=_problem_responses(400, 404),
+    )
+    def get_plan(plan_id: UUID, response: Response):
+        response.headers["Cache-Control"] = caching.NEVER
+        return render.render_plan(jobs.get(str(plan_id)))
+
+    @app.get(
+        f"{_PREFIX}/flight-sets/{{set_id}}",
+        operation_id="getFlightSet",
+        summary="Flights that were predicted together",
+        response_model=FlightSetResponse,
+        response_model_exclude_unset=True,
+        responses=_problem_responses(400, 404, 410),
+    )
+    def get_flight_set(set_id: UUID, response: Response):
+        response.headers["Cache-Control"] = caching.NEVER
+        return render.render_flight_set(*saved.flight_set(str(set_id)))
+
+    @app.get(
+        f"{_PREFIX}/flights/{{flight_id}}",
+        operation_id="getFlight",
+        summary="A flight that was predicted",
+        response_model=FlightResponse,
+        response_model_exclude_unset=True,
+        responses=_problem_responses(400, 404),
+    )
+    def get_flight(flight_id: UUID, response: Response):
+        response.headers["Cache-Control"] = caching.HOURLY
+        return render.render_flight(saved.flight(str(flight_id)))
+
+    # Reached by the function invoking itself, not through the distribution.
+    @app.post(f"{_PREFIX}/internal/plans/run", include_in_schema=False)
+    def run_plan(work: WorkRequest):
+        jobs.run(work.plan_id, work.token)
+        return Response(status_code=204)
 
     @app.get(
         f"{_PREFIX}/elevation",

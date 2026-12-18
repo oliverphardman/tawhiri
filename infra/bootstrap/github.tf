@@ -56,6 +56,7 @@ data "aws_iam_policy_document" "github_deploy" {
     actions = [
       "acm:*",
       "cloudfront:*",
+      "dynamodb:*",
       "ec2:*",
       "ecr:*",
       "ecs:*",
