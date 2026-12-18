@@ -1,9 +1,9 @@
 from dataclasses import dataclass
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from tawhiri import limits
-from tawhiri.planning.conditions import Condition
+from tawhiri.planning.conditions import Condition, Outcome
 
 
 @dataclass(frozen=True)
@@ -13,8 +13,35 @@ class RuleOutcome:
     shortfall: float
 
 
+def _alternatives(conditions):
+    groups = []
+    for condition in conditions:
+        if condition.join == "or" or not groups:
+            groups.append([])
+        groups[-1].append(condition)
+    return groups
+
+
+def _evaluate(conditions, track, quantifier):
+    """Holds when every condition of any one alternative holds."""
+    groups = [
+        [condition.evaluate(track, quantifier) for condition in group]
+        for group in _alternatives(conditions)
+    ]
+    return Outcome(
+        any(all(outcome.holds for outcome in group) for group in groups),
+        min(sum(outcome.shortfall for outcome in group) for group in groups),
+    )
+
+
+def _starts_with_and(conditions):
+    if conditions and conditions[0].join == "or":
+        raise ValueError("The first condition cannot be joined with or.")
+    return conditions
+
+
 class Rule(BaseModel):
-    """When every if condition holds, every then condition must hold."""
+    """When the if conditions hold, the then conditions must hold."""
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -22,26 +49,21 @@ class Rule(BaseModel):
         default_factory=list,
         alias="if",
         max_length=limits.MAX_CONDITIONS,
-        description="All must hold for the rule to apply. Empty always applies.",
+        description="Empty always applies. Conditions joined by and form an "
+        "alternative, and the rule applies when any alternative holds.",
     )
     requirements: list[Condition] = Field(
         alias="then",
         min_length=1,
         max_length=limits.MAX_CONDITIONS,
-        description="All must hold when the rule applies.",
+        description="Grouped like the if conditions, and any alternative holding "
+        "satisfies the rule.",
     )
 
+    _check_conditions = field_validator("conditions", "requirements")(_starts_with_and)
+
     def evaluate(self, track):
-        applied = all(
-            condition.evaluate(track, "any").holds for condition in self.conditions
-        )
-        if not applied:
+        if self.conditions and not _evaluate(self.conditions, track, "any").holds:
             return RuleOutcome(False, True, 0.0)
-        outcomes = [
-            requirement.evaluate(track, "all") for requirement in self.requirements
-        ]
-        return RuleOutcome(
-            True,
-            all(outcome.holds for outcome in outcomes),
-            sum(outcome.shortfall for outcome in outcomes),
-        )
+        outcome = _evaluate(self.requirements, track, "all")
+        return RuleOutcome(True, outcome.holds, outcome.shortfall)

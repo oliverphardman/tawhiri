@@ -508,3 +508,182 @@ def test_scopes_are_discriminated_by_kind():
     )
     with pytest.raises(ValidationError):
         adapter.validate_python({"kind": "relative", "start": {"stage": "orbit"}})
+
+
+@pytest.mark.parametrize(
+    ("comparator", "point", "holds"),
+    [
+        ("north_of", {"latitude": 49.9, "longitude": 0}, True),
+        ("north_of", {"latitude": 50.1, "longitude": 0}, False),
+        ("south_of", {"latitude": 50.1, "longitude": 0}, True),
+        ("south_of", {"latitude": 49.9, "longitude": 0}, False),
+        ("east_of", {"latitude": 50, "longitude": 0.5}, True),
+        ("east_of", {"latitude": 50, "longitude": 1.5}, False),
+        ("west_of", {"latitude": 50, "longitude": 1.5}, True),
+        ("west_of", {"latitude": 50, "longitude": 0.5}, False),
+    ],
+)
+def test_position_compared_with_a_point_by_compass_direction(
+    track, comparator, point, holds
+):
+    outcome = evaluate(
+        track,
+        parameter="position",
+        comparator=comparator,
+        value=point,
+        when=at_stage("land"),
+    )
+    assert outcome.holds is holds
+
+
+def test_east_is_measured_across_the_antimeridian(track):
+    point = {"latitude": 50, "longitude": 179.9}
+    shifted = FlightTrack(
+        [Point(sample.time, 50.0, -179.9, sample.altitude) for sample in track.samples]
+    )
+    outcome = evaluate(shifted, parameter="position", comparator="east_of", value=point)
+    assert outcome.holds
+
+
+@pytest.mark.parametrize(
+    ("comparator", "value", "stage"),
+    [("east_of", "launch", "land"), ("west_of", "landing", "launch")],
+)
+def test_a_direction_may_be_from_a_stage_of_the_flight(track, comparator, value, stage):
+    outcome = evaluate(
+        track,
+        parameter="position",
+        comparator=comparator,
+        value=value,
+        when=at_stage(stage),
+    )
+    assert outcome.holds
+
+
+def test_the_shortfall_of_a_direction_is_the_distance_short_of_it(track):
+    outcome = evaluate(
+        track,
+        parameter="position",
+        comparator="north_of",
+        value={"latitude": 51, "longitude": 0},
+        when=at_stage("launch"),
+    )
+    assert not outcome.holds
+    assert outcome.shortfall == pytest.approx(111.19, abs=0.1)
+
+
+@pytest.mark.parametrize(
+    "value", [5, "somewhere", [1, 2], {"shape": "circle", "max_km": 5}]
+)
+def test_a_direction_needs_a_point(value):
+    with pytest.raises(ValidationError, match="Expected a point"):
+        condition(parameter="position", comparator="north_of", value=value)
+
+
+def test_a_direction_does_not_apply_to_numbers():
+    with pytest.raises(ValidationError, match="does not apply"):
+        condition(
+            parameter="altitude",
+            comparator="north_of",
+            value={"latitude": 1, "longitude": 1},
+        )
+
+
+def altitude_at_least(value, **fields):
+    return {
+        "parameter": "altitude",
+        "comparator": "gte",
+        "value": value,
+        "when": at_stage("launch"),
+        **fields,
+    }
+
+
+def altitude_below(value, **fields):
+    return altitude_at_least(value, comparator="lt", **fields)
+
+
+def rule(**parts):
+    return Rule.model_validate(parts)
+
+
+def test_conditions_are_joined_by_and_unless_stated(track):
+    assert rule(then=[altitude_at_least(100), altitude_below(101)]).evaluate(track).holds
+    assert (
+        not rule(then=[altitude_at_least(100), altitude_below(100)]).evaluate(track).holds
+    )
+
+
+def test_a_requirement_may_be_met_by_any_alternative(track):
+    outcome = rule(
+        then=[altitude_below(100), altitude_at_least(100, join="or")]
+    ).evaluate(track)
+
+    assert outcome.holds
+    assert outcome.shortfall == 0
+
+
+def test_and_binds_tighter_than_or(track):
+    holds = rule(
+        then=[
+            altitude_below(100),
+            altitude_below(100),
+            altitude_at_least(100, join="or"),
+            altitude_below(101),
+        ]
+    ).evaluate(track)
+    fails = rule(
+        then=[
+            altitude_at_least(100),
+            altitude_below(100),
+            altitude_below(100, join="or"),
+        ]
+    ).evaluate(track)
+
+    assert holds.holds
+    assert not fails.holds
+
+
+def test_the_shortfall_of_alternatives_is_that_of_the_nearest(track):
+    outcome = rule(
+        then=[
+            altitude_at_least(5100, when=at_stage("launch")),
+            altitude_at_least(1100, join="or"),
+        ]
+    ).evaluate(track)
+
+    assert not outcome.holds
+    assert outcome.shortfall == pytest.approx(1.0)
+
+
+def test_a_rule_applies_when_any_alternative_of_its_if_holds(track):
+    applied = rule(
+        **{
+            "if": [altitude_below(100), altitude_at_least(100, join="or")],
+            "then": [altitude_below(100)],
+        }
+    ).evaluate(track)
+    skipped = rule(
+        **{
+            "if": [altitude_below(100), altitude_below(100, join="or")],
+            "then": [altitude_below(100)],
+        }
+    ).evaluate(track)
+
+    assert applied.applied
+    assert not skipped.applied
+    assert skipped.holds
+
+
+@pytest.mark.parametrize("part", ["if", "then"])
+def test_the_first_condition_cannot_be_joined_with_or(part):
+    parts = {"then": [altitude_at_least(1)]}
+    parts[part] = [altitude_at_least(1, join="or")]
+
+    with pytest.raises(ValidationError, match="cannot be joined with or"):
+        rule(**parts)
+
+
+def test_a_join_must_be_and_or_or():
+    with pytest.raises(ValidationError):
+        condition(**altitude_at_least(1, join="xor"))

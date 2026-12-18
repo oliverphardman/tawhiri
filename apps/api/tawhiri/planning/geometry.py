@@ -25,6 +25,15 @@ def bearing(latitude_a, longitude_a, latitude_b, longitude_b):
     return math.degrees(math.atan2(y, x)) % 360
 
 
+def north_offset_km(latitude, reference_latitude):
+    return math.radians(latitude - reference_latitude) * EARTH_RADIUS_KM
+
+
+def east_offset_km(latitude, longitude, reference_longitude):
+    along = wrap_degrees(longitude - reference_longitude)
+    return math.radians(along) * math.cos(math.radians(latitude)) * EARTH_RADIUS_KM
+
+
 def wrap_degrees(angle):
     return (angle + 180) % 360 - 180
 

@@ -16,7 +16,8 @@ class Point(BaseModel):
     longitude: Longitude
 
 
-Reference = Literal["launch", "burst", "landing"] | Point
+STAGE_REFERENCES = ("launch", "burst", "landing")
+Reference = Literal[*STAGE_REFERENCES] | Point
 
 
 class Circle(BaseModel):

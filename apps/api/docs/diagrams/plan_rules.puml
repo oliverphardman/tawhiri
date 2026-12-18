@@ -30,6 +30,7 @@ package planning {
     value
     reference
     quantifier
+    join : and | or
     evaluate(track, default quantifier)
   }
   class Outcome {
@@ -49,7 +50,7 @@ package planning {
     measure(sample, track, reference)
   }
   class Comparator <<registry>> {
-    shape : number | range | region
+    shape : number | range | region | point
     holds(kind, actual, expected)
     shortfall(kind, actual, expected)
   }
