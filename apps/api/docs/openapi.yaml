@@ -5,249 +5,272 @@ info:
   license:
     name: GPL-3.0-or-later
     identifier: GPL-3.0-or-later
-  version: 2.13.0
+  version: 2.14.0
 paths:
   /api/v2/predictions:
     get:
       summary: Predict flight paths
       operationId: getPredictions
       parameters:
-      - name: profile
-        in: query
-        required: false
-        schema:
-          enum:
-          - standard
-          - float
-          type: string
-          default: standard
-          title: Profile
-      - name: time_direction
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/TimeDirection'
-          description: -1 traces an ascending flight backwards from an observed position to
+        - name: profile
+          in: query
+          required: false
+          schema:
+            enum:
+              - standard
+              - float
+            type: string
+            default: standard
+            title: Profile
+        - name: time_direction
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TimeDirection'
+            description: >-
+              -1 traces an ascending flight backwards from an observed position
+              to the ground. Only for the standard profile.
+            default: 1
+          description: >-
+            -1 traces an ascending flight backwards from an observed position to
             the ground. Only for the standard profile.
-          default: 1
-        description: -1 traces an ascending flight backwards from an observed position to
-          the ground. Only for the standard profile.
-      - name: launch_latitude
-        in: query
-        required: true
-        schema:
-          type: number
-          maximum: 90
-          minimum: -90
-          title: Launch Latitude
-      - name: launch_longitude
-        in: query
-        required: true
-        schema:
-          type: number
-          minimum: -180
-          exclusiveMaximum: 360
-          description: -180 to 180, or 0 to 360.
-          title: Launch Longitude
-        description: -180 to 180, or 0 to 360.
-      - name: launch_altitude
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: number
-            maximum: 100000
-            minimum: -500
-          - type: 'null'
-          description: Metres above sea level. Defaults to the ground elevation. Required
+        - name: launch_latitude
+          in: query
+          required: true
+          schema:
+            type: number
+            maximum: 90
+            minimum: -90
+            title: Launch Latitude
+        - name: launch_longitude
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -180
+            exclusiveMaximum: 360
+            description: '-180 to 180, or 0 to 360.'
+            title: Launch Longitude
+          description: '-180 to 180, or 0 to 360.'
+        - name: launch_altitude
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: number
+                maximum: 100000
+                minimum: -500
+              - type: 'null'
+            description: >-
+              Metres above sea level. Defaults to the ground elevation. Required
+              when time_direction is -1.
+            title: Launch Altitude
+          description: >-
+            Metres above sea level. Defaults to the ground elevation. Required
             when time_direction is -1.
-          title: Launch Altitude
-        description: Metres above sea level. Defaults to the ground elevation. Required when
-          time_direction is -1.
-      - name: ascent_rate
-        in: query
-        required: true
-        schema:
-          type: number
-          maximum: 100
-          minimum: 0.2
-          description: m/s
-          title: Ascent Rate
-        description: m/s
-      - name: burst_altitude
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: number
-            maximum: 100000
-            minimum: -500
-          - type: 'null'
-          description: Required for a forward standard prediction.
-          title: Burst Altitude
-        description: Required for a forward standard prediction.
-      - name: descent_rate
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: number
+        - name: ascent_rate
+          in: query
+          required: true
+          schema:
+            type: number
             maximum: 100
             minimum: 0.2
-          - type: 'null'
-          description: Sea level descent rate in m/s. Required for a forward standard prediction.
-          title: Descent Rate
-        description: Sea level descent rate in m/s. Required for a forward standard prediction.
-      - name: float_altitude
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: number
-            maximum: 100000
-            minimum: -500
-          - type: 'null'
+            description: m/s
+            title: Ascent Rate
+          description: m/s
+        - name: burst_altitude
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: number
+                maximum: 100000
+                minimum: -500
+              - type: 'null'
+            description: Required for a forward standard prediction.
+            title: Burst Altitude
+          description: Required for a forward standard prediction.
+        - name: descent_rate
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: number
+                maximum: 100
+                minimum: 0.2
+              - type: 'null'
+            description: >-
+              Sea level descent rate in m/s. Required for a forward standard
+              prediction.
+            title: Descent Rate
+          description: >-
+            Sea level descent rate in m/s. Required for a forward standard
+            prediction.
+        - name: float_altitude
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: number
+                maximum: 100000
+                minimum: -500
+              - type: 'null'
+            description: Required for the float profile.
+            title: Float Altitude
           description: Required for the float profile.
-          title: Float Altitude
-        description: Required for the float profile.
-      - name: conclude_datetime
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          description: When the float profile ends, within the data window. Required for that
-            profile.
-          title: Conclude Datetime
-        description: When the float profile ends, within the data window. Required for that
-          profile.
-      - name: commence_window_start_date
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: date
-          - type: 'null'
-          description: UTC date. Defaults to today. No requested time may be in the past or
+        - name: conclude_datetime
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date-time
+              - type: 'null'
+            description: >-
+              When the float profile ends, within the data window. Required for
+              that profile.
+            title: Conclude Datetime
+          description: >-
+            When the float profile ends, within the data window. Required for
+            that profile.
+        - name: commence_window_start_date
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date
+              - type: 'null'
+            description: >-
+              UTC date. Defaults to today. No requested time may be in the past
+              or beyond the server's data window, 14 days from now by default.
+            title: Commence Window Start Date
+          description: >-
+            UTC date. Defaults to today. No requested time may be in the past or
             beyond the server's data window, 14 days from now by default.
-          title: Commence Window Start Date
-        description: UTC date. Defaults to today. No requested time may be in the past or
-          beyond the server's data window, 14 days from now by default.
-      - name: commence_window_end_date
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: date
-          - type: 'null'
+        - name: commence_window_end_date
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date
+              - type: 'null'
+            description: Inclusive UTC date.
+            title: Commence Window End Date
           description: Inclusive UTC date.
-          title: Commence Window End Date
-        description: Inclusive UTC date.
-      - name: commence_window_start_time
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: time
-          - type: 'null'
-          description: UTC time as HH:MM, not in the past. Without it, predictions commence
+        - name: commence_window_start_time
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: time
+              - type: 'null'
+            description: >-
+              UTC time as HH:MM, not in the past. Without it, predictions
+              commence from now if the start date is today, otherwise from
+              00:00.
+            title: Commence Window Start Time
+          description: >-
+            UTC time as HH:MM, not in the past. Without it, predictions commence
             from now if the start date is today, otherwise from 00:00.
-          title: Commence Window Start Time
-        description: UTC time as HH:MM, not in the past. Without it, predictions commence
-          from now if the start date is today, otherwise from 00:00.
-      - name: commence_window_end_time
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: time
-          - type: 'null'
-          description: UTC time as HH:MM, inclusive. The window repeats daily and crosses
+        - name: commence_window_end_time
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: time
+              - type: 'null'
+            description: >-
+              UTC time as HH:MM, inclusive. The window repeats daily and crosses
+              midnight if earlier than the start time.
+            title: Commence Window End Time
+          description: >-
+            UTC time as HH:MM, inclusive. The window repeats daily and crosses
             midnight if earlier than the start time.
-          title: Commence Window End Time
-        description: UTC time as HH:MM, inclusive. The window repeats daily and crosses midnight
-          if earlier than the start time.
-      - name: commence_interval
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 300
+        - name: commence_interval
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 300
+            description: Seconds between commencements within a window.
+            default: 3600
+            title: Commence Interval
           description: Seconds between commencements within a window.
-          default: 3600
-          title: Commence Interval
-        description: Seconds between commencements within a window.
-      - name: trajectory_prediction_interval
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 3600
-          minimum: 5
+        - name: trajectory_prediction_interval
+          in: query
+          required: false
+          schema:
+            type: integer
+            maximum: 3600
+            minimum: 5
+            description: Seconds between trajectory points.
+            default: 60
+            title: Trajectory Prediction Interval
           description: Seconds between trajectory points.
-          default: 60
-          title: Trajectory Prediction Interval
-        description: Seconds between trajectory points.
-      - name: dataset
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          description: Forecast run time. Providers without that run are not used. Defaults
+        - name: dataset
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+                format: date-time
+              - type: 'null'
+            description: >-
+              Forecast run time. Providers without that run are not used.
+              Defaults to the latest.
+            title: Dataset
+          description: >-
+            Forecast run time. Providers without that run are not used. Defaults
             to the latest.
-          title: Dataset
-        description: Forecast run time. Providers without that run are not used. Defaults
-          to the latest.
-      - name: dataset_providers
-        in: query
-        required: false
-        schema:
-          type: string
+        - name: dataset_providers
+          in: query
+          required: false
+          schema:
+            type: string
+            description: '''combined'', or a comma separated list of noaa, ecmwf, metoffice.'
+            default: combined
+            title: Dataset Providers
           description: '''combined'', or a comma separated list of noaa, ecmwf, metoffice.'
-          default: combined
-          title: Dataset Providers
-        description: '''combined'', or a comma separated list of noaa, ecmwf, metoffice.'
-      - name: dataset_versions
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          description: Comma separated provider:version pairs, with the versions from datasets/latest.
-            Exactly these providers and runs are used. With a start date and time, the response
-            never changes and may be cached. Not with dataset or dataset_providers.
-          title: Dataset Versions
-        description: Comma separated provider:version pairs, with the versions from datasets/latest.
-          Exactly these providers and runs are used. With a start date and time, the response
-          never changes and may be cached. Not with dataset or dataset_providers.
-      - name: include_params
-        in: query
-        required: false
-        schema:
-          type: boolean
-          default: false
-          title: Include Params
-      - name: format
-        in: query
-        required: false
-        schema:
-          enum:
-          - json
-          - csv
-          - kml
-          type: string
-          default: json
-          title: Format
+        - name: dataset_versions
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: 'null'
+            description: >-
+              Comma separated provider:version pairs, with the versions from
+              datasets/latest. Exactly these providers and runs are used. With a
+              start date and time, the response never changes and may be cached.
+              Not with dataset or dataset_providers.
+            title: Dataset Versions
+          description: >-
+            Comma separated provider:version pairs, with the versions from
+            datasets/latest. Exactly these providers and runs are used. With a
+            start date and time, the response never changes and may be cached.
+            Not with dataset or dataset_providers.
+        - name: include_params
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+            title: Include Params
+        - name: format
+          in: query
+          required: false
+          schema:
+            enum:
+              - json
+              - csv
+              - kml
+            type: string
+            default: json
+            title: Format
       responses:
         '200':
           description: Successful Response
@@ -282,10 +305,11 @@ paths:
   /api/v2/plans:
     post:
       summary: Start searching for flights that satisfy rules
-      description: 'Searches a launch window, and the ranges given for the parameters, for
-        flights that satisfy every rule. A rule says that when its if conditions hold, its
-        then conditions must too. The search runs in the background: get the plan until it
-        is complete, then get its flight set.'
+      description: >-
+        Searches a launch window, and the ranges given for the parameters, for
+        flights that satisfy every rule. A rule says that when its if conditions
+        hold, its then conditions must too. The search runs in the background:
+        get the plan until it is complete, then get its flight set.
       operationId: createPlan
       requestBody:
         content:
@@ -311,13 +335,13 @@ paths:
       summary: A plan and how its search is going
       operationId: getPlan
       parameters:
-      - name: plan_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Plan Id
+        - name: plan_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            title: Plan Id
       responses:
         '200':
           description: Successful Response
@@ -342,13 +366,13 @@ paths:
       summary: Flights that were predicted together
       operationId: getFlightSet
       parameters:
-      - name: set_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Set Id
+        - name: set_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            title: Set Id
       responses:
         '200':
           description: Successful Response
@@ -379,13 +403,13 @@ paths:
       summary: A flight that was predicted
       operationId: getFlight
       parameters:
-      - name: flight_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-          title: Flight Id
+        - name: flight_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            title: Flight Id
       responses:
         '200':
           description: Successful Response
@@ -410,22 +434,22 @@ paths:
       summary: Ground elevation at a location
       operationId: getElevation
       parameters:
-      - name: latitude
-        in: query
-        required: true
-        schema:
-          type: number
-          maximum: 90
-          minimum: -90
-          title: Latitude
-      - name: longitude
-        in: query
-        required: true
-        schema:
-          type: number
-          minimum: -180
-          exclusiveMaximum: 360
-          title: Longitude
+        - name: latitude
+          in: query
+          required: true
+          schema:
+            type: number
+            maximum: 90
+            minimum: -90
+            title: Latitude
+        - name: longitude
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -180
+            exclusiveMaximum: 360
+            title: Longitude
       responses:
         '200':
           description: Successful Response
@@ -472,136 +496,141 @@ components:
           title: Shape
         center:
           anyOf:
-          - type: string
-            enum:
-            - launch
-            - burst
-            - landing
-          - $ref: '#/components/schemas/Point'
+            - type: string
+              enum:
+                - launch
+                - burst
+                - landing
+            - $ref: '#/components/schemas/Point'
           title: Center
           description: The launch, burst or landing point, or a fixed point.
           default: launch
         min_km:
           type: number
-          maximum: 20000.0
-          minimum: 0.0
+          maximum: 20000
+          minimum: 0
           title: Min Km
           default: 0
         max_km:
           type: number
-          maximum: 20000.0
-          exclusiveMinimum: 0.0
+          maximum: 20000
+          exclusiveMinimum: 0
           title: Max Km
       additionalProperties: false
       type: object
       required:
-      - shape
-      - max_km
+        - shape
+        - max_km
       title: Circle
     Condition:
       properties:
         parameter:
           type: string
           enum:
-          - altitude
-          - latitude
-          - longitude
-          - vertical_speed
-          - ascent_rate
-          - descent_rate
-          - ground_speed
-          - east_velocity
-          - north_velocity
-          - course
-          - distance
-          - bearing
-          - position
-          - time_of_day
-          - weekday
-          - stage
-          - elapsed_time
-          - flight_duration
-          - peak_altitude
-          - path_length
+            - altitude
+            - latitude
+            - longitude
+            - vertical_speed
+            - ascent_rate
+            - descent_rate
+            - ground_speed
+            - east_velocity
+            - north_velocity
+            - course
+            - distance
+            - bearing
+            - position
+            - time_of_day
+            - weekday
+            - stage
+            - elapsed_time
+            - flight_duration
+            - peak_altitude
+            - path_length
           title: Parameter
         comparator:
           type: string
           enum:
-          - lt
-          - lte
-          - gt
-          - gte
-          - eq
-          - neq
-          - between
-          - not_between
-          - inside
-          - outside
-          - north_of
-          - south_of
-          - east_of
-          - west_of
+            - lt
+            - lte
+            - gt
+            - gte
+            - eq
+            - neq
+            - between
+            - not_between
+            - inside
+            - outside
+            - north_of
+            - south_of
+            - east_of
+            - west_of
           title: Comparator
         value:
           anyOf:
-          - type: number
-          - type: string
-          - items:
-              anyOf:
-              - type: number
-              - type: string
-            type: array
-          - oneOf:
-            - $ref: '#/components/schemas/Circle'
-            - $ref: '#/components/schemas/Polygon'
-            discriminator:
-              propertyName: shape
-              mapping:
-                circle: '#/components/schemas/Circle'
-                polygon: '#/components/schemas/Polygon'
-          - $ref: '#/components/schemas/Point'
+            - type: number
+            - type: string
+            - items:
+                anyOf:
+                  - type: number
+                  - type: string
+              type: array
+            - oneOf:
+                - $ref: '#/components/schemas/Circle'
+                - $ref: '#/components/schemas/Polygon'
+              discriminator:
+                propertyName: shape
+                mapping:
+                  circle: '#/components/schemas/Circle'
+                  polygon: '#/components/schemas/Polygon'
+            - $ref: '#/components/schemas/Point'
           title: Value
-          description: A number, a [low, high] pair for between and not_between, a circle
-            or polygon for inside and outside, or a point (or launch, burst or landing) for
-            north_of, south_of, east_of and west_of. time_of_day also takes HH:MM.
+          description: >-
+            A number, a [low, high] pair for between and not_between, a circle
+            or polygon for inside and outside, or a point (or launch, burst or
+            landing) for north_of, south_of, east_of and west_of. time_of_day
+            also takes HH:MM.
         reference:
           anyOf:
-          - type: string
-            enum:
-            - launch
-            - burst
-            - landing
-          - $ref: '#/components/schemas/Point'
-          - type: 'null'
+            - type: string
+              enum:
+                - launch
+                - burst
+                - landing
+            - $ref: '#/components/schemas/Point'
+            - type: 'null'
           title: Reference
-          description: Where distance and bearing are measured from. Defaults to the launch
+          description: >-
+            Where distance and bearing are measured from. Defaults to the launch
             point.
         quantifier:
           anyOf:
-          - type: string
-            enum:
-            - all
-            - any
-          - type: 'null'
+            - type: string
+              enum:
+                - all
+                - any
+            - type: 'null'
           title: Quantifier
-          description: In a then, whether the test must hold at every point where the if holds
-            (all, the default) or at some point (any). Not allowed in an if, which is tested
-            at each point.
+          description: >-
+            In a then, whether the test must hold at every point where the if
+            holds (all, the default) or at some point (any). Not allowed in an
+            if, which is tested at each point.
         join:
           type: string
           enum:
-          - and
-          - or
+            - and
+            - or
           title: Join
-          description: How this combines with the condition before it. And binds tighter than
-            or, and the first condition is always and.
+          description: >-
+            How this combines with the condition before it. And binds tighter
+            than or, and the first condition is always and.
           default: and
       additionalProperties: false
       type: object
       required:
-      - parameter
-      - comparator
-      - value
+        - parameter
+        - comparator
+        - value
       title: Condition
       description: A test of one parameter at a point of the flight.
     DatasetResponse:
@@ -613,7 +642,7 @@ components:
           title: Datasets
       type: object
       required:
-      - datasets
+        - datasets
       title: DatasetResponse
     ElevationResponse:
       properties:
@@ -628,9 +657,9 @@ components:
           title: Altitude
       type: object
       required:
-      - latitude
-      - longitude
-      - altitude
+        - latitude
+        - longitude
+        - altitude
       title: ElevationResponse
     FlightResponse:
       properties:
@@ -642,9 +671,9 @@ components:
         profile:
           type: string
           enum:
-          - standard
-          - float
-          - reverse
+            - standard
+            - float
+            - reverse
           title: Profile
         commence_datetime:
           type: string
@@ -655,7 +684,8 @@ components:
             type: number
           type: object
           title: Parameters
-          description: The launch position and flight parameters the flight was predicted
+          description: >-
+            The launch position and flight parameters the flight was predicted
             with. Durations are in seconds.
         datasets:
           additionalProperties:
@@ -676,23 +706,23 @@ components:
           title: Warnings
         trajectory:
           anyOf:
-          - $ref: '#/components/schemas/Trajectory'
-          - type: 'null'
+            - $ref: '#/components/schemas/Trajectory'
+            - type: 'null'
           description: Absent if it failed.
         error:
           anyOf:
-          - $ref: '#/components/schemas/PredictionError'
-          - type: 'null'
+            - $ref: '#/components/schemas/PredictionError'
+            - type: 'null'
           description: Present if it failed.
       type: object
       required:
-      - id
-      - profile
-      - commence_datetime
-      - parameters
-      - datasets
-      - attributions
-      - warnings
+        - id
+        - profile
+        - commence_datetime
+        - parameters
+        - datasets
+        - attributions
+        - warnings
       title: FlightResponse
     FlightSetResponse:
       properties:
@@ -702,9 +732,9 @@ components:
           title: Id
         plan_id:
           anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
+            - type: string
+              format: uuid
+            - type: 'null'
           title: Plan Id
         datasets:
           additionalProperties:
@@ -725,23 +755,24 @@ components:
           title: Warnings
         summary:
           anyOf:
-          - $ref: '#/components/schemas/PlanSummary'
-          - type: 'null'
+            - $ref: '#/components/schemas/PlanSummary'
+            - type: 'null'
           description: Present for the flights found by a plan.
         flights:
           items:
             $ref: '#/components/schemas/SetFlight'
           type: array
           title: Flights
-          description: Needing the least adjustment first, for a plan. Otherwise in launch
+          description: >-
+            Needing the least adjustment first, for a plan. Otherwise in launch
             order.
       type: object
       required:
-      - id
-      - datasets
-      - attributions
-      - warnings
-      - flights
+        - id
+        - datasets
+        - attributions
+        - warnings
+        - flights
       title: FlightSetResponse
     ForecastDataset:
       properties:
@@ -770,12 +801,12 @@ components:
           title: Stale
       type: object
       required:
-      - provider
-      - dataset
-      - version
-      - forecast_start
-      - forecast_end
-      - stale
+        - provider
+        - dataset
+        - version
+        - forecast_start
+        - forecast_end
+        - stale
       title: ForecastDataset
     Output:
       properties:
@@ -792,125 +823,125 @@ components:
           description: Credit required by the licences of the data used.
         flight_set_id:
           anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
+            - type: string
+              format: uuid
+            - type: 'null'
           title: Flight Set Id
           description: Present when there is more than one flight.
       type: object
       required:
-      - predictions
-      - attributions
+        - predictions
+        - attributions
       title: Output
     PlanRequest:
       properties:
         profile:
           type: string
           enum:
-          - standard
-          - float
+            - standard
+            - float
           title: Profile
           default: standard
         launch_latitude:
           type: number
-          maximum: 90.0
-          minimum: -90.0
+          maximum: 90
+          minimum: -90
           title: Launch Latitude
         launch_longitude:
           type: number
-          exclusiveMaximum: 360.0
-          minimum: -180.0
+          exclusiveMaximum: 360
+          minimum: -180
           title: Launch Longitude
-          description: -180 to 180, or 0 to 360.
+          description: '-180 to 180, or 0 to 360.'
         launch_altitude:
           anyOf:
-          - type: number
-            maximum: 100000.0
-            minimum: -500.0
-          - type: 'null'
+            - type: number
+              maximum: 100000
+              minimum: -500
+            - type: 'null'
           title: Launch Altitude
           description: Metres. Defaults to the ground elevation.
         ascent_rate:
           oneOf:
-          - type: number
-          - properties:
-              min:
-                type: number
-              max:
-                type: number
-            additionalProperties: false
-            type: object
-            required:
-            - min
-            - max
+            - type: number
+            - properties:
+                min:
+                  type: number
+                max:
+                  type: number
+              additionalProperties: false
+              type: object
+              required:
+                - min
+                - max
           description: A fixed number, or {min, max} for the search to choose within.
         burst_altitude:
           anyOf:
-          - oneOf:
-            - type: number
-            - properties:
-                min:
-                  type: number
-                max:
-                  type: number
-              additionalProperties: false
-              type: object
-              required:
-              - min
-              - max
-            description: A fixed number, or {min, max} for the search to choose within.
-          - type: 'null'
+            - oneOf:
+                - type: number
+                - properties:
+                    min:
+                      type: number
+                    max:
+                      type: number
+                  additionalProperties: false
+                  type: object
+                  required:
+                    - min
+                    - max
+              description: A fixed number, or {min, max} for the search to choose within.
+            - type: 'null'
           description: Required for the standard profile.
         descent_rate:
           anyOf:
-          - oneOf:
-            - type: number
-            - properties:
-                min:
-                  type: number
-                max:
-                  type: number
-              additionalProperties: false
-              type: object
-              required:
-              - min
-              - max
-            description: A fixed number, or {min, max} for the search to choose within.
-          - type: 'null'
+            - oneOf:
+                - type: number
+                - properties:
+                    min:
+                      type: number
+                    max:
+                      type: number
+                  additionalProperties: false
+                  type: object
+                  required:
+                    - min
+                    - max
+              description: A fixed number, or {min, max} for the search to choose within.
+            - type: 'null'
           description: Sea level m/s. Required for the standard profile.
         float_altitude:
           anyOf:
-          - oneOf:
-            - type: number
-            - properties:
-                min:
-                  type: number
-                max:
-                  type: number
-              additionalProperties: false
-              type: object
-              required:
-              - min
-              - max
-            description: A fixed number, or {min, max} for the search to choose within.
-          - type: 'null'
+            - oneOf:
+                - type: number
+                - properties:
+                    min:
+                      type: number
+                    max:
+                      type: number
+                  additionalProperties: false
+                  type: object
+                  required:
+                    - min
+                    - max
+              description: A fixed number, or {min, max} for the search to choose within.
+            - type: 'null'
           description: Required for the float profile.
         float_duration:
           anyOf:
-          - oneOf:
-            - type: number
-            - properties:
-                min:
-                  type: number
-                max:
-                  type: number
-              additionalProperties: false
-              type: object
-              required:
-              - min
-              - max
-            description: A fixed number, or {min, max} for the search to choose within.
-          - type: 'null'
+            - oneOf:
+                - type: number
+                - properties:
+                    min:
+                      type: number
+                    max:
+                      type: number
+                  additionalProperties: false
+                  type: object
+                  required:
+                    - min
+                    - max
+              description: A fixed number, or {min, max} for the search to choose within.
+            - type: 'null'
           description: Seconds floating. Required for the float profile.
         window:
           $ref: '#/components/schemas/Window'
@@ -922,14 +953,14 @@ components:
           title: Rules
         max_results:
           type: integer
-          maximum: 100.0
-          minimum: 1.0
+          maximum: 100
+          minimum: 1
           title: Max Results
           default: 20
         trajectory_prediction_interval:
           type: integer
-          maximum: 3600.0
-          minimum: 5.0
+          maximum: 3600
+          minimum: 5
           title: Trajectory Prediction Interval
           description: Seconds between trajectory points.
           default: 60
@@ -941,9 +972,9 @@ components:
       additionalProperties: false
       type: object
       required:
-      - launch_latitude
-      - launch_longitude
-      - ascent_rate
+        - launch_latitude
+        - launch_longitude
+        - ascent_rate
       title: PlanRequest
     PlanRuleResult:
       properties:
@@ -953,7 +984,7 @@ components:
           description: Whether the rule's if conditions held.
       type: object
       required:
-      - applied
+        - applied
       title: PlanRuleResult
     PlanStatus:
       properties:
@@ -964,10 +995,10 @@ components:
         status:
           type: string
           enum:
-          - pending
-          - running
-          - complete
-          - failed
+            - pending
+            - running
+            - complete
+            - failed
           title: Status
         created:
           type: string
@@ -977,23 +1008,23 @@ components:
           $ref: '#/components/schemas/PlanRequest'
         flight_set_id:
           anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
+            - type: string
+              format: uuid
+            - type: 'null'
           title: Flight Set Id
           description: Present when complete. Expires with the forecast used.
         error:
           anyOf:
-          - type: string
-          - type: 'null'
+            - type: string
+            - type: 'null'
           title: Error
           description: Present when failed.
       type: object
       required:
-      - id
-      - status
-      - created
-      - request
+        - id
+        - status
+        - created
+        - request
       title: PlanStatus
     PlanSummary:
       properties:
@@ -1015,28 +1046,28 @@ components:
           description: Launch times with a flight satisfying the rules.
       type: object
       required:
-      - launch_times
-      - skipped
-      - evaluations
-      - matched
+        - launch_times
+        - skipped
+        - evaluations
+        - matched
       title: PlanSummary
     Point:
       properties:
         latitude:
           type: number
-          maximum: 90.0
-          minimum: -90.0
+          maximum: 90
+          minimum: -90
           title: Latitude
         longitude:
           type: number
-          exclusiveMaximum: 360.0
-          minimum: -180.0
+          exclusiveMaximum: 360
+          minimum: -180
           title: Longitude
       additionalProperties: false
       type: object
       required:
-      - latitude
-      - longitude
+        - latitude
+        - longitude
       title: Point
     Polygon:
       properties:
@@ -1054,8 +1085,8 @@ components:
       additionalProperties: false
       type: object
       required:
-      - shape
-      - vertices
+        - shape
+        - vertices
       title: Polygon
     PredictionEntry:
       properties:
@@ -1070,13 +1101,13 @@ components:
           title: Commence Datetime
         trajectory:
           anyOf:
-          - $ref: '#/components/schemas/Trajectory'
-          - type: 'null'
+            - $ref: '#/components/schemas/Trajectory'
+            - type: 'null'
           description: Absent if it failed.
         error:
           anyOf:
-          - $ref: '#/components/schemas/PredictionError'
-          - type: 'null'
+            - $ref: '#/components/schemas/PredictionError'
+            - type: 'null'
           description: Present if it failed.
         warnings:
           items:
@@ -1085,9 +1116,9 @@ components:
           title: Warnings
       type: object
       required:
-      - id
-      - commence_datetime
-      - warnings
+        - id
+        - commence_datetime
+        - warnings
       title: PredictionEntry
     PredictionError:
       properties:
@@ -1099,31 +1130,31 @@ components:
           title: Detail
       type: object
       required:
-      - title
-      - detail
+        - title
+        - detail
       title: PredictionError
     PredictionResponse:
       properties:
         params:
           anyOf:
-          - additionalProperties:
-              anyOf:
-              - type: string
-              - type: integer
-              - type: number
-              - type: boolean
-              - additionalProperties:
-                  type: string
-                type: object
-            type: object
-          - type: 'null'
+            - additionalProperties:
+                anyOf:
+                  - type: string
+                  - type: integer
+                  - type: number
+                  - type: boolean
+                  - additionalProperties:
+                      type: string
+                    type: object
+              type: object
+            - type: 'null'
           title: Params
           description: Present when include_params is true.
         output:
           $ref: '#/components/schemas/Output'
       type: object
       required:
-      - output
+        - output
       title: PredictionResponse
     Range:
       properties:
@@ -1136,8 +1167,8 @@ components:
       additionalProperties: false
       type: object
       required:
-      - min
-      - max
+        - min
+        - max
       title: Range
     Rule:
       properties:
@@ -1147,9 +1178,10 @@ components:
           type: array
           maxItems: 10
           title: If
-          description: Picks the points of the flight the rule is about, and is tested at
-            each one. Empty picks every point. Conditions joined by and form an alternative,
-            and a point is picked when any alternative holds there.
+          description: >-
+            Picks the points of the flight the rule is about, and is tested at
+            each one. Empty picks every point. Conditions joined by and form an
+            alternative, and a point is picked when any alternative holds there.
         then:
           items:
             $ref: '#/components/schemas/Condition'
@@ -1157,13 +1189,14 @@ components:
           maxItems: 10
           minItems: 1
           title: Then
-          description: Tested over the picked points, each at every one of them unless its
-            quantifier is any. Grouped like the if conditions, and any alternative holding
-            satisfies the rule.
+          description: >-
+            Tested over the picked points, each at every one of them unless its
+            quantifier is any. Grouped like the if conditions, and any
+            alternative holding satisfies the rule.
       additionalProperties: false
       type: object
       required:
-      - then
+        - then
       title: Rule
       description: Where the if conditions hold, the then conditions must hold.
     SetFlight:
@@ -1176,9 +1209,9 @@ components:
         profile:
           type: string
           enum:
-          - standard
-          - float
-          - reverse
+            - standard
+            - float
+            - reverse
           title: Profile
         commence_datetime:
           type: string
@@ -1189,7 +1222,8 @@ components:
             type: number
           type: object
           title: Parameters
-          description: The launch position and flight parameters the flight was predicted
+          description: >-
+            The launch position and flight parameters the flight was predicted
             with. Durations are in seconds.
         datasets:
           additionalProperties:
@@ -1210,51 +1244,52 @@ components:
           title: Warnings
         trajectory:
           anyOf:
-          - $ref: '#/components/schemas/Trajectory'
-          - type: 'null'
+            - $ref: '#/components/schemas/Trajectory'
+            - type: 'null'
           description: Absent if it failed.
         error:
           anyOf:
-          - $ref: '#/components/schemas/PredictionError'
-          - type: 'null'
+            - $ref: '#/components/schemas/PredictionError'
+            - type: 'null'
           description: Present if it failed.
         adjustment:
           anyOf:
-          - type: number
-          - type: 'null'
+            - type: number
+            - type: 'null'
           title: Adjustment
-          description: 'For flights found by a plan: 0 when every parameter is the middle
-            of its range, 1 at its limits.'
+          description: >-
+            For flights found by a plan: 0 when every parameter is the middle of
+            its range, 1 at its limits.
         rules:
           anyOf:
-          - items:
-              $ref: '#/components/schemas/PlanRuleResult'
-            type: array
-          - type: 'null'
+            - items:
+                $ref: '#/components/schemas/PlanRuleResult'
+              type: array
+            - type: 'null'
           title: Rules
           description: 'For flights found by a plan: one entry for each rule.'
       type: object
       required:
-      - id
-      - profile
-      - commence_datetime
-      - parameters
-      - datasets
-      - attributions
-      - warnings
+        - id
+        - profile
+        - commence_datetime
+        - parameters
+        - datasets
+        - attributions
+        - warnings
       title: SetFlight
     TimeDirection:
       type: integer
       enum:
-      - 1
-      - -1
+        - 1
+        - -1
       title: TimeDirection
     Trajectory:
       properties:
         apex:
           anyOf:
-          - type: integer
-          - type: 'null'
+            - type: integer
+            - type: 'null'
           title: Apex
           description: Index of the point where ascent turns to descent, or null.
         points:
@@ -1264,8 +1299,8 @@ components:
           title: Points
       type: object
       required:
-      - apex
-      - points
+        - apex
+        - points
       title: Trajectory
     TrajectoryPoint:
       properties:
@@ -1279,68 +1314,68 @@ components:
         longitude:
           type: number
           title: Longitude
-          description: -180 to 180
+          description: '-180 to 180'
         altitude:
           type: number
           title: Altitude
           description: Metres above sea level
       type: object
       required:
-      - datetime
-      - latitude
-      - longitude
-      - altitude
+        - datetime
+        - latitude
+        - longitude
+        - altitude
       title: TrajectoryPoint
     Window:
       properties:
         start_date:
           anyOf:
-          - type: string
-            format: date
-          - type: 'null'
+            - type: string
+              format: date
+            - type: 'null'
           title: Start Date
           description: UTC date. Defaults to today.
         end_date:
           anyOf:
-          - type: string
-            format: date
-          - type: 'null'
+            - type: string
+              format: date
+            - type: 'null'
           title: End Date
           description: Inclusive UTC date.
         start_time:
           anyOf:
-          - type: string
-            format: time
-          - type: 'null'
+            - type: string
+              format: time
+            - type: 'null'
           title: Start Time
           description: UTC time of day, as HH:MM.
         end_time:
           anyOf:
-          - type: string
-            format: time
-          - type: 'null'
+            - type: string
+              format: time
+            - type: 'null'
           title: End Time
           description: Inclusive. Crosses midnight if earlier than the start time.
         weekdays:
           anyOf:
-          - items:
-              type: string
-              enum:
-              - mon
-              - tue
-              - wed
-              - thu
-              - fri
-              - sat
-              - sun
-            type: array
-            minItems: 1
-          - type: 'null'
+            - items:
+                type: string
+                enum:
+                  - mon
+                  - tue
+                  - wed
+                  - thu
+                  - fri
+                  - sat
+                  - sun
+              type: array
+              minItems: 1
+            - type: 'null'
           title: Weekdays
           description: Only these UTC days. Defaults to every day.
         interval:
           type: integer
-          minimum: 300.0
+          minimum: 300
           title: Interval
           description: Seconds between launch times.
           default: 3600
@@ -1356,8 +1391,8 @@ components:
           title: Message
           type: string
       required:
-      - parameter
-      - message
+        - parameter
+        - message
       title: ParameterError
       type: object
     Problem:
@@ -1377,15 +1412,15 @@ components:
           type: string
         errors:
           anyOf:
-          - items:
-              $ref: '#/components/schemas/ParameterError'
-            type: array
-          - type: 'null'
+            - items:
+                $ref: '#/components/schemas/ParameterError'
+              type: array
+            - type: 'null'
           default: null
           title: Errors
       required:
-      - title
-      - status
-      - detail
+        - title
+        - status
+        - detail
       title: Problem
       type: object
