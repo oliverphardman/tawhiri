@@ -22,5 +22,5 @@ See http://www.cusf.co.uk/wiki/tawhiri:start for further details.
 """
 
 __author__ = "Cambridge University Spaceflight <contact@cusf.co.uk>, Project Horus / Sondehub <vk5qi@rfhead.net>"
-__version__ = "2.24.0"  # x-release-please-version
+__version__ = "2.25.0"  # x-release-please-version
 __licence__ = "GPL v3"
