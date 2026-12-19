@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.32.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.31.1...v2.32.0) (2026-12-19)
+
+
+### Features
+
+* **web:** fade other flights and add a button to hide them ([#84](https://github.com/oliverphardman/tawhiri-batch/issues/84)) ([b19abb2](https://github.com/oliverphardman/tawhiri-batch/commit/b19abb24630298e17a0ca5fc06fe035ee8c35130))
+
 ## [2.31.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.31.0...v2.31.1) (2026-12-19)
 
 
