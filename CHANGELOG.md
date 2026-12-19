@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.27.2](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.1...v2.27.2) (2026-12-19)
+
+
+### Fixes
+
+* **api:** report a refusal from Bedrock as the assistant being unavailable ([#64](https://github.com/oliverphardman/tawhiri-batch/issues/64)) ([5e620f4](https://github.com/oliverphardman/tawhiri-batch/commit/5e620f4f5fca2c932c2aa156c8e12d5848f97a4a))
+
 ## [2.27.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.0...v2.27.1) (2026-12-19)
 
 
