@@ -162,8 +162,8 @@ new PlansDialog(new SavedPlans(window.localStorage), {
 	current: () => plans.request(),
 	use: (request, run) => void plans.load(request, run),
 });
-new BurstDialog((ascentRate, burstAltitude) =>
-	form.setFlight(ascentRate, burstAltitude),
+new BurstDialog((ascentRate, burstAltitude, descentRate) =>
+	form.setFlight(ascentRate, burstAltitude, descentRate),
 );
 bindOptionsDialog(preferences, () => {
 	form.showTime();

@@ -61,12 +61,10 @@ export class LaunchForm {
 		this.showProfileFields();
 	}
 
-	/** Adds a toggle that sets the launch position from clicks on the map. */
+	/** Adds a toggle beside the fields that sets the launch position from clicks on the map. */
 	addPicker(picker: PointPicker, picked: (position: Position) => void): void {
 		const toggle = picker.toggle([this.latitude, this.longitude], picked);
-		this.longitude
-			.closest(".field-row")
-			?.after(create("div", { className: "wide" }, [toggle]));
+		this.longitude.closest(".field-row")?.append(toggle);
 	}
 
 	setMode(mode: Mode): void {
@@ -144,9 +142,16 @@ export class LaunchForm {
 		this.setPosition(latitude, longitude, null);
 	}
 
-	setFlight(ascentRate: number, burstAltitude: number): void {
+	setFlight(
+		ascentRate: number,
+		burstAltitude: number,
+		descentRate: number | null,
+	): void {
 		this.ascentRate.value = ascentRate.toFixed(2);
 		this.targetAltitude.value = burstAltitude.toFixed(0);
+		if (descentRate !== null) {
+			this.descentRate.value = descentRate.toFixed(2);
+		}
 		this.edited();
 	}
 

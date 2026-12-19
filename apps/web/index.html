@@ -107,6 +107,12 @@
 			<symbol id="icon-chevron" viewBox="0 0 24 24">
 				<path d="m6 15 6-6 6 6" />
 			</symbol>
+			<symbol id="icon-pin" viewBox="0 0 24 24">
+				<path
+					d="M12 21c4-4.5 6-7.7 6-10.5a6 6 0 0 0-12 0C6 13.3 8 16.5 12 21z"
+				/>
+				<circle cx="12" cy="10.5" r="2" />
+			</symbol>
 			<symbol id="icon-list" viewBox="0 0 24 24">
 				<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
 			</symbol>
@@ -202,7 +208,7 @@
 							<span>Time <small id="time-zone-name"></small></span>
 							<input id="time" type="time" />
 						</label>
-						<label>
+						<label data-mode="advanced">
 							Altitude (m)
 							<input id="altitude" type="number" step="any" />
 						</label>
@@ -267,7 +273,7 @@
 							</select>
 						</label>
 						<button type="button" id="open-burst" data-mode="simple">
-							Burst calculator
+							Flight calculator
 						</button>
 						<div
 							id="plan-ranges"
@@ -579,7 +585,7 @@
 		</dialog>
 
 		<dialog id="burst-dialog">
-			<h2>Burst calculator</h2>
+			<h2>Flight calculator</h2>
 			<form id="burst-form" class="grid">
 				<label>
 					Payload mass (g)
@@ -588,6 +594,10 @@
 				<label>
 					Balloon
 					<select id="balloon"></select>
+				</label>
+				<label>
+					Parachute
+					<select id="parachute"></select>
 				</label>
 				<p class="wide">Give one target:</p>
 				<label>
@@ -598,33 +608,31 @@
 					Ascent rate (m/s)
 					<input id="target-rate" type="number" step="any" />
 				</label>
-				<details class="wide">
-					<summary>Constants</summary>
-					<label>
-						Gas
-						<select id="gas"></select>
-					</label>
-					<label>
-						Air density (kg/m³)
-						<input id="air-density" type="number" step="any" value="1.2050" />
-					</label>
-					<label>
-						Air density scale height (m)
-						<input id="air-scale" type="number" step="any" value="7238.3" />
-					</label>
-					<label>
-						Gravity (m/s²)
-						<input id="gravity" type="number" step="any" value="9.80665" />
-					</label>
-					<label>
-						Burst diameter (m)
-						<input id="burst-diameter" type="number" step="any" />
-					</label>
-					<label>
-						Drag coefficient
-						<input id="drag-coefficient" type="number" step="any" />
-					</label>
-				</details>
+				<p class="wide">Constants:</p>
+				<label>
+					Gas
+					<select id="gas"></select>
+				</label>
+				<label>
+					Air density (kg/m³)
+					<input id="air-density" type="number" step="any" value="1.2050" />
+				</label>
+				<label>
+					Air density scale height (m)
+					<input id="air-scale" type="number" step="any" value="7238.3" />
+				</label>
+				<label>
+					Gravity (m/s²)
+					<input id="gravity" type="number" step="any" value="9.80665" />
+				</label>
+				<label>
+					Burst diameter (m)
+					<input id="burst-diameter" type="number" step="any" />
+				</label>
+				<label>
+					Drag coefficient
+					<input id="drag-coefficient" type="number" step="any" />
+				</label>
 			</form>
 			<output id="burst-result"></output>
 			<div class="row">
@@ -653,8 +661,9 @@
 				by Mark Jessop, itself based on the Cambridge University Spaceflight
 				predictor by Jon Sowman, Adam Greig, Daniel Richman, Rich Wareham, Rob
 				Anderson, Fergus Noble and Ed Moore. The burst calculator was written by
-				Adam Greig, with maths from Steve Randall. With thanks to all the
-				SondeHub and Project Horus contributors.
+				Adam Greig, with maths from Steve Randall. The parachute figures are
+				from Random Engineering. With thanks to all the SondeHub and Project
+				Horus contributors.
 			</p>
 			<p>
 				Free software under the

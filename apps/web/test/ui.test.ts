@@ -28,7 +28,7 @@ describe("LaunchForm", () => {
 		form.addPicker(map.picker, picked);
 		const toggle = byId("latitude")
 			.closest(".field-row")
-			?.nextElementSibling?.querySelector<HTMLButtonElement>("button.pick");
+			?.querySelector<HTMLButtonElement>("button.pick");
 		toggle?.click();
 		map.click({ latitude: 51.5, longitude: -0.1 });
 
@@ -262,6 +262,20 @@ describe("BurstDialog", () => {
 		expect(byId("burst-result").textContent).toContain("30532 m");
 		byId("use-burst").click();
 		expect(apply.mock.calls[0]?.[0]).toBeCloseTo(5, 2);
+		expect(apply.mock.calls[0]?.[2]).toBeNull();
+	});
+
+	it("hands over the descent rate of the chosen parachute", () => {
+		const apply = vi.fn();
+		new BurstDialog(apply);
+		byId("open-burst").click();
+		byId<HTMLSelectElement>("parachute").value = "r48";
+		byId("burst-form").dispatchEvent(new Event("input", { bubbles: true }));
+		expect(byId("burst-result").textContent).toContain(
+			"Descent rate at sea level: 5.11 m/s",
+		);
+		byId("use-burst").click();
+		expect(apply.mock.calls[0]?.[2]).toBeCloseTo(5.11, 2);
 	});
 
 	it("explains an impossible target", () => {

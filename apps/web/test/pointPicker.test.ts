@@ -23,7 +23,7 @@ describe("PointPicker", () => {
 
 		expect(map.picking).toBe(false);
 		expect(toggle.getAttribute("aria-pressed")).toBe("false");
-		expect(toggle.textContent).toBe("Pick on map");
+		expect(toggle.getAttribute("aria-label")).toBe("Pick on map");
 	});
 
 	it("marks the fields and says what to do while picking", () => {
@@ -33,7 +33,7 @@ describe("PointPicker", () => {
 
 		expect(s.map.picking).toBe(true);
 		expect(s.toggle.getAttribute("aria-pressed")).toBe("true");
-		expect(s.toggle.textContent).toBe("Click the map");
+		expect(s.toggle.getAttribute("aria-label")).toBe("Click the map");
 		expect(s.latitude.classList.contains("picking")).toBe(true);
 		expect(s.longitude.classList.contains("picking")).toBe(true);
 	});
@@ -60,7 +60,7 @@ describe("PointPicker", () => {
 		expect(s.map.picking).toBe(false);
 		expect(s.map.stop).toHaveBeenCalledOnce();
 		expect(s.latitude.classList.contains("picking")).toBe(false);
-		expect(s.toggle.textContent).toBe("Pick on map");
+		expect(s.toggle.getAttribute("aria-label")).toBe("Pick on map");
 	});
 
 	it("stops on Escape, and ignores other keys", () => {

@@ -1,5 +1,5 @@
 import type { Position } from "../prediction/geography.ts";
-import { button } from "./controls.ts";
+import { iconButton } from "./controls.ts";
 
 /** Takes the clicks of the map. */
 export interface PointTool {
@@ -8,6 +8,8 @@ export interface PointTool {
 }
 
 const COORDINATE_DIGITS = 4;
+const IDLE_LABEL = "Pick on map";
+const PICKING_LABEL = "Click the map";
 
 /** Lets one pair of fields at a time be filled by clicking the map. */
 export class PointPicker {
@@ -36,8 +38,9 @@ export class PointPicker {
 		fields: readonly HTMLElement[],
 		picked: (position: Position) => void,
 	): HTMLButtonElement {
-		const toggle = button(
-			"Pick on map",
+		const toggle = iconButton(
+			"pin",
+			IDLE_LABEL,
 			() => {
 				const wasPicking = pressed(toggle);
 				this.stop();
@@ -59,16 +62,21 @@ export class PointPicker {
 		this.starts.forEach((listener) => listener());
 		const release = this.tool.pick(picked);
 		toggle.setAttribute("aria-pressed", "true");
-		toggle.textContent = "Click the map";
+		setLabel(toggle, PICKING_LABEL);
 		fields.forEach((field) => field.classList.add("picking"));
 		this.stopCurrent = () => {
 			release();
 			toggle.setAttribute("aria-pressed", "false");
-			toggle.textContent = "Pick on map";
+			setLabel(toggle, IDLE_LABEL);
 			fields.forEach((field) => field.classList.remove("picking"));
 			this.stopCurrent = null;
 		};
 	}
+}
+
+function setLabel(toggle: HTMLElement, label: string): void {
+	toggle.setAttribute("aria-label", label);
+	toggle.title = label;
 }
 
 function pressed(toggle: HTMLElement): boolean {

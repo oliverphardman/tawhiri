@@ -64,3 +64,26 @@ export function button(
 	element.addEventListener("click", clicked);
 	return element;
 }
+
+/** A square button showing an icon from the page's sprite. */
+export function iconButton(
+	icon: string,
+	label: string,
+	clicked: () => void,
+	className = "",
+): HTMLButtonElement {
+	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	svg.setAttribute("aria-hidden", "true");
+	const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+	use.setAttribute("href", `#icon-${icon}`);
+	svg.append(use);
+	const element = create("button", {
+		type: "button",
+		className: `icon ${className}`.trim(),
+		title: label,
+	});
+	element.setAttribute("aria-label", label);
+	element.append(svg);
+	element.addEventListener("click", clicked);
+	return element;
+}

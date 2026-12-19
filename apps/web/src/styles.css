@@ -793,8 +793,7 @@ dialog::backdrop {
 
 dialog > label,
 dialog > button,
-dialog > .buttons,
-dialog details label {
+dialog > .buttons {
 	margin-bottom: 0.9rem;
 }
 
