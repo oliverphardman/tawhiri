@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.31.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.30.0...v2.31.0) (2026-12-19)
+
+
+### Features
+
+* **web:** dim the run button when running would change nothing ([72bafb0](https://github.com/oliverphardman/tawhiri-batch/commit/72bafb05a9f53dca199c86a746e874378849885d))
+* **web:** make warnings dismissible ([5ca14d1](https://github.com/oliverphardman/tawhiri-batch/commit/5ca14d10b59dc5823ab758f44a064cf8a6dd40d1))
+
 ## [2.30.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.29.1...v2.30.0) (2026-12-19)
 
 
