@@ -474,11 +474,12 @@ footer {
 }
 
 #toasts {
-	--shift: 0.5rem;
+	--room: 0.5rem;
+	--shift: var(--room);
 
 	position: absolute;
 	z-index: 1100;
-	bottom: calc(var(--dock-height) + 10px);
+	bottom: calc(var(--dock-height) + 10px - var(--room));
 	left: calc(var(--panel-width) + 10px);
 	display: flex;
 	flex-direction: column;
@@ -486,6 +487,8 @@ footer {
 	justify-content: flex-end;
 	width: min(24rem, calc(100% - var(--panel-width) - 20px));
 	max-height: 50%;
+	/* Room for a toast to slide without making the region scroll. */
+	padding-block: var(--room);
 	overflow-y: auto;
 	pointer-events: none;
 	transition:
@@ -1180,9 +1183,9 @@ body.has-flight-list .leaflet-right {
 	}
 
 	#toasts {
-		--shift: -0.5rem;
+		--shift: calc(-1 * var(--room));
 
-		top: calc(var(--dock-height) + 12px);
+		top: calc(var(--dock-height) + 12px - var(--room));
 		bottom: auto;
 		left: 6px;
 		width: calc(100% - 8.5rem);
