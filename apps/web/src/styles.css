@@ -1338,3 +1338,141 @@ body.has-flight-list .leaflet-right {
 		animation: none;
 	}
 }
+
+#assistant {
+	display: flex;
+	align-items: center;
+	margin-bottom: 1rem;
+	--ai-from: #8b5cf6;
+	--ai-via: #ec4899;
+	--ai-to: #38bdf8;
+}
+
+#assistant-toggle {
+	border-color: transparent;
+	background:
+		linear-gradient(var(--field), var(--field)) padding-box,
+		linear-gradient(135deg, var(--ai-from), var(--ai-via), var(--ai-to))
+			border-box;
+}
+
+#assistant-toggle > svg {
+	stroke: var(--ai-from);
+}
+
+#assistant[data-open="true"] #assistant-toggle {
+	background: linear-gradient(
+			135deg,
+			var(--ai-from),
+			var(--ai-via),
+			var(--ai-to)
+		)
+		border-box;
+	color: #fff;
+}
+
+#assistant[data-open="true"] #assistant-toggle > svg {
+	stroke: #fff;
+}
+
+#assistant-form {
+	display: grid;
+	grid-template-columns: 0fr;
+	flex: 1;
+	min-width: 0;
+	opacity: 0;
+	transition:
+		grid-template-columns 0.25s ease-out,
+		opacity 0.2s ease-out,
+		margin 0.25s ease-out;
+}
+
+#assistant[data-open="true"] #assistant-form {
+	grid-template-columns: 1fr;
+	margin-left: 0.5rem;
+	opacity: 1;
+}
+
+#assistant-form > div {
+	display: flex;
+	gap: 0.5rem;
+	min-width: 0;
+	overflow: hidden;
+}
+
+#assistant:not([data-open="true"]) #assistant-form > div {
+	visibility: hidden;
+	transition: visibility 0s 0.25s;
+}
+
+#assistant-prompt {
+	flex: 1;
+}
+
+#assistant-prompt:focus-visible {
+	border-color: var(--ai-from);
+	outline-color: var(--ai-from);
+}
+
+#assistant-send {
+	border-color: transparent;
+	background: linear-gradient(
+		135deg,
+		var(--ai-from),
+		var(--ai-via),
+		var(--ai-to)
+	);
+	color: #fff;
+}
+
+#assistant-send:hover:not(:disabled) {
+	border-color: transparent;
+	filter: brightness(1.1);
+}
+
+#assistant-send > svg {
+	stroke: #fff;
+}
+
+@keyframes ai-shimmer {
+	to {
+		background-position: -200% 0;
+	}
+}
+
+#panel[data-assisting]
+	#launch-form
+	:is(input:not([type="checkbox"], [type="radio"]), select, button) {
+	border-color: transparent;
+	background-color: var(--field);
+	background-image: linear-gradient(
+		100deg,
+		transparent 30%,
+		color-mix(in srgb, var(--ai-via) 28%, transparent) 42%,
+		color-mix(in srgb, var(--ai-from) 28%, transparent) 50%,
+		color-mix(in srgb, var(--ai-to) 28%, transparent) 58%,
+		transparent 70%
+	);
+	background-repeat: no-repeat;
+	background-size: 200% 100%;
+	background-position: 100% 0;
+	animation: ai-shimmer 1.6s linear infinite;
+	opacity: 0.85;
+}
+
+#panel[data-assisting] #launch-form label:has(:is(input, select):disabled) {
+	cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#assistant-form {
+		transition: none;
+	}
+
+	#panel[data-assisting]
+		#launch-form
+		:is(input:not([type="checkbox"], [type="radio"]), select, button) {
+		animation: none;
+		background-position: 50% 0;
+	}
+}

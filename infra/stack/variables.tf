@@ -46,6 +46,12 @@ variable "api_memory" {
   default     = 1769
 }
 
+variable "assistant_model" {
+  description = "Bedrock inference profile that drafts flight plans from a description. Empty turns the assistant off."
+  type        = string
+  default     = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+}
+
 variable "ingest_cpu" {
   description = "Fargate CPU units of the downloader."
   type        = number

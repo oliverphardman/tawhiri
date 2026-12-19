@@ -26,7 +26,7 @@ export type PredictionClient = Pick<
 
 export type PlanClient = Pick<
 	TawhiriClient,
-	"createPlan" | "plan" | "flightSet" | "flight"
+	"createPlan" | "draftPlan" | "plan" | "flightSet" | "flight"
 >;
 
 export class TawhiriClient {
@@ -55,6 +55,19 @@ export class TawhiriClient {
 	async createPlan(plan: PlanRequest): Promise<PlanStatus> {
 		const body = JSON.stringify(plan);
 		return this.request("/plans", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				...(await payloadHash(body)),
+			},
+			body,
+		});
+	}
+
+	/** The plan request that a description of a flight implies. */
+	async draftPlan(prompt: string): Promise<PlanRequest> {
+		const body = JSON.stringify({ prompt });
+		return this.request("/plan-drafts", {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",

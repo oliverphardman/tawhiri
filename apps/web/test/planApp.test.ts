@@ -31,6 +31,7 @@ const pending = (status: PlanStatus["status"] = "pending") =>
 function setUp(overrides: Partial<Record<keyof PlanClient, unknown>> = {}) {
 	const client = {
 		createPlan: vi.fn<PlanClient["createPlan"]>(async () => pending()),
+		draftPlan: vi.fn<PlanClient["draftPlan"]>(async () => planRequest()),
 		plan: vi.fn<PlanClient["plan"]>(async () => planStatus()),
 		flightSet: vi.fn<PlanClient["flightSet"]>(async () =>
 			planResponse(planFlight(2), planFlight(0)),
@@ -80,6 +81,44 @@ const submit = () =>
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 const invalid = (id: string) =>
 	byId(id).getAttribute("aria-invalid") === "true";
+
+describe("PlanApp drafting", () => {
+	it("returns the plan a description implies", async () => {
+		const { app, client } = setUp();
+
+		await expect(app.draft("From Reading")).resolves.toEqual(planRequest());
+
+		expect(client.draftPlan).toHaveBeenCalledWith("From Reading");
+	});
+
+	it("says why a description could not be used", async () => {
+		const { app } = setUp({
+			draftPlan: vi.fn(async () => {
+				throw new ApiError("The service ran into a problem.", {
+					status: 502,
+				});
+			}),
+		});
+
+		await expect(app.draft("Hello")).resolves.toBeNull();
+
+		expect(toasts("error")).toEqual([
+			"That description could not be turned into a flight plan. Try rephrasing it.",
+		]);
+	});
+
+	it("reports other failures as they are", async () => {
+		const { app } = setUp({
+			draftPlan: vi.fn(async () => {
+				throw new ApiError("Too many requests.", { status: 429 });
+			}),
+		});
+
+		await expect(app.draft("Hello")).resolves.toBeNull();
+
+		expect(toasts("error")).toEqual(["Too many requests."]);
+	});
+});
 
 describe("PlanApp searching", () => {
 	it("creates a plan when the form is submitted in the advanced tab", async () => {

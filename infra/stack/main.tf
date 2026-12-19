@@ -75,6 +75,7 @@ module "api" {
   data_location      = module.data.location
   records_table_arns = module.records.table_arns
   records_location   = module.records.location
+  assistant_model    = var.assistant_model
 }
 
 module "ingest" {

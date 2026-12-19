@@ -17,6 +17,7 @@ const FIRST_POLL_MILLISECONDS = 1000;
 const LAST_POLL_MILLISECONDS = 5000;
 const GIVE_UP_MILLISECONDS = 4 * 60_000;
 const GONE = 410;
+const BAD_GATEWAY = 502;
 
 export interface PlanTiming {
 	clock: () => Date;
@@ -98,6 +99,24 @@ export class PlanApp {
 		this.fill(request);
 		if (!this.flagElapsed() && run) {
 			await this.search();
+		}
+	}
+
+	/** The plan a description implies, or null after saying why there is none. */
+	async draft(prompt: string): Promise<PlanRequest | null> {
+		this.toaster.clear();
+		try {
+			return await this.client.draftPlan(prompt);
+		} catch (error) {
+			if (!(error instanceof ApiError)) {
+				throw error;
+			}
+			this.toaster.fail(
+				error.status === BAD_GATEWAY
+					? "That description could not be turned into a flight plan. Try rephrasing it."
+					: error.message,
+			);
+			return null;
 		}
 	}
 

@@ -15,6 +15,7 @@ from tawhiri.api.query import ElevationQuery, PredictionQuery
 from tawhiri.api.renderers import RENDERERS
 from tawhiri.api.schemas import (
     DatasetResponse,
+    DraftRequest,
     ElevationResponse,
     FlightResponse,
     FlightSetResponse,
@@ -24,6 +25,7 @@ from tawhiri.api.schemas import (
     Problem,
     WorkRequest,
 )
+from tawhiri.assistant.drafter import open_drafter
 from tawhiri.cache import ByteCache
 from tawhiri.config import Settings
 from tawhiri.elevation import ElevationDataset
@@ -45,6 +47,7 @@ _PROBLEMS = {
     400: "Invalid parameters",
     404: "Not found",
     410: "Expired",
+    502: "The assistant gave no usable answer",
     503: "Required data is unavailable",
 }
 
@@ -79,6 +82,7 @@ def create_app(
     clock=lambda: datetime.now(UTC),
     records=None,
     dispatcher=None,
+    drafter=None,
 ):
     settings = settings or Settings.from_environment()
     blobs = open_store(settings.data)
@@ -97,6 +101,7 @@ def create_app(
     )
     jobs.dispatcher = dispatcher(jobs.run) if dispatcher else open_dispatcher(jobs.run)
     saved = RecordService(records, catalogue)
+    drafter = drafter or open_drafter(settings, clock)
 
     app = FastAPI(
         title="Tawhiri",
@@ -159,6 +164,20 @@ def create_app(
         response.headers["Cache-Control"] = caching.NEVER
         response.headers["Location"] = f"{_PREFIX}/plans/{record.id}"
         return render.render_plan(record)
+
+    @app.post(
+        f"{_PREFIX}/plan-drafts",
+        operation_id="createPlanDraft",
+        summary="Fill in a plan request from a description",
+        description="Interprets a description of a flight with a language model "
+        "and returns the plan request it implies, ready to review and post to "
+        "create a plan. Nothing is started or saved.",
+        response_model=PlanRequest,
+        responses=_problem_responses(400, 502, 503),
+    )
+    def create_plan_draft(draft: DraftRequest, response: Response):
+        response.headers["Cache-Control"] = caching.NEVER
+        return drafter.draft(draft.prompt)
 
     @app.get(
         f"{_PREFIX}/plans/{{plan_id}}",

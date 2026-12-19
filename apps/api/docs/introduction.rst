@@ -41,3 +41,5 @@ Configuration
      - ``14``, how far ahead a time may be requested
    * - ``TAWHIRI_CDN_DISTRIBUTION_ID``
      - unset; a CloudFront distribution the downloader invalidates on new data
+   * - ``TAWHIRI_ASSISTANT_MODEL``
+     - unset; a Bedrock model or inference profile id that drafts plans
