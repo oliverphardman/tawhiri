@@ -21,6 +21,13 @@ describe("the about dialog", () => {
 		}
 	});
 
+	it("links to the API documentation", () => {
+		const link =
+			byId("about-dialog").querySelector<HTMLAnchorElement>("#api-docs-link");
+
+		expect(link?.getAttribute("href")).toBe("/api/v2/docs");
+	});
+
 	it("opens every link in a new tab without leaking the opener", () => {
 		const links = [...byId("about-dialog").querySelectorAll("a")];
 
