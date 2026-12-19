@@ -42,6 +42,23 @@ describe("Flight", () => {
 		expect(flight.positionAt(Number.MAX_SAFE_INTEGER)).toBe(flight.end);
 	});
 
+	it("gives the speed of the stretch the balloon is flying", () => {
+		const flight = Flight.fromEntry(entry(path, 2), "standard", 0) as Flight;
+		const start = flight.start.time.getTime();
+		const across =
+			(distanceKm(flight.start, { latitude: 52, longitude: 1 }) * 1000) / 3600;
+
+		const climbing = flight.velocityAt(start + 1_800_000);
+		expect(climbing.vertical).toBeCloseTo(19_900 / 3600, 5);
+		expect(climbing.horizontal).toBeCloseTo(across, 5);
+		expect(flight.velocityAt(start + 2.5 * 3_600_000).vertical).toBeCloseTo(
+			-29_950 / 3600,
+			5,
+		);
+		expect(flight.velocityAt(start - 1)).toEqual(climbing);
+		expect(flight.velocityAt(Number.MAX_SAFE_INTEGER).vertical).toBeLessThan(0);
+	});
+
 	it("keeps a path across the antimeridian continuous", () => {
 		const flight = Flight.fromEntry(
 			entry([

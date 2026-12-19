@@ -1,5 +1,12 @@
 import type { PredictionEntry } from "../api/types.ts";
+import { distanceKm } from "./geography.ts";
 import type { Profile } from "./settings.ts";
+
+/** Metres per second. */
+export interface Velocity {
+	vertical: number;
+	horizontal: number;
+}
 
 export interface Point {
 	time: Date;
@@ -90,6 +97,24 @@ export class Flight {
 			latitude: between(from.latitude, to.latitude),
 			longitude: between(from.longitude, to.longitude),
 			altitude: between(from.altitude, to.altitude),
+		};
+	}
+
+	/** How fast the balloon moves along the stretch of the flight holding a time. */
+	velocityAt(time: number): Velocity {
+		if (this.points.length < 2) {
+			return { vertical: 0, horizontal: 0 };
+		}
+		const next = Math.min(
+			Math.max(this.indexAfter(time), 1),
+			this.points.length - 1,
+		);
+		const from = this.points[next - 1] as Point;
+		const to = this.points[next] as Point;
+		const seconds = (to.time.getTime() - from.time.getTime()) / 1000;
+		return {
+			vertical: (to.altitude - from.altitude) / seconds,
+			horizontal: (distanceKm(from, to) * 1000) / seconds,
 		};
 	}
 

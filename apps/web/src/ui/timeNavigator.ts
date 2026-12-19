@@ -125,10 +125,13 @@ export class TimeNavigator {
 		place(byId("window-playhead"), fractionOf(this.window, time));
 		place(byId("flight-playhead"), progress);
 		const { altitude } = flight.positionAt(time);
+		const { vertical, horizontal } = flight.velocityAt(time);
 		const instant = new Date(time);
 		const clock =
 			`${this.zone.format(instant)} ${this.zone.abbreviation(instant)} · ` +
-			`${altitude.toFixed(0)} m`;
+			`${altitude.toFixed(0)} m · ` +
+			`${vertical < 0 ? "↓" : "↑"} ${Math.abs(vertical).toFixed(1)} m/s · ` +
+			`${horizontal.toFixed(1)} m/s across`;
 		byId("clock").textContent = clock;
 		describeSlider(this.flightTrack, Math.round(progress * 100), 100, clock);
 	}

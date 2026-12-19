@@ -120,7 +120,9 @@ describe("FlightViewer", () => {
 		frames.run(0);
 		frames.run(HOUR / BASE_RATE);
 		expect(byId("flight-playhead").style.left).toBe("50%");
-		expect(byId("clock").textContent).toContain("30000 m");
+		expect(byId("clock").textContent).toMatch(
+			/30000 m · ↓ [\d.]+ m\/s · [\d.]+ m\/s across$/,
+		);
 		expect(map.showPayload.mock.lastCall?.[0]).toMatchObject({ longitude: 1 });
 		expect(map.showPayload.mock.lastCall?.[1]).toBe(true);
 		byId("play").click();
