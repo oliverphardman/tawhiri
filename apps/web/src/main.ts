@@ -117,7 +117,7 @@ const plans = new PlanApp(
 );
 new AssistantPanel(
 	(prompt) => plans.draft(prompt),
-	(request) => void plans.load(request, false),
+	(patch) => plans.apply(patch),
 );
 const flightList = new FlightList(zone, {
 	select: (index) => viewer.select(index),

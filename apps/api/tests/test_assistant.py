@@ -38,12 +38,23 @@ def drafter(*plans):
     return PlanDrafter(runtime, "model-id", lambda: NOW), runtime
 
 
-def test_returns_the_validated_plan():
+def test_returns_the_validated_patch():
     plan = drafter(STANDARD_PLAN)[0].draft("A standard flight from Cirencester")
 
     assert plan.launch_latitude == 51.7
     assert plan.burst_altitude.min == 28000
     assert plan.descent_rate.is_fixed
+
+
+def test_a_description_may_mention_only_some_fields():
+    patch = drafter({"launch_latitude": 51.7, "launch_longitude": -1.96})[0].draft(
+        "From Cirencester"
+    )
+
+    assert patch.model_dump(exclude_unset=True) == {
+        "launch_latitude": 51.7,
+        "launch_longitude": -1.96,
+    }
 
 
 def test_gives_the_model_the_schema_the_prompt_and_today():
@@ -73,10 +84,10 @@ def test_reports_what_was_wrong_to_the_model_and_retries():
 
 
 def test_fails_when_the_model_keeps_returning_an_invalid_plan():
-    invalid = {**STANDARD_PLAN, "profile": "float"}
+    invalid = {**STANDARD_PLAN, "launch_latitude": 951}
     instance, _ = drafter(invalid, invalid)
 
-    with pytest.raises(AssistantFailed, match="does not apply to the float profile"):
+    with pytest.raises(AssistantFailed, match="launch_latitude"):
         instance.draft("Launch from Reading")
 
 
@@ -111,18 +122,25 @@ def post(dataset_directory, prompt, *plans):
     return client.post("/api/v2/plan-drafts", json={"prompt": prompt})
 
 
-def test_endpoint_returns_the_plan_request(dataset_directory):
-    response = post(dataset_directory, "A flight", STANDARD_PLAN)
+def test_endpoint_returns_only_the_fields_the_description_mentions(dataset_directory):
+    mentioned = {"launch_longitude": -1.96, "window": {"start_time": "10:00"}}
+
+    response = post(dataset_directory, "A flight", mentioned)
 
     assert response.status_code == 200
     assert response.headers["cache-control"] == caching.NEVER
-    body = response.json()
-    assert body["launch_longitude"] == -1.96
-    assert body["window"]["interval"] > 0
-    assert body["rules"] == []
-    assert None not in body.values()
-    assert "float_altitude" not in body
-    assert "start_time" not in body["window"]
+    assert response.json() == {
+        "launch_longitude": -1.96,
+        "window": {"start_time": "10:00:00"},
+    }
+
+
+def test_endpoint_leaves_out_fields_the_model_nulled(dataset_directory):
+    response = post(
+        dataset_directory, "A flight", {"launch_latitude": 51.7, "rules": None}
+    )
+
+    assert response.json() == {"launch_latitude": 51.7}
 
 
 def test_endpoint_is_unavailable_without_a_model(dataset_directory):

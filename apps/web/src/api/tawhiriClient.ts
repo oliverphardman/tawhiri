@@ -1,6 +1,7 @@
 import type {
 	FlightSetResponse,
 	ForecastDataset,
+	PlanPatch,
 	PlanRequest,
 	PlanStatus,
 	PredictionResponse,
@@ -69,8 +70,8 @@ export class TawhiriClient {
 		});
 	}
 
-	/** The plan request that a description of a flight implies. */
-	async draftPlan(prompt: string): Promise<PlanRequest> {
+	/** The parts of a plan that a description of a flight mentions. */
+	async draftPlan(prompt: string): Promise<PlanPatch> {
 		const body = JSON.stringify({ prompt });
 		return this.request("/plan-drafts", {
 			method: "POST",

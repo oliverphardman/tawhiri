@@ -1,5 +1,5 @@
 import { ApiError, type PlanClient } from "../api/tawhiriClient.ts";
-import type { PlanRequest, PlanStatus } from "../api/types.ts";
+import type { PlanPatch, PlanRequest, PlanStatus } from "../api/types.ts";
 import type { FlightViewer } from "../player/flightViewer.ts";
 import { hasNewerForecast } from "../flights/freshness.ts";
 import { InvalidSettings } from "../prediction/settings.ts";
@@ -10,6 +10,7 @@ import type { PlanForm } from "../ui/planForm.ts";
 import type { ResultsPanel } from "../ui/resultsPanel.ts";
 import type { Toaster } from "../ui/toaster.ts";
 import { draftFromRequest } from "./draftFromRequest.ts";
+import { patchDraft } from "./patchDraft.ts";
 import { elapsedDates, hasElapsed } from "./elapsedDates.ts";
 import { buildPlanRequest } from "./planRequest.ts";
 import { plannedFlights, type PlannedFlights } from "./plannedFlights.ts";
@@ -132,8 +133,18 @@ export class PlanApp {
 		}
 	}
 
-	/** The plan a description implies, or null after saying why there is none. */
-	async draft(prompt: string): Promise<PlanRequest | null> {
+	/** Changes only the fields a description mentions. */
+	apply(patch: PlanPatch): void {
+		this.toaster.clear();
+		this.tabs.set("advanced");
+		const now = this.timing.clock();
+		this.plan.apply(patchDraft(this.plan.read(), patch, this.zone, now));
+		this.planId = null;
+		this.flagElapsed();
+	}
+
+	/** What a description mentions of a plan, or null after saying why there is nothing. */
+	async draft(prompt: string): Promise<PlanPatch | null> {
 		this.toaster.clear();
 		try {
 			return await this.client.draftPlan(prompt);
