@@ -98,6 +98,9 @@ def test_endpoint_returns_the_plan_request(dataset_directory):
     assert body["launch_longitude"] == -1.96
     assert body["window"]["interval"] > 0
     assert body["rules"] == []
+    assert None not in body.values()
+    assert "float_altitude" not in body
+    assert "start_time" not in body["window"]
 
 
 def test_endpoint_is_unavailable_without_a_model(dataset_directory):
