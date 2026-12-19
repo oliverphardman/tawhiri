@@ -64,7 +64,7 @@ else
     App -> App : Prediction.fromResponse()
     App -> Results : show(prediction)
     loop each of prediction.warnings(failures)
-      App -> Toaster : warn(warning, not dismissable)
+      App -> Toaster : warn(warning, dismissable)
     end
     App -> Viewer : show(prediction)
     Viewer -> Viewer : draw the flights, coloured by provider,\nand select the first

@@ -315,7 +315,7 @@ export class PlanApp {
 			);
 		}
 		for (const warning of set.warnings) {
-			this.toaster.warn(warning, { dismissable: false });
+			this.toaster.warn(warning, { dismissable: true });
 		}
 	}
 

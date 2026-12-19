@@ -24,7 +24,7 @@ describe("Toaster", () => {
 	it("labels each kind of toast and shows its text as text", () => {
 		const toasts = toaster();
 		toasts.inform("<b>Saved.</b>");
-		toasts.warn("Out of date.", { dismissable: false });
+		toasts.warn("Out of date.", { dismissable: true });
 		expect(
 			shown().map((toast) => toast.querySelector("p")?.textContent),
 		).toEqual(["<b>Saved.</b>", "Out of date."]);
@@ -97,7 +97,7 @@ describe("Toaster", () => {
 
 	it("removes every toast when cleared", () => {
 		const toasts = toaster();
-		toasts.warn("Out of date.", { dismissable: false });
+		toasts.warn("Out of date.", { dismissable: true });
 		toasts.clear();
 		expect(shown()[0]?.classList).toContain("leaving");
 		finishAnimations();

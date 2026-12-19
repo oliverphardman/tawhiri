@@ -272,7 +272,7 @@ export class PredictorApp {
 		}
 		this.prediction = prediction;
 		for (const warning of prediction.warnings(failures)) {
-			this.toaster.warn(warning, { dismissable: false });
+			this.toaster.warn(warning, { dismissable: true });
 		}
 		this.viewer.show(prediction);
 		return true;

@@ -316,7 +316,7 @@ describe("PredictorApp", () => {
 		expect(toasts("warning")).toEqual([
 			"1 of 2 launch times could not be predicted.",
 		]);
-		expect(byId("toasts").querySelector("button")).toBeNull();
+		expect(byId("toasts").querySelector("button")).not.toBeNull();
 	});
 
 	it("keeps data warnings until the next run", async () => {
