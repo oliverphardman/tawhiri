@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.29.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.29.0...v2.29.1) (2026-12-19)
+
+
+### Fixes
+
+* **web:** only fill the fields the AI prompt mentions ([#77](https://github.com/oliverphardman/tawhiri-batch/issues/77)) ([35da771](https://github.com/oliverphardman/tawhiri-batch/commit/35da771a51d755a1d5b13031d9358a991f6a93fa))
+
 ## [2.29.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.28.0...v2.29.0) (2026-12-19)
 
 
