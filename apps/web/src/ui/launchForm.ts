@@ -238,6 +238,24 @@ export class LaunchForm {
 		};
 	}
 
+	/** Called when any field of the form is edited, in either mode. */
+	onInput(listener: () => void): void {
+		this.form.addEventListener("input", listener);
+		this.form.addEventListener("change", listener);
+	}
+
+	/** Dims the run button, without disabling it, when running would change nothing. */
+	setRedundant(redundant: boolean): void {
+		this.submit.classList.toggle("redundant", redundant);
+		if (redundant) {
+			this.submit.setAttribute("aria-disabled", "true");
+			this.submit.title = "Nothing has changed since the last run";
+		} else {
+			this.submit.removeAttribute("aria-disabled");
+			this.submit.removeAttribute("title");
+		}
+	}
+
 	setBusy(busy: boolean): void {
 		this.submit.disabled = busy;
 		this.submit.classList.toggle("busy", busy);

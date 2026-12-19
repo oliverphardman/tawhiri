@@ -142,6 +142,18 @@ export class PredictorApp {
 		this.map.setLaunch(this.form.read());
 	}
 
+	/** Whether running the form now would only show the prediction already shown. */
+	async isRedundant(): Promise<boolean> {
+		try {
+			return await this.isShown(this.form.read());
+		} catch (error) {
+			if (error instanceof InvalidSettings) {
+				return false;
+			}
+			throw error;
+		}
+	}
+
 	/** Runs the form, unless that would only show the prediction already shown. */
 	private async submit(): Promise<void> {
 		if (!(await this.isShown(this.form.read()))) {

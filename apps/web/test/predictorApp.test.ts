@@ -208,6 +208,30 @@ describe("PredictorApp", () => {
 			await vi.waitFor(() => expect(client.predict).toHaveBeenCalledTimes(2));
 		});
 
+		it("reports whether running would repeat the shown prediction", async () => {
+			const { app, client } = setUp();
+			expect(await app.isRedundant()).toBe(false);
+			await app.predict();
+			expect(await app.isRedundant()).toBe(true);
+			type("descent-rate", "7", "change");
+			expect(await app.isRedundant()).toBe(false);
+			type("descent-rate", "5", "change");
+			expect(await app.isRedundant()).toBe(true);
+			type("latitude", "");
+			expect(await app.isRedundant()).toBe(false);
+			type("latitude", "52");
+			client.latestDatasets.mockResolvedValue([
+				{
+					provider: "noaa",
+					dataset: "2026-05-01T12:00:00Z",
+					forecast_start: "",
+					forecast_end: "",
+					stale: false,
+				},
+			]);
+			expect(await app.isRedundant()).toBe(false);
+		});
+
 		it("runs again once a newer forecast is out", async () => {
 			const { app, client } = setUp();
 			await app.predict();

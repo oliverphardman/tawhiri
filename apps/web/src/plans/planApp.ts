@@ -80,6 +80,18 @@ export class PlanApp {
 		return buildPlanRequest(this.plan.read(), this.zone, this.timing.clock());
 	}
 
+	/** Whether searching now would only show the flights already shown. */
+	async isRedundant(): Promise<boolean> {
+		try {
+			return await this.isShown(this.request());
+		} catch (error) {
+			if (error instanceof InvalidSettings) {
+				return false;
+			}
+			throw error;
+		}
+	}
+
 	async search(): Promise<void> {
 		this.toaster.clear();
 		if (this.flagElapsed()) {

@@ -184,6 +184,22 @@ describe("PlanApp searching", () => {
 			expect(context.client.createPlan).toHaveBeenCalledTimes(1);
 		});
 
+		it("reports whether searching would repeat the shown flights", async () => {
+			const context = setUp();
+			expect(await context.app.isRedundant()).toBe(false);
+			submit();
+			await settle();
+			expect(await context.app.isRedundant()).toBe(true);
+			type("plan-ascent-min", "4", "input");
+			expect(await context.app.isRedundant()).toBe(false);
+			type("plan-ascent-min", "", "input");
+			expect(await context.app.isRedundant()).toBe(false);
+			context.client.latestDatasets.mockResolvedValue([
+				dataset("2026-05-01T12:00:00Z"),
+			]);
+			expect(await context.app.isRedundant()).toBe(false);
+		});
+
 		it("searches again once the plan changes", async () => {
 			const context = setUp();
 			await searchTwice(context, () => type("plan-ascent-min", "4", "input"));

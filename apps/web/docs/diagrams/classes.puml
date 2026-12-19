@@ -4,6 +4,7 @@ title Web client classes
 class PredictorApp {
   start()
   openLink(link)
+  isRedundant()
   predict(settings)
   runSaved(flight)
   share()
@@ -59,6 +60,7 @@ package prediction {
 package plans {
   class PlanApp {
     start()
+    isRedundant()
     search()
     open(planId, flightId)
     load(request, run)
@@ -139,6 +141,9 @@ package ui {
   }
   interface NavigatorActions
   class SidePanel
+  class RunAvailability {
+    refresh()
+  }
   class ModeTabs {
     mode
     onChange(listener)
@@ -195,6 +200,10 @@ class PredictionMap {
 }
 
 PredictorApp --> PredictionClient
+RunAvailability --> LaunchForm
+RunAvailability --> ModeTabs
+RunAvailability ..> PredictorApp
+RunAvailability ..> PlanApp
 PredictionClient <|.. PinningClient
 PredictionClient <|.. TawhiriClient
 PinningClient --> PredictionClient

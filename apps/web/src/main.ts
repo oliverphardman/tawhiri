@@ -25,6 +25,7 @@ import { FlightsDialog } from "./ui/flightsDialog.ts";
 import { LaunchForm } from "./ui/launchForm.ts";
 import { mapInsets } from "./ui/layout.ts";
 import { ModeTabs } from "./ui/modeTabs.ts";
+import { RunAvailability } from "./ui/runAvailability.ts";
 import { bindOptionsDialog } from "./ui/optionsDialog.ts";
 import { PlanForm } from "./ui/planForm.ts";
 import { PanelSheet } from "./ui/panelSheet.ts";
@@ -117,9 +118,24 @@ const plans = new PlanApp(
 	tabs,
 	window.history,
 );
+const runAvailability = new RunAvailability(form, tabs, {
+	simple: app,
+	advanced: plans,
+});
+form.onInput(() => void runAvailability.refresh());
+rules.onChange(() => void runAvailability.refresh());
+tabs.onChange(() => void runAvailability.refresh());
+document.addEventListener("visibilitychange", () => {
+	if (document.visibilityState === "visible") {
+		void runAvailability.refresh();
+	}
+});
 new AssistantPanel(
 	(prompt) => plans.draft(prompt),
-	(patch) => plans.apply(patch),
+	(patch) => {
+		plans.apply(patch);
+		void runAvailability.refresh();
+	},
 );
 const flightList = new FlightList(zone, {
 	select: (index) => viewer.select(index),
@@ -130,6 +146,8 @@ const flightList = new FlightList(zone, {
 });
 viewer.onShow((set) => flightList.show(set));
 viewer.onShow(() => sheet.collapse());
+viewer.onShow(() => void runAvailability.refresh());
+viewer.onClear(() => void runAvailability.refresh());
 viewer.onSelect((index) => flightList.select(index));
 viewer.onPick((index) => flightList.focus(index));
 viewer.onClear(() => flightList.clear());
