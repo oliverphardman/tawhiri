@@ -1340,73 +1340,20 @@ body.has-flight-list .leaflet-right {
 }
 
 #assistant {
-	display: flex;
-	align-items: center;
 	margin-bottom: 1rem;
 	--ai-from: #8b5cf6;
 	--ai-via: #ec4899;
 	--ai-to: #38bdf8;
 }
 
-#assistant-toggle {
-	border-color: transparent;
-	background:
-		linear-gradient(var(--field), var(--field)) padding-box,
-		linear-gradient(135deg, var(--ai-from), var(--ai-via), var(--ai-to))
-			border-box;
-}
-
-#assistant-toggle > svg {
-	stroke: var(--ai-from);
-}
-
-#assistant[data-open="true"] #assistant-toggle {
-	background: linear-gradient(
-			135deg,
-			var(--ai-from),
-			var(--ai-via),
-			var(--ai-to)
-		)
-		border-box;
-	color: #fff;
-}
-
-#assistant[data-open="true"] #assistant-toggle > svg {
-	stroke: #fff;
-}
-
 #assistant-form {
-	display: grid;
-	grid-template-columns: 0fr;
-	flex: 1;
-	min-width: 0;
-	opacity: 0;
-	transition:
-		grid-template-columns 0.25s ease-out,
-		opacity 0.2s ease-out,
-		margin 0.25s ease-out;
-}
-
-#assistant[data-open="true"] #assistant-form {
-	grid-template-columns: 1fr;
-	margin-left: 0.5rem;
-	opacity: 1;
-}
-
-#assistant-form > div {
 	display: flex;
 	gap: 0.5rem;
-	min-width: 0;
-	overflow: hidden;
-}
-
-#assistant:not([data-open="true"]) #assistant-form > div {
-	visibility: hidden;
-	transition: visibility 0s 0.25s;
 }
 
 #assistant-prompt {
 	flex: 1;
+	min-width: 0;
 }
 
 #assistant-prompt:focus-visible {
@@ -1432,6 +1379,14 @@ body.has-flight-list .leaflet-right {
 
 #assistant-send > svg {
 	stroke: #fff;
+}
+
+#tab-advanced > svg {
+	width: 1rem;
+	height: 1rem;
+	margin-right: 0.3rem;
+	vertical-align: -0.15em;
+	stroke: #8b5cf6;
 }
 
 @keyframes ai-shimmer {
@@ -1465,10 +1420,6 @@ body.has-flight-list .leaflet-right {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	#assistant-form {
-		transition: none;
-	}
-
 	#panel[data-assisting]
 		#launch-form
 		:is(input:not([type="checkbox"], [type="radio"]), select, button) {
