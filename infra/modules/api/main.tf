@@ -71,6 +71,7 @@ resource "aws_lambda_function" "this" {
   function_name = local.function_name
   role          = aws_iam_role.this.arn
   package_type  = "Image"
+  architectures = ["arm64"]
   image_uri     = var.image
   memory_size   = var.memory
   timeout       = 60
