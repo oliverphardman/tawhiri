@@ -109,7 +109,7 @@ export const PARAMETERS: readonly ParameterInfo[] = [
 export const TARGETS: readonly (readonly [name: string, label: string])[] = [
 	["airport", "airports"],
 	["busy_airport", "busy airports"],
-	["lakes_rivers", "lakes and rivers"],
+	["oceans", "oceans"],
 	["water", "lakes, rivers and oceans"],
 	["military_base", "military bases"],
 	["tall_building", "buildings over 150 m"],

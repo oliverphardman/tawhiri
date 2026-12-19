@@ -333,7 +333,7 @@ describe("RuleBuilder", () => {
 		).toEqual([
 			"airports",
 			"busy airports",
-			"lakes and rivers",
+			"oceans",
 			"lakes, rivers and oceans",
 			"military bases",
 			"buildings over 150 m",

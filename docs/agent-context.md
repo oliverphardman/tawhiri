@@ -58,7 +58,7 @@ A rule is `{"if": [...], "then": [...]}` of conditions `{parameter, comparator, 
 
 ### Proximity (since 2.15.0)
 
-`proximity` is the distance in km to the nearest place of a `target`: `airport`, `busy_airport`, `lakes_rivers`, `water` (lakes, rivers and oceans), `military_base`, `tall_building` (over 150 m). `target` is required for proximity and rejected for other parameters. Zero when over a lake (and over the sea for `water`).
+`proximity` is the distance in km to the nearest place of a `target`: `airport`, `busy_airport`, `oceans`, `water` (lakes, rivers and oceans), `military_base`, `tall_building` (over 150 m). `target` is required for proximity and rejected for other parameters. Zero when over a lake (and over the sea for `water`).
 
 - Code: `planning/proximity.py`. `PointIndex` is an implicit k-d tree over unit vectors (about 45 microseconds a query, pure Python, no numpy at runtime). `Mask` is a bitmap for "inside water". `Feature` combines them. `SOURCES` maps each target to its data files and credit.
 - Data: `apps/api/tawhiri/planning/data/*.bin` (about 6 MB, committed, shipped as package data). Rebuild with `apps/api/scripts/build_proximity_data.py [download dir]` (needs numpy, in the dev group). Downloads are cached in the directory given and reused.

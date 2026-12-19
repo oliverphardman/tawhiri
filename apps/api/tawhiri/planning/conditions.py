@@ -80,7 +80,7 @@ class Condition(BaseModel):
     target: Target | None = Field(
         None,
         description="What proximity measures the distance to: airport, busy_airport, "
-        "lakes_rivers, water (lakes, rivers and oceans), military_base or "
+        "oceans, water (lakes, rivers and oceans), military_base or "
         "tall_building (over 150 m).",
     )
     quantifier: Quantifier | None = Field(

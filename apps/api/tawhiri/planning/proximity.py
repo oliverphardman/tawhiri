@@ -149,7 +149,7 @@ _OPENSTREETMAP = (
 SOURCES = {
     "airport": Source("airports", _OUR_AIRPORTS),
     "busy_airport": Source("busy_airports", _OUR_AIRPORTS),
-    "lakes_rivers": Source("lakes_rivers", _NATURAL_EARTH, ("lakes",)),
+    "oceans": Source("oceans", _NATURAL_EARTH, ("sea",)),
     "water": Source("water", _NATURAL_EARTH, ("lakes", "sea")),
     "military_base": Source("military_bases", _OPENSTREETMAP),
     "tall_building": Source("tall_buildings", _WIKIDATA),

@@ -610,7 +610,7 @@ components:
               enum:
                 - airport
                 - busy_airport
-                - lakes_rivers
+                - oceans
                 - water
                 - military_base
                 - tall_building
@@ -618,7 +618,7 @@ components:
           title: Target
           description: >-
             What proximity measures the distance to: airport, busy_airport,
-            lakes_rivers, water (lakes, rivers and oceans), military_base or
+            oceans, water (lakes, rivers and oceans), military_base or
             tall_building (over 150 m).
         quantifier:
           anyOf:

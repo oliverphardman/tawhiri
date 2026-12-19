@@ -238,7 +238,7 @@ def main():
     lake_rings = list(polygon_rings(sources["lakes"]))
     rivers = list(line_strings(sources["rivers"]))
     coast = list(line_strings(sources["coast"]))
-    write_points("lakes_rivers", thin(outlines(rivers, lake_rings)))
+    write_points("oceans", thin(outlines(coast, [])))
     write_points("water", thin(outlines([*rivers, *coast], lake_rings)))
 
     write_mask("lakes", mask_of(rasterise(lake_rings)))

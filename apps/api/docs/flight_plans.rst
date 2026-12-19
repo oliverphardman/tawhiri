@@ -102,7 +102,7 @@ Proximity targets
 ====================== =========================================================
 ``airport``            Airports with scheduled service, about 4,100.
 ``busy_airport``       Those OurAirports classes as large, about 1,100.
-``lakes_rivers``       Lakes and rivers. Over a lake the distance is zero.
+``oceans``             Oceans. Over the sea the distance is zero.
 ``water``              Lakes, rivers and oceans. Over water the distance is zero.
 ``military_base``      Military bases, airfields, naval bases and barracks.
 ``tall_building``      Buildings over 150 m.
