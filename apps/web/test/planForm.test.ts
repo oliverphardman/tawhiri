@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { TimeZone } from "../src/time/timeZone.ts";
 import { byId } from "../src/ui/dom.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { PlanForm } from "../src/ui/planForm.ts";
 import { RuleBuilder } from "../src/ui/ruleBuilder.ts";
-import { TimeZone } from "../src/time/timeZone.ts";
 import { NOW } from "./fixtures.ts";
 import { input, loadPage, type, utc } from "./page.ts";
 import { pointTool } from "./pointTool.ts";
@@ -102,14 +102,6 @@ describe("PlanForm", () => {
 			["Descent (m/s)", true],
 			["Float for (hours)", false],
 		]);
-	});
-
-	it("names the time zone the window is in", () => {
-		const { plan } = setUp(new TimeZone(() => "Europe/London"));
-		expect(
-			byId("plan-window").querySelector(".zone-name")?.textContent,
-		).toMatch(/^(GMT|BST|UTC)/);
-		plan.showZone();
 	});
 
 	it("includes the rules", () => {

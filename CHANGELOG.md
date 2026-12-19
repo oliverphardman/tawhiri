@@ -2,204 +2,176 @@
 
 ## [2.15.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.15.0...v2.15.1) (2026-12-19)
 
-
 ### Performance
 
-* **infra:** run the API and downloader on arm64 ([#45](https://github.com/oliverphardman/tawhiri-batch/issues/45)) ([4e0a6df](https://github.com/oliverphardman/tawhiri-batch/commit/4e0a6df582e2aabd5de0e1098b28b50aea549087))
+- **infra:** run the API and downloader on arm64 ([#45](https://github.com/oliverphardman/tawhiri-batch/issues/45)) ([4e0a6df](https://github.com/oliverphardman/tawhiri-batch/commit/4e0a6df582e2aabd5de0e1098b28b50aea549087))
 
 ## [2.15.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.14.1...v2.15.0) (2026-12-18)
 
-
 ### Features
 
-* **api:** add proximity to airports, water, military bases and tall buildings ([#43](https://github.com/oliverphardman/tawhiri-batch/issues/43)) ([57fbcd5](https://github.com/oliverphardman/tawhiri-batch/commit/57fbcd52f5304d524b0fe9f9f87fc9f591755e52))
+- **api:** add proximity to airports, water, military bases and tall buildings ([#43](https://github.com/oliverphardman/tawhiri-batch/issues/43)) ([57fbcd5](https://github.com/oliverphardman/tawhiri-batch/commit/57fbcd52f5304d524b0fe9f9f87fc9f591755e52))
 
 ## [2.14.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.14.0...v2.14.1) (2026-12-18)
 
-
 ### Fixes
 
-* **web:** move the timeline with the panel as it resizes ([#41](https://github.com/oliverphardman/tawhiri-batch/issues/41)) ([29a3be6](https://github.com/oliverphardman/tawhiri-batch/commit/29a3be63b6558d8c6ebadf35d64b2b20b6883d55))
+- **web:** move the timeline with the panel as it resizes ([#41](https://github.com/oliverphardman/tawhiri-batch/issues/41)) ([29a3be6](https://github.com/oliverphardman/tawhiri-batch/commit/29a3be63b6558d8c6ebadf35d64b2b20b6883d55))
 
 ## [2.14.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.13.0...v2.14.0) (2026-12-18)
 
-
 ### Features
 
-* test rules at each point of the flight, with stage as a condition ([#39](https://github.com/oliverphardman/tawhiri-batch/issues/39)) ([314c9ab](https://github.com/oliverphardman/tawhiri-batch/commit/314c9abf9b991049f618d3d3c2b74bbd5760e852))
+- test rules at each point of the flight, with stage as a condition ([#39](https://github.com/oliverphardman/tawhiri-batch/issues/39)) ([314c9ab](https://github.com/oliverphardman/tawhiri-batch/commit/314c9abf9b991049f618d3d3c2b74bbd5760e852))
 
 ## [2.13.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.12.2...v2.13.0) (2026-12-18)
 
-
 ### Features
 
-* **web:** list when, where and how often as limits among the conditions ([#37](https://github.com/oliverphardman/tawhiri-batch/issues/37)) ([74ff9fe](https://github.com/oliverphardman/tawhiri-batch/commit/74ff9fe6cd7f78b3295042f7d566f4debaeb09f8))
-
+- **web:** list when, where and how often as limits among the conditions ([#37](https://github.com/oliverphardman/tawhiri-batch/issues/37)) ([74ff9fe](https://github.com/oliverphardman/tawhiri-batch/commit/74ff9fe6cd7f78b3295042f7d566f4debaeb09f8))
 
 ### Fixes
 
-* **web:** draw a flight only when its result first appears ([#35](https://github.com/oliverphardman/tawhiri-batch/issues/35)) ([2e21ec7](https://github.com/oliverphardman/tawhiri-batch/commit/2e21ec78446bf218008a1e02f2e54520c849631e))
+- **web:** draw a flight only when its result first appears ([#35](https://github.com/oliverphardman/tawhiri-batch/issues/35)) ([2e21ec7](https://github.com/oliverphardman/tawhiri-batch/commit/2e21ec78446bf218008a1e02f2e54520c849631e))
 
 ## [2.12.2](https://github.com/oliverphardman/tawhiri-batch/compare/v2.12.1...v2.12.2) (2026-12-18)
 
-
 ### Fixes
 
-* **infra:** forward preflight headers to the API ([#34](https://github.com/oliverphardman/tawhiri-batch/issues/34)) ([363b27c](https://github.com/oliverphardman/tawhiri-batch/commit/363b27cd17c51228be4f65931c34d5ac3e48913f))
+- **infra:** forward preflight headers to the API ([#34](https://github.com/oliverphardman/tawhiri-batch/issues/34)) ([363b27c](https://github.com/oliverphardman/tawhiri-batch/commit/363b27cd17c51228be4f65931c34d5ac3e48913f))
 
 ## [2.12.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.12.0...v2.12.1) (2026-12-18)
 
-
 ### Fixes
 
-* answer CORS preflight, join conditions with or, compare positions by direction and pick them on the map ([#32](https://github.com/oliverphardman/tawhiri-batch/issues/32)) ([22745de](https://github.com/oliverphardman/tawhiri-batch/commit/22745de5e32b93d9d337030d05eff555eecf1768))
+- answer CORS preflight, join conditions with or, compare positions by direction and pick them on the map ([#32](https://github.com/oliverphardman/tawhiri-batch/issues/32)) ([22745de](https://github.com/oliverphardman/tawhiri-batch/commit/22745de5e32b93d9d337030d05eff555eecf1768))
 
 ## [2.12.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.11.1...v2.12.0) (2026-12-18)
 
-
 ### Features
 
-* flight plan finder with async plans, flight sets and exports ([#30](https://github.com/oliverphardman/tawhiri-batch/issues/30)) ([cebf517](https://github.com/oliverphardman/tawhiri-batch/commit/cebf51767ce6d35db618b564b3d601392217e909))
+- flight plan finder with async plans, flight sets and exports ([#30](https://github.com/oliverphardman/tawhiri-batch/issues/30)) ([cebf517](https://github.com/oliverphardman/tawhiri-batch/commit/cebf51767ce6d35db618b564b3d601392217e909))
 
 ## [2.11.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.11.0...v2.11.1) (2026-12-17)
 
-
 ### Fixes
 
-* **web:** colour alternate launch paths and fade them when deselected ([0e53b02](https://github.com/oliverphardman/tawhiri-batch/commit/0e53b025258945b7042f916964de082ceb0f3e59))
+- **web:** colour alternate launch paths and fade them when deselected ([0e53b02](https://github.com/oliverphardman/tawhiri-batch/commit/0e53b025258945b7042f916964de082ceb0f3e59))
 
 ## [2.11.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.10.0...v2.11.0) (2026-12-17)
 
-
 ### Features
 
-* **web:** move save and export to the timeline and use a link icon for copying the link ([4edb5e1](https://github.com/oliverphardman/tawhiri-batch/commit/4edb5e14f8eabfcb8f6d9ebd3c9154f24f56a601))
-* **web:** show prediction failures as dismissible errors and keep the run button text ([#26](https://github.com/oliverphardman/tawhiri-batch/issues/26)) ([eaf45c6](https://github.com/oliverphardman/tawhiri-batch/commit/eaf45c686febbf308d3cfc600dd5f2bdecb742b5))
+- **web:** move save and export to the timeline and use a link icon for copying the link ([4edb5e1](https://github.com/oliverphardman/tawhiri-batch/commit/4edb5e14f8eabfcb8f6d9ebd3c9154f24f56a601))
+- **web:** show prediction failures as dismissible errors and keep the run button text ([#26](https://github.com/oliverphardman/tawhiri-batch/issues/26)) ([eaf45c6](https://github.com/oliverphardman/tawhiri-batch/commit/eaf45c686febbf308d3cfc600dd5f2bdecb742b5))
 
 ## [2.10.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.9.0...v2.10.0) (2026-12-17)
 
-
 ### Features
 
-* **web:** shimmer the run button and keep the timeline while predicting ([#21](https://github.com/oliverphardman/tawhiri-batch/issues/21)) ([bda6012](https://github.com/oliverphardman/tawhiri-batch/commit/bda6012ad83ca7e895d19ca1fee2ea79a715bd82))
+- **web:** shimmer the run button and keep the timeline while predicting ([#21](https://github.com/oliverphardman/tawhiri-batch/issues/21)) ([bda6012](https://github.com/oliverphardman/tawhiri-batch/commit/bda6012ad83ca7e895d19ca1fee2ea79a715bd82))
 
 ## [2.9.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.8.0...v2.9.0) (2026-12-17)
 
-
 ### Features
 
-* **web:** add Open Graph, JSON-LD, meta tags and a web manifest ([e3aa79a](https://github.com/oliverphardman/tawhiri-batch/commit/e3aa79a27e04d80337e7fa46b909902ae022d0b1))
-* **web:** animate toasts in and out ([8b8be8a](https://github.com/oliverphardman/tawhiri-batch/commit/8b8be8acda986ae6ee84cfc2345af264d1ee3370))
-
+- **web:** add Open Graph, JSON-LD, meta tags and a web manifest ([e3aa79a](https://github.com/oliverphardman/tawhiri-batch/commit/e3aa79a27e04d80337e7fa46b909902ae022d0b1))
+- **web:** animate toasts in and out ([8b8be8a](https://github.com/oliverphardman/tawhiri-batch/commit/8b8be8acda986ae6ee84cfc2345af264d1ee3370))
 
 ### Fixes
 
-* **web:** keep toasts clear of the map controls ([4f1b51e](https://github.com/oliverphardman/tawhiri-batch/commit/4f1b51ea8cabf8088f46e84a9ebddea82f7e766c))
+- **web:** keep toasts clear of the map controls ([4f1b51e](https://github.com/oliverphardman/tawhiri-batch/commit/4f1b51ea8cabf8088f46e84a9ebddea82f7e766c))
 
 ## [2.8.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.7.2...v2.8.0) (2026-12-17)
 
-
 ### Features
 
-* **web:** show warnings and notices as toasts ([d1e1c1b](https://github.com/oliverphardman/tawhiri-batch/commit/d1e1c1b68f4e8c560fef9c5cf50108e68436af4b))
+- **web:** show warnings and notices as toasts ([d1e1c1b](https://github.com/oliverphardman/tawhiri-batch/commit/d1e1c1b68f4e8c560fef9c5cf50108e68436af4b))
 
 ## [2.7.2](https://github.com/oliverphardman/tawhiri-batch/compare/v2.7.1...v2.7.2) (2026-12-17)
 
-
 ### Fixes
 
-* **web:** let the last provider be unchecked ([3a01477](https://github.com/oliverphardman/tawhiri-batch/commit/3a014779548a15f5439c8862afc092e770ba31ec))
+- **web:** let the last provider be unchecked ([3a01477](https://github.com/oliverphardman/tawhiri-batch/commit/3a014779548a15f5439c8862afc092e770ba31ec))
 
 ## [2.7.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.7.0...v2.7.1) (2026-12-16)
 
-
 ### Fixes
 
-* **web:** set the form headings in plain sentence case ([36effde](https://github.com/oliverphardman/tawhiri-batch/commit/36effdec3bf3938cc49d9a9be1210a9995b8acec))
+- **web:** set the form headings in plain sentence case ([36effde](https://github.com/oliverphardman/tawhiri-batch/commit/36effdec3bf3938cc49d9a9be1210a9995b8acec))
 
 ## [2.7.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.6.0...v2.7.0) (2026-12-16)
 
-
 ### Features
 
-* **api:** cache predictions made from named dataset versions ([3ad9f75](https://github.com/oliverphardman/tawhiri-batch/commit/3ad9f7594b89d18984dda9fd157634ec1498c709))
-* **web:** ask for the latest dataset versions by name ([2626e8e](https://github.com/oliverphardman/tawhiri-batch/commit/2626e8e3cbfb7f02abf0b41200f783f3db289a81))
-* **web:** prefetch predictions while values are changed ([554097a](https://github.com/oliverphardman/tawhiri-batch/commit/554097a103a96b1572436f7398739d56d503da72))
-* **web:** replace the save, share and export buttons with icons ([96954fe](https://github.com/oliverphardman/tawhiri-batch/commit/96954fe1ab6baac0c902ed072934632a0895c972))
-* **web:** show a path's launch time on hover ([d690924](https://github.com/oliverphardman/tawhiri-batch/commit/d69092440274b3eb670c6c10466ce94121ab88a1))
-
+- **api:** cache predictions made from named dataset versions ([3ad9f75](https://github.com/oliverphardman/tawhiri-batch/commit/3ad9f7594b89d18984dda9fd157634ec1498c709))
+- **web:** ask for the latest dataset versions by name ([2626e8e](https://github.com/oliverphardman/tawhiri-batch/commit/2626e8e3cbfb7f02abf0b41200f783f3db289a81))
+- **web:** prefetch predictions while values are changed ([554097a](https://github.com/oliverphardman/tawhiri-batch/commit/554097a103a96b1572436f7398739d56d503da72))
+- **web:** replace the save, share and export buttons with icons ([96954fe](https://github.com/oliverphardman/tawhiri-batch/commit/96954fe1ab6baac0c902ed072934632a0895c972))
+- **web:** show a path's launch time on hover ([d690924](https://github.com/oliverphardman/tawhiri-batch/commit/d69092440274b3eb670c6c10466ce94121ab88a1))
 
 ### Fixes
 
-* **web:** keep the launch site fixed while a prediction is shown ([bcd5b27](https://github.com/oliverphardman/tawhiri-batch/commit/bcd5b277f20b1d0dc3012a3c011a90b7f37d0a62))
+- **web:** keep the launch site fixed while a prediction is shown ([bcd5b27](https://github.com/oliverphardman/tawhiri-batch/commit/bcd5b277f20b1d0dc3012a3c011a90b7f37d0a62))
 
 ## [2.6.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.5.1...v2.6.0) (2026-12-16)
 
-
 ### Features
 
-* **web:** dock the panel to the left and the timeline to the bottom ([2611437](https://github.com/oliverphardman/tawhiri-batch/commit/2611437915d56cce5c9b614666aac20e71540bb9))
-* **web:** move the available forecasts behind an info button ([f0aa9af](https://github.com/oliverphardman/tawhiri-batch/commit/f0aa9afd50b2d32fd0ea758134a9b067eca41048))
-* **web:** predict providers combined or individually ([757677b](https://github.com/oliverphardman/tawhiri-batch/commit/757677bdcae4a4ceedc8aca5a52c0e3150410dc6))
-* **web:** remove the pointer position readout ([7d9718e](https://github.com/oliverphardman/tawhiri-batch/commit/7d9718e7863ef8516c3e256978fe8aa83022fec9))
-* **web:** set the launch site by clicking the map ([4d5a262](https://github.com/oliverphardman/tawhiri-batch/commit/4d5a262968c9c5c2e1bb497e7808a6f2a4841df4))
+- **web:** dock the panel to the left and the timeline to the bottom ([2611437](https://github.com/oliverphardman/tawhiri-batch/commit/2611437915d56cce5c9b614666aac20e71540bb9))
+- **web:** move the available forecasts behind an info button ([f0aa9af](https://github.com/oliverphardman/tawhiri-batch/commit/f0aa9afd50b2d32fd0ea758134a9b067eca41048))
+- **web:** predict providers combined or individually ([757677b](https://github.com/oliverphardman/tawhiri-batch/commit/757677bdcae4a4ceedc8aca5a52c0e3150410dc6))
+- **web:** remove the pointer position readout ([7d9718e](https://github.com/oliverphardman/tawhiri-batch/commit/7d9718e7863ef8516c3e256978fe8aa83022fec9))
+- **web:** set the launch site by clicking the map ([4d5a262](https://github.com/oliverphardman/tawhiri-batch/commit/4d5a262968c9c5c2e1bb497e7808a6f2a4841df4))
 
 ## [2.5.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.5.0...v2.5.1) (2026-12-16)
 
-
 ### Fixes
 
-* **web:** correct the Cirencester launch site ([b2cb7a1](https://github.com/oliverphardman/tawhiri-batch/commit/b2cb7a12f8496e12b4a776de22a728d6f9ef5b9b))
+- **web:** correct the Cirencester launch site ([b2cb7a1](https://github.com/oliverphardman/tawhiri-batch/commit/b2cb7a12f8496e12b4a776de22a728d6f9ef5b9b))
 
 ## [2.5.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.4.0...v2.5.0) (2026-12-16)
 
-
 ### Features
 
-* **web:** tidy the interface and show times in a chosen zone ([37a1f54](https://github.com/oliverphardman/tawhiri-batch/commit/37a1f54f0a37046b86faba004cefa1218fc5fa6e))
+- **web:** tidy the interface and show times in a chosen zone ([37a1f54](https://github.com/oliverphardman/tawhiri-batch/commit/37a1f54f0a37046b86faba004cefa1218fc5fa6e))
 
 ## [2.4.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.3.0...v2.4.0) (2026-12-16)
 
-
 ### Features
 
-* **infra:** send CloudFront access logs to CloudWatch ([7ce0f38](https://github.com/oliverphardman/tawhiri-batch/commit/7ce0f38958be4fbbd0c4842b8d4fab06578b9f80))
-* **web:** add a flight timeline, saved flights and provider choice ([9a05998](https://github.com/oliverphardman/tawhiri-batch/commit/9a05998b8fcad717bd57877a2a2fb5ee10ccb543))
+- **infra:** send CloudFront access logs to CloudWatch ([7ce0f38](https://github.com/oliverphardman/tawhiri-batch/commit/7ce0f38958be4fbbd0c4842b8d4fab06578b9f80))
+- **web:** add a flight timeline, saved flights and provider choice ([9a05998](https://github.com/oliverphardman/tawhiri-batch/commit/9a05998b8fcad717bd57877a2a2fb5ee10ccb543))
 
 ## [2.3.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.2.0...v2.3.0) (2026-12-16)
 
-
 ### Features
 
-* **infra:** host the web client on S3 behind CloudFront ([1a05c32](https://github.com/oliverphardman/tawhiri-batch/commit/1a05c32bd9b7fa6c00e04673c259fea8ef75c972))
-* **web:** add a map client for the v2 API ([b13e73c](https://github.com/oliverphardman/tawhiri-batch/commit/b13e73ccf0c3aad2b8f4fb2b33cccff3e2b9e1c4))
-
+- **infra:** host the web client on S3 behind CloudFront ([1a05c32](https://github.com/oliverphardman/tawhiri-batch/commit/1a05c32bd9b7fa6c00e04673c259fea8ef75c972))
+- **web:** add a map client for the v2 API ([b13e73c](https://github.com/oliverphardman/tawhiri-batch/commit/b13e73ccf0c3aad2b8f4fb2b33cccff3e2b9e1c4))
 
 ### Fixes
 
-* **ci:** stop tagging ECR images latest ([#4](https://github.com/oliverphardman/tawhiri-batch/issues/4)) ([ed4d60a](https://github.com/oliverphardman/tawhiri-batch/commit/ed4d60ac7404037e4e6136d71e9d2e6268bb2ef8))
-* **infra:** let browsers call the API from other sites ([d46a4b0](https://github.com/oliverphardman/tawhiri-batch/commit/d46a4b0482e216782b926dea8d6fa896263bf3a0))
+- **ci:** stop tagging ECR images latest ([#4](https://github.com/oliverphardman/tawhiri-batch/issues/4)) ([ed4d60a](https://github.com/oliverphardman/tawhiri-batch/commit/ed4d60ac7404037e4e6136d71e9d2e6268bb2ef8))
+- **infra:** let browsers call the API from other sites ([d46a4b0](https://github.com/oliverphardman/tawhiri-batch/commit/d46a4b0482e216782b926dea8d6fa896263bf3a0))
 
 ## [2.2.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.1.0...v2.2.0) (2026-12-16)
 
-
 ### Features
 
-* **api:** read tiled forecasts and elevation from a directory or S3 ([545930e](https://github.com/oliverphardman/tawhiri-batch/commit/545930ed24705ddae739a9519639322d14a573de))
-* **infra:** serve the API from Lambda and ingest on scheduled Fargate ([3536a76](https://github.com/oliverphardman/tawhiri-batch/commit/3536a764612898afad7be188e5be6f07d2e56b01))
-
+- **api:** read tiled forecasts and elevation from a directory or S3 ([545930e](https://github.com/oliverphardman/tawhiri-batch/commit/545930ed24705ddae739a9519639322d14a573de))
+- **infra:** serve the API from Lambda and ingest on scheduled Fargate ([3536a76](https://github.com/oliverphardman/tawhiri-batch/commit/3536a764612898afad7be188e5be6f07d2e56b01))
 
 ### Fixes
 
-* **infra:** stop replacing the ECS tasks on every apply ([8bf905d](https://github.com/oliverphardman/tawhiri-batch/commit/8bf905dbbbf2ff88c41f2804e8c1848c6b082d97))
+- **infra:** stop replacing the ECS tasks on every apply ([8bf905d](https://github.com/oliverphardman/tawhiri-batch/commit/8bf905dbbbf2ff88c41f2804e8c1848c6b082d97))
 
 ## [2.1.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.0.0...v2.1.0) (2026-12-16)
 
-
 ### Features
 
-* **api:** download missing elevation data from the ingest daemon ([364163c](https://github.com/oliverphardman/tawhiri-batch/commit/364163c477bebdc76532aaff8efd04420bb25304))
-* **infra:** host the API on AWS ([9fe12ca](https://github.com/oliverphardman/tawhiri-batch/commit/9fe12ca3c9c0283bae9c234b45feee8935b4750a))
+- **api:** download missing elevation data from the ingest daemon ([364163c](https://github.com/oliverphardman/tawhiri-batch/commit/364163c477bebdc76532aaff8efd04420bb25304))
+- **infra:** host the API on AWS ([9fe12ca](https://github.com/oliverphardman/tawhiri-batch/commit/9fe12ca3c9c0283bae9c234b45feee8935b4750a))
 
 ## Changelog
 

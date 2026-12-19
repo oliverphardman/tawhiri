@@ -11,10 +11,10 @@ High altitude balloon flight path prediction.
 
 ## Apps
 
-| Path | What it is |
-| --- | --- |
+| Path                 | What it is                                     |
+| -------------------- | ---------------------------------------------- |
 | [apps/api](apps/api) | The prediction API and the forecast downloader |
-| [apps/web](apps/web) | The map that uses the API |
+| [apps/web](apps/web) | The map that uses the API                      |
 
 Predictions can be made at <https://tawhiri.oliverhardman.dev>, and the API is
 served at <https://api.tawhiri.oliverhardman.dev/api/v2/docs>.
