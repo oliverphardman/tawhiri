@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.17.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.16.0...v2.17.0) (2026-12-19)
+
+
+### Features
+
+* **web:** add a parachute descent rate to the flight calculator ([125d59b](https://github.com/oliverphardman/tawhiri-batch/commit/125d59b5fdc1f78a8bce302429f310bb3025d6b8))
+
 ## [2.16.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.15.1...v2.16.0) (2026-12-19)
 
 
