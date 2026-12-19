@@ -108,6 +108,18 @@ describe("predictionQuery", () => {
 		expect(() => query(overrides)).toThrow(message);
 	});
 
+	it.each([
+		[
+			{ latitude: Number.NaN, descentRate: Number.NaN },
+			["latitude", "descentRate"],
+		],
+		[{ profile: "reverse", altitude: null }, ["altitude"]],
+		[{ time: new Date("2026-05-01T10:14:59Z") }, ["time"]],
+		[{ pointSeconds: 1 }, ["pointSeconds"]],
+	] as const)("names the settings %o that failed", (overrides, fields) => {
+		expect(() => query(overrides)).toThrow(expect.objectContaining({ fields }));
+	});
+
 	it("accepts the current minute", () => {
 		expect(() =>
 			query({ time: new Date("2026-05-01T10:15:00Z") }),

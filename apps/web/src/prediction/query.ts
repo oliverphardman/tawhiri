@@ -40,31 +40,38 @@ export function predictionQuery(
 }
 
 function validate(settings: LaunchSettings, now: Date): void {
-	const numbers = [
-		settings.latitude,
-		settings.longitude,
-		settings.ascentRate,
-		settings.altitude ?? 0,
+	const numbers: (keyof LaunchSettings)[] = [
+		"latitude",
+		"longitude",
+		"ascentRate",
 	];
 	if (settings.profile !== "reverse") {
-		numbers.push(settings.targetAltitude);
+		numbers.push("targetAltitude");
 	}
 	if (settings.profile === "standard") {
-		numbers.push(settings.descentRate);
+		numbers.push("descentRate");
 	}
-	if (!numbers.every(Number.isFinite)) {
-		throw new InvalidSettings("Every launch value must be a number.");
+	if (settings.altitude !== null) {
+		numbers.push("altitude");
+	}
+	const invalid = numbers.filter(
+		(name) => !Number.isFinite(settings[name] as number),
+	);
+	if (invalid.length > 0) {
+		throw new InvalidSettings("Every launch value must be a number.", invalid);
 	}
 	const { min, max } = POINT_SECONDS_RANGE;
 	const points = settings.pointSeconds;
 	if (!Number.isInteger(points) || points < min || points > max) {
 		throw new InvalidSettings(
 			`Point spacing must be a whole number from ${min} to ${max} seconds.`,
+			["pointSeconds"],
 		);
 	}
 	if (settings.profile === "reverse" && settings.altitude === null) {
 		throw new InvalidSettings(
 			"A reverse prediction needs the altitude the balloon was seen at.",
+			["altitude"],
 		);
 	}
 	if (!isSingleLaunch(settings) && settings.profile !== "standard") {
@@ -73,7 +80,7 @@ function validate(settings: LaunchSettings, now: Date): void {
 		);
 	}
 	if (settings.time && hasPassed(settings.time, now)) {
-		throw new InvalidSettings("The launch time is in the past.");
+		throw new InvalidSettings("The launch time is in the past.", ["time"]);
 	}
 }
 

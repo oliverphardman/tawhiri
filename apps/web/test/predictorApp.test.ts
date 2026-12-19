@@ -187,6 +187,26 @@ describe("PredictorApp", () => {
 		});
 	});
 
+	it("outlines the fields that failed until they are changed", async () => {
+		const { app } = setUp();
+		type("latitude", "");
+		await app.predict();
+		expect(byId("latitude").getAttribute("aria-invalid")).toBe("true");
+		expect(byId("longitude").hasAttribute("aria-invalid")).toBe(false);
+
+		type("latitude", "52");
+		expect(byId("latitude").hasAttribute("aria-invalid")).toBe(false);
+	});
+
+	it("clears the outline when the prediction is run again", async () => {
+		const { app } = setUp();
+		type("latitude", "");
+		await app.predict();
+		byId<HTMLInputElement>("latitude").value = "52";
+		await app.predict();
+		expect(byId("latitude").hasAttribute("aria-invalid")).toBe(false);
+	});
+
 	it("downloads each format", async () => {
 		const { app } = setUp();
 		await app.predict();

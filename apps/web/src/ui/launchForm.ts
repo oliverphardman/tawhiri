@@ -206,6 +206,38 @@ export class LaunchForm {
 		};
 	}
 
+	/** Outlines the fields for these settings until each is changed. */
+	markInvalid(settings: readonly (keyof LaunchSettings)[]): void {
+		for (const field of Object.values(this.checkedFields()).flat()) {
+			field.removeAttribute("aria-invalid");
+		}
+		for (const field of settings.flatMap((name) => this.fieldsOf(name))) {
+			field.setAttribute("aria-invalid", "true");
+			const clear = () => field.removeAttribute("aria-invalid");
+			field.addEventListener("input", clear, { once: true });
+			field.addEventListener("change", clear, { once: true });
+		}
+	}
+
+	private fieldsOf(name: keyof LaunchSettings): HTMLElement[] {
+		return this.checkedFields()[name] ?? [];
+	}
+
+	private checkedFields(): Partial<
+		Record<keyof LaunchSettings, HTMLElement[]>
+	> {
+		return {
+			latitude: [this.latitude],
+			longitude: [this.longitude],
+			altitude: [this.altitude],
+			time: [this.date, this.time],
+			ascentRate: [this.ascentRate],
+			targetAltitude: [this.targetAltitude],
+			descentRate: [this.descentRate],
+			pointSeconds: [this.pointSeconds],
+		};
+	}
+
 	setBusy(busy: boolean): void {
 		this.submit.disabled = busy;
 		this.submit.classList.toggle("busy", busy);

@@ -64,4 +64,12 @@ export function isSingleLaunch(
 
 export class InvalidSettings extends Error {
 	override name = "InvalidSettings";
+
+	constructor(
+		message: string,
+		/** The settings that need changing, when they can be told apart. */
+		readonly fields: readonly (keyof LaunchSettings)[] = [],
+	) {
+		super(message);
+	}
 }

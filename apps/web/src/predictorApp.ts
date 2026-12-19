@@ -182,6 +182,7 @@ export class PredictorApp {
 
 	async predict(settings = this.form.read()): Promise<Prediction | null> {
 		const request = this.beginRequest();
+		this.form.markInvalid([]);
 		try {
 			const queries = providerQueries(settings, new Date());
 			this.prefetcher.ran(settings);
@@ -205,6 +206,9 @@ export class PredictorApp {
 			if (request === this.latestRequest) {
 				this.viewer.clear();
 				this.toaster.fail(error.message);
+				if (error instanceof InvalidSettings) {
+					this.form.markInvalid(error.fields);
+				}
 			}
 			return null;
 		} finally {
