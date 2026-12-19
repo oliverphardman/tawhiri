@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.27.5](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.4...v2.27.5) (2026-12-19)
+
+
+### Fixes
+
+* **web:** credit the SondeHub predictor as an inspiration ([#71](https://github.com/oliverphardman/tawhiri-batch/issues/71)) ([2816908](https://github.com/oliverphardman/tawhiri-batch/commit/2816908e523b0c878caffcca7201d78ad30b795d))
+
 ## [2.27.4](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.3...v2.27.4) (2026-12-19)
 
 
