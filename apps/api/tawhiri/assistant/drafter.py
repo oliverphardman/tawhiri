@@ -1,4 +1,5 @@
 import logging
+import re
 
 from pydantic import ValidationError
 
@@ -7,6 +8,7 @@ from tawhiri.planning.plan import PlanRequest
 
 logger = logging.getLogger(__name__)
 
+_ACCOUNT_ID = re.compile(r"\b\d{12}\b")
 TOOL_NAME = "submit_plan"
 MAX_ATTEMPTS = 2
 MAX_OUTPUT_TOKENS = 2048
@@ -96,10 +98,12 @@ class PlanDrafter:
                 f"The planning assistant could not be reached ({type(error).__name__})."
             ) from error
         except ClientError as error:
-            code = error.response.get("Error", {}).get("Code", "Unknown")
+            details = error.response.get("Error", {})
             logger.warning("Bedrock refused the request: %s", error)
+            reason = _ACCOUNT_ID.sub("************", details.get("Message", ""))
             raise AssistantUnavailable(
-                f"The planning assistant is unavailable ({code}). Try again shortly."
+                f"The planning assistant is unavailable ({details.get('Code', 'Unknown')}"
+                f"{': ' + reason if reason else ''}). Try again shortly."
             ) from error
         return response["output"]["message"]
 
