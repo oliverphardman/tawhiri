@@ -101,6 +101,9 @@ export class FlightViewer {
 	setBusy(busy: boolean): void {
 		if (busy) {
 			this.playback.pause();
+			if (this.preferences.get("animate")) {
+				this.map.retract();
+			}
 		}
 		this.dock.inert = busy;
 		this.dock.classList.toggle("busy", busy);

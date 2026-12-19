@@ -34,6 +34,7 @@ function setUp(...hours: number[]) {
 		select: vi.fn(),
 		showPayload: vi.fn(),
 		clear: vi.fn(),
+		retract: vi.fn(),
 	};
 	const frames = new FakeFrames();
 	const preferences = new PreferenceStore(window.localStorage, false);
@@ -173,6 +174,23 @@ describe("FlightViewer", () => {
 		viewer.setBusy(false);
 		expect(byId("dock").classList.contains("busy")).toBe(false);
 		expect(byId("dock").inert).toBe(false);
+	});
+
+	it("draws the paths out when the next prediction starts", () => {
+		const { viewer, map } = setUp(0, 6);
+
+		viewer.setBusy(true);
+
+		expect(map.retract).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaves the paths be when animation is off", () => {
+		const { viewer, map, preferences } = setUp(0, 6);
+		preferences.set("animate", false);
+
+		viewer.setBusy(true);
+
+		expect(map.retract).not.toHaveBeenCalled();
 	});
 
 	it("puts everything away", () => {

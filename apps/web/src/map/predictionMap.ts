@@ -55,6 +55,7 @@ export class PredictionMap implements PointTool {
 	private launch: L.Marker | null = null;
 	private payload: L.Marker | null = null;
 	private drawing: number | null = null;
+	private leaving = false;
 	private picking = false;
 	private selected = -1;
 
@@ -151,6 +152,7 @@ export class PredictionMap implements PointTool {
 
 	clear(): void {
 		this.stopDrawing();
+		this.leaving = false;
 		this.flights.clearLayers();
 		this.events.clearLayers();
 		this.payload?.remove();
@@ -274,6 +276,33 @@ export class PredictionMap implements PointTool {
 		}
 	}
 
+	/** Draws the paths back in, the reverse of how they appeared, and clears the map. */
+	retract(): void {
+		if (this.paths.length === 0 || this.leaving) {
+			return;
+		}
+		this.stopDrawing();
+		this.leaving = true;
+		this.payload?.remove();
+		this.events.clearLayers();
+		for (const layer of this.flights.getLayers()) {
+			if (!this.paths.includes(layer as L.Polyline)) {
+				this.flights.removeLayer(layer);
+			}
+		}
+		this.animate(
+			(progress) =>
+				this.paths.forEach((path, index) =>
+					path.setLatLngs(
+						partialPath((this.shown[index] as Flight).points, 1 - progress).map(
+							toLatLng,
+						),
+					),
+				),
+			() => this.clear(),
+		);
+	}
+
 	showPayload(
 		position: Position | null,
 		descending: boolean,
@@ -316,13 +345,22 @@ export class PredictionMap implements PointTool {
 		points: readonly Point[],
 		done: () => void,
 	): void {
-		let started: number | null = null;
 		path.setLatLngs([]);
+		this.animate(
+			(progress) =>
+				path.setLatLngs(partialPath(points, progress).map(toLatLng)),
+			done,
+		);
+	}
+
+	/** Steps from 0 to 1 over the drawing time, then says it is done. */
+	private animate(step: (progress: number) => void, done: () => void): void {
+		let started: number | null = null;
 		const frame = (now: number) => {
 			started ??= now;
-			const fraction = (now - started) / DRAW_MILLISECONDS;
-			path.setLatLngs(partialPath(points, fraction).map(toLatLng));
-			if (fraction < 1) {
+			const progress = Math.min(1, (now - started) / DRAW_MILLISECONDS);
+			step(progress);
+			if (progress < 1) {
 				this.drawing = this.scheduler.request(frame);
 			} else {
 				this.drawing = null;
