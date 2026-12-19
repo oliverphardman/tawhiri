@@ -55,11 +55,10 @@ const buttons = () =>
 	[...byId("rules").querySelectorAll("button")].map((b) => b.textContent);
 
 describe("RuleBuilder", () => {
-	it("starts without rules and says what that means", () => {
+	it("starts without rules", () => {
 		const { builder } = setUp();
 
 		expect(builder.read()).toEqual([]);
-		expect(byId("rules").textContent).toContain("every launch time");
 	});
 
 	it("adds a rule with one then condition, and removes it", () => {

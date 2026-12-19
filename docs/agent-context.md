@@ -6,12 +6,12 @@ A briefing for anyone (human or agent) picking up this repository. It records ho
 
 Tawhiri v2 predicts high altitude balloon flight paths and, on top of that, searches for launch times and flight parameters that satisfy user-written rules (the Flight Plan Finder).
 
-| Path | What |
-| --- | --- |
-| `apps/api` | Python 3.13, FastAPI, Cython solver. Predictor, plan search, storage, wind-data ingest |
-| `apps/web` | TypeScript, Vite, Leaflet. Map, plan form, rule builder, flight viewer |
-| `infra` | Terraform: `bootstrap` (applied by hand), `stack` (applied by the release workflow), `modules` |
-| `docs` | Cross-app docs. Per-app docs live in `apps/*/docs` (Sphinx `.rst`, PlantUML in `diagrams/`) |
+| Path       | What                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| `apps/api` | Python 3.13, FastAPI, Cython solver. Predictor, plan search, storage, wind-data ingest         |
+| `apps/web` | TypeScript, Vite, Leaflet. Map, plan form, rule builder, flight viewer                         |
+| `infra`    | Terraform: `bootstrap` (applied by hand), `stack` (applied by the release workflow), `modules` |
+| `docs`     | Cross-app docs. Per-app docs live in `apps/*/docs` (Sphinx `.rst`, PlantUML in `diagrams/`)    |
 
 Prod: API `https://api.tawhiri.oliverhardman.dev/api/v2` (docs at `/docs`), web `https://tawhiri.oliverhardman.dev`. AWS profile `tawhiri`, region `eu-west-2`. GitHub repo `oliverphardman/tawhiri-batch`.
 

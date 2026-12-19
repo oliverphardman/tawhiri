@@ -24,14 +24,14 @@
 
 Format: `type(scope): summary`, for example `fix(api): handle empty request body`.
 
-| Type | Use for | In changelog |
-| --- | --- | --- |
-| `feat` | New functionality | Features |
-| `fix` | Bug fixes | Fixes |
-| `perf` | Performance improvements | Performance |
-| `revert` | Reverting a change | Reverts |
-| `deps` | Dependency updates | Dependencies |
-| `refactor`, `docs`, `test`, `ci`, `chore` | Everything else | Hidden |
+| Type                                      | Use for                  | In changelog |
+| ----------------------------------------- | ------------------------ | ------------ |
+| `feat`                                    | New functionality        | Features     |
+| `fix`                                     | Bug fixes                | Fixes        |
+| `perf`                                    | Performance improvements | Performance  |
+| `revert`                                  | Reverting a change       | Reverts      |
+| `deps`                                    | Dependency updates       | Dependencies |
+| `refactor`, `docs`, `test`, `ci`, `chore` | Everything else          | Hidden       |
 
 Mark breaking changes with `!` after the type (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 
