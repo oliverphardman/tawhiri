@@ -141,8 +141,8 @@
 					type="button"
 					id="open-options"
 					class="icon"
-					aria-label="Advanced options"
-					title="Advanced options"
+					aria-label="Options"
+					title="Options"
 				>
 					<svg aria-hidden="true"><use href="#icon-sliders" /></svg>
 				</button>
@@ -569,7 +569,15 @@
 		</dialog>
 
 		<dialog id="options-dialog">
-			<h2>Advanced options</h2>
+			<h2>Options</h2>
+			<label>
+				Theme
+				<select id="theme">
+					<option value="system">System</option>
+					<option value="light">Light</option>
+					<option value="dark">Dark</option>
+				</select>
+			</label>
 			<label>
 				Time zone
 				<select id="time-zone"></select>

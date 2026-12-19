@@ -1,6 +1,7 @@
-import type { PreferenceStore } from "../preferences/preferences.ts";
+import { isTheme, type PreferenceStore } from "../preferences/preferences.ts";
 import { deviceTimeZone } from "../time/timeZone.ts";
 import { byId, create } from "./dom.ts";
+import { applyTheme } from "./theme.ts";
 
 const TOGGLES = [
 	["option-animate", "animate"],
@@ -21,7 +22,20 @@ export function bindOptionsDialog(
 			changed();
 		});
 	}
+	bindTheme(preferences);
 	bindTimeZone(preferences, changed);
+}
+
+function bindTheme(preferences: PreferenceStore): void {
+	const select = byId<HTMLSelectElement>("theme");
+	select.value = preferences.get("theme");
+	applyTheme(preferences.get("theme"));
+	select.addEventListener("change", () => {
+		if (isTheme(select.value)) {
+			preferences.set("theme", select.value);
+			applyTheme(select.value);
+		}
+	});
 }
 
 function bindTimeZone(preferences: PreferenceStore, changed: () => void): void {

@@ -1,9 +1,18 @@
 import { isTimeZone } from "../time/timeZone.ts";
 
+export const THEMES = ["system", "light", "dark"] as const;
+
+export type Theme = (typeof THEMES)[number];
+
+export function isTheme(value: unknown): value is Theme {
+	return (THEMES as readonly unknown[]).includes(value);
+}
+
 export interface Preferences {
 	animate: boolean;
 	follow: boolean;
 	playbackSpeed: number;
+	theme: Theme;
 	/** Null follows the device's time zone. */
 	timeZone: string | null;
 }
@@ -23,6 +32,7 @@ export class PreferenceStore {
 			animate: !reducedMotion,
 			follow: false,
 			playbackSpeed: 1,
+			theme: "system",
 			timeZone: null,
 			...this.stored(),
 		};
@@ -47,7 +57,7 @@ export class PreferenceStore {
 	private stored(): Partial<Preferences> {
 		try {
 			const stored: unknown = JSON.parse(this.storage.getItem(KEY) ?? "{}");
-			const { playbackSpeed, timeZone, ...flags } =
+			const { playbackSpeed, theme, timeZone, ...flags } =
 				stored as Partial<Preferences>;
 			return {
 				...Object.fromEntries(
@@ -58,6 +68,7 @@ export class PreferenceStore {
 				...((PLAYBACK_SPEEDS as readonly unknown[]).includes(playbackSpeed) && {
 					playbackSpeed,
 				}),
+				...(isTheme(theme) && { theme }),
 				...(typeof timeZone === "string" &&
 					isTimeZone(timeZone) && { timeZone }),
 			};

@@ -300,6 +300,26 @@ describe("options and panel", () => {
 		expect(changed).toHaveBeenCalledTimes(3);
 	});
 
+	it.each([
+		["dark", "dark"],
+		["light", "light"],
+		["system", "light dark"],
+	])("applies the %s theme and remembers it", (theme, colorScheme) => {
+		const preferences = new PreferenceStore(window.localStorage, false);
+		bindOptionsDialog(preferences, vi.fn());
+		type("theme", theme, "change");
+		expect(preferences.get("theme")).toBe(theme);
+		expect(document.documentElement.style.colorScheme).toBe(colorScheme);
+	});
+
+	it("starts in the theme that was chosen last time", () => {
+		const earlier = new PreferenceStore(window.localStorage, false);
+		earlier.set("theme", "dark");
+		bindOptionsDialog(new PreferenceStore(window.localStorage, false), vi.fn());
+		expect(input("theme").value).toBe("dark");
+		expect(document.documentElement.style.colorScheme).toBe("dark");
+	});
+
 	it("links to the source in a new tab", () => {
 		const link = byId<HTMLAnchorElement>("open-github");
 		expect(link.href).toBe("https://github.com/oliverphardman/tawhiri-batch");
