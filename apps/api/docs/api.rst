@@ -3,7 +3,15 @@ API
 
 The API is described by the OpenAPI file `openapi.yaml <openapi.yaml>`_. A
 running server also serves it at ``/api/v2/openapi.json``, with interactive
-documentation at ``/api/v2/docs``. No authentication is needed.
+documentation at ``/api/v2/docs``.
+
+No need to present authentication, but **please identify yourself through your
+User-Agent header.** Ideally it should be in the format:
+``<AppName>:<your website/email>``
+
+Without a proper user agent set, we may ban your IP. There are no strict rate
+limits, but we will ban pisstakers. If that's a problem, `consider hosting Tawhiri
+yourself! <https://github.com/oliverphardman/tawhiri-batch>`_
 
 This page covers what the specification cannot express.
 

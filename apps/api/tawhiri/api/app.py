@@ -49,6 +49,17 @@ _PROBLEMS = {
 }
 
 
+_DESCRIPTION = (
+    "High altitude balloon flight path prediction.\n\n"
+    "No need to present authentication, but **please identify yourself through your "
+    "User-Agent header.** Ideally it should be in the format: "
+    "`<AppName>:<your website/email>`\n\n"
+    "Without a proper user agent set, we may ban your IP. There are no strict rate "
+    "limits, but we will ban pisstakers. If that's a problem, "
+    "[consider hosting Tawhiri yourself!](https://github.com/oliverphardman/tawhiri-batch)"
+)
+
+
 def _problem_responses(*statuses):
     return {
         status: {
@@ -90,8 +101,7 @@ def create_app(
     app = FastAPI(
         title="Tawhiri",
         version=__version__,
-        description="High altitude balloon flight path prediction. No authentication "
-        "is required.",
+        description=_DESCRIPTION,
         license_info={"name": "GPL-3.0-or-later", "identifier": "GPL-3.0-or-later"},
         openapi_url=f"{_PREFIX}/openapi.json",
         docs_url=f"{_PREFIX}/docs",
