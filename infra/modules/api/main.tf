@@ -4,6 +4,8 @@ data "aws_caller_identity" "current" {}
 
 locals {
   function_name = "${var.name}-api"
+  # A profile id is the model's id behind a geography prefix, such as eu.
+  assistant_foundation_model = replace(var.assistant_model, "/^[a-z]+\\./", "")
 }
 
 resource "aws_cloudwatch_log_group" "this" {
@@ -49,6 +51,19 @@ data "aws_iam_policy_document" "this" {
     resources = ["arn:aws:lambda:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:function:${local.function_name}"]
   }
 
+  # An inference profile routes to the model in each region it covers.
+  dynamic "statement" {
+    for_each = var.assistant_model == "" ? [] : [1]
+
+    content {
+      actions = ["bedrock:InvokeModel"]
+      resources = [
+        "arn:aws:bedrock:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:inference-profile/${var.assistant_model}",
+        "arn:aws:bedrock:*::foundation-model/${local.assistant_foundation_model}",
+      ]
+    }
+  }
+
   # Without it, a missing object is reported as access denied.
   statement {
     actions   = ["s3:ListBucket"]
@@ -81,6 +96,7 @@ resource "aws_lambda_function" "this" {
       TAWHIRI_DATA                 = var.data_location
       TAWHIRI_CACHE_MB             = floor(var.memory / 2)
       TAWHIRI_RECORDS              = var.records_location
+      TAWHIRI_ASSISTANT_MODEL      = var.assistant_model
       AWS_LWA_PASS_THROUGH_PATH    = "/api/v2/internal/plans/run"
       AWS_LWA_PORT                 = "8000"
       AWS_LWA_READINESS_CHECK_PATH = "/api/v2/openapi.json"

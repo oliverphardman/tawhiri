@@ -7,6 +7,17 @@ the parameters of an ordinary prediction, but each may be given as ``{"min": ..,
 launch time is searched too, across a window. The diagrams in ``diagrams/plan_search.puml``,
 ``diagrams/plan_rules.puml`` and ``diagrams/records.puml`` show the flow and the classes.
 
+Drafting a plan
+---------------
+
+``POST /api/v2/plan-drafts`` takes ``{"prompt": ".."}`` and returns the plan request that
+the description implies, for a person to review before posting it to ``/plans``. A
+Bedrock model, named by ``TAWHIRI_ASSISTANT_MODEL`` and called with the function's IAM
+role, is made to call a tool whose input schema is the plan request. The answer is
+validated, and sent back to the model with what was wrong once if it fails. Nothing is
+stored. Without the variable the endpoint answers 503. ``diagrams/plan_draft.puml`` shows
+the flow.
+
 Plans, flight sets and flights
 ------------------------------
 

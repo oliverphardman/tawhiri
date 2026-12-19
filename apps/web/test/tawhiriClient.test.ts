@@ -46,6 +46,28 @@ describe("TawhiriClient", () => {
 		});
 	});
 
+	it("drafts plans by posting a description", async () => {
+		const { api, fetcher } = client(Response.json({ profile: "standard" }));
+
+		await expect(api.draftPlan("From Reading")).resolves.toEqual({
+			profile: "standard",
+		});
+
+		const body = JSON.stringify({ prompt: "From Reading" });
+		const hash = await crypto.subtle.digest(
+			"SHA-256",
+			new TextEncoder().encode(body),
+		);
+		expect(fetcher).toHaveBeenCalledWith("/api/v2/plan-drafts", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"x-amz-content-sha256": Buffer.from(hash).toString("hex"),
+			},
+			body,
+		});
+	});
+
 	it("explains why a plan was refused", async () => {
 		const { api } = client(
 			Response.json(

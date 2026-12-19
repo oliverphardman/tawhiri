@@ -31,3 +31,8 @@ variable "records_location" {
   description = "The value of TAWHIRI_RECORDS."
   type        = string
 }
+
+variable "assistant_model" {
+  description = "The value of TAWHIRI_ASSISTANT_MODEL, a Bedrock inference profile id. Empty turns the assistant off."
+  type        = string
+}

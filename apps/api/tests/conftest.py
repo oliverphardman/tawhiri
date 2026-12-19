@@ -11,12 +11,13 @@ from tawhiri.records.dispatch import InlineDispatcher
 NOW = RUN_TIME + timedelta(hours=1)
 
 
-def client_for(directory, *, elevation=None, now=NOW, **settings):
+def client_for(directory, *, elevation=None, now=NOW, drafter=None, **settings):
     app = create_app(
         Settings(data=str(directory), **settings),
         elevation=elevation or FlatElevation(),
         clock=lambda: now,
         dispatcher=InlineDispatcher,
+        drafter=drafter,
     )
     return TestClient(app, raise_server_exceptions=False)
 

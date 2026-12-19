@@ -43,6 +43,7 @@ dev = [
 packages = [
     "tawhiri",
     "tawhiri.api",
+    "tawhiri.assistant",
     "tawhiri.ingest",
     "tawhiri.planning",
     "tawhiri.prediction",

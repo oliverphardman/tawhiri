@@ -26,3 +26,11 @@ class RecordNotFound(TawhiriError):
 
 class RecordExpired(TawhiriError):
     pass
+
+
+class AssistantUnavailable(TawhiriError):
+    pass
+
+
+class AssistantFailed(TawhiriError):
+    pass

@@ -6,6 +6,8 @@ from starlette.exceptions import HTTPException
 
 from tawhiri.api.schemas import ParameterError, Problem
 from tawhiri.errors import (
+    AssistantFailed,
+    AssistantUnavailable,
     ElevationUnavailable,
     ForecastNotFound,
     ForecastUnavailable,
@@ -24,6 +26,8 @@ _STATUSES = {
     RecordNotFound: HTTPStatus.NOT_FOUND,
     RecordExpired: HTTPStatus.GONE,
     ElevationUnavailable: HTTPStatus.SERVICE_UNAVAILABLE,
+    AssistantUnavailable: HTTPStatus.SERVICE_UNAVAILABLE,
+    AssistantFailed: HTTPStatus.BAD_GATEWAY,
 }
 
 

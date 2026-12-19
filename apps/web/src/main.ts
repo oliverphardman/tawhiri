@@ -16,6 +16,7 @@ import { SiteRepository } from "./sites/siteRepository.ts";
 import "@fontsource-variable/inter";
 import "./styles.css";
 import { deviceTimeZone, TimeZone } from "./time/timeZone.ts";
+import { AssistantPanel } from "./ui/assistantPanel.ts";
 import { BurstDialog } from "./ui/burstDialog.ts";
 import { byId } from "./ui/dom.ts";
 import { FlightList } from "./ui/flightList.ts";
@@ -113,6 +114,11 @@ const plans = new PlanApp(
 	zone,
 	tabs,
 	window.history,
+);
+new AssistantPanel(
+	tabs,
+	(prompt) => plans.draft(prompt),
+	(request) => void plans.load(request, false),
 );
 const flightList = new FlightList(zone, {
 	select: (index) => viewer.select(index),

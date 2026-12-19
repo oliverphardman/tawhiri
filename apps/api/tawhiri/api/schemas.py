@@ -2,8 +2,9 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
+from tawhiri import limits
 from tawhiri.planning.plan import PlanRequest
 
 
@@ -49,6 +50,16 @@ class PredictionResponse(BaseModel):
         None, description="Present when include_params is true."
     )
     output: Output
+
+
+class DraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    prompt: str = Field(
+        min_length=1,
+        max_length=limits.MAX_DRAFT_PROMPT,
+        description="The flight to plan, in the user's own words.",
+    )
 
 
 class PlanRuleResult(BaseModel):
