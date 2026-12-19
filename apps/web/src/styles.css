@@ -223,7 +223,8 @@ a.icon:hover {
 	border-color: var(--accent);
 }
 
-.icon > svg {
+.icon > svg,
+.with-icon > svg {
 	width: 1.25rem;
 	height: 1.25rem;
 	fill: none;
@@ -231,15 +232,6 @@ a.icon:hover {
 	stroke-linecap: round;
 	stroke-linejoin: round;
 	stroke-width: 1.8;
-}
-
-button.link {
-	min-height: 0;
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--accent-ink);
-	text-decoration: underline;
 }
 
 button:disabled {
@@ -812,6 +804,39 @@ dialog > label:not(.check) > select {
 
 dialog > form[method="dialog"] {
 	margin-top: 0.9rem;
+}
+
+dialog h3 {
+	margin: 1.25rem 0 0.4rem;
+	font-size: 1rem;
+}
+
+dialog ul {
+	padding-left: 1.2rem;
+}
+
+dialog li + li {
+	margin-top: 0.5rem;
+}
+
+a.with-icon {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+#version {
+	margin-top: -0.5rem;
+	color: var(--muted);
+}
+
+#licence {
+	text-align: center;
+}
+
+#licence img {
+	width: auto;
+	height: 3.5rem;
 }
 
 .grid {

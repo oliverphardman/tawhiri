@@ -173,14 +173,9 @@ bindOptionsDialog(preferences, () => {
 byId("share").addEventListener("click", () => {
 	void app.share();
 });
-for (const [button, dialog] of [
-	["open-forecasts", "forecasts-dialog"],
-	["about-button", "about-dialog"],
-] as const) {
-	byId(button).addEventListener("click", () => {
-		byId<HTMLDialogElement>(dialog).showModal();
-	});
-}
+byId("open-forecasts").addEventListener("click", () => {
+	byId<HTMLDialogElement>("about-dialog").showModal();
+});
 
 app.start();
 map.onClick(showRegions);

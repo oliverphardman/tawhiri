@@ -132,8 +132,8 @@
 					type="button"
 					id="open-forecasts"
 					class="icon"
-					aria-label="Forecasts available"
-					title="Forecasts available"
+					aria-label="About and forecasts available"
+					title="About and forecasts available"
 				>
 					<svg aria-hidden="true"><use href="#icon-info" /></svg>
 				</button>
@@ -363,7 +363,6 @@
 				<footer>
 					Originally by Cambridge University Spaceflight. With thanks to the
 					SondeHub and Project Horus contributors.
-					<button type="button" id="about-button" class="link">About</button>
 				</footer>
 			</div>
 
@@ -569,12 +568,6 @@
 			<form method="dialog"><button>Cancel</button></form>
 		</dialog>
 
-		<dialog id="forecasts-dialog">
-			<h2>Forecasts available</h2>
-			<ul id="datasets"></ul>
-			<form method="dialog"><button>Close</button></form>
-		</dialog>
-
 		<dialog id="options-dialog">
 			<h2>Advanced options</h2>
 			<label>
@@ -663,30 +656,209 @@
 		</dialog>
 
 		<dialog id="about-dialog">
-			<h2>About</h2>
+			<h2>Tawhiri Predictor</h2>
+			<p id="version">v%APP_VERSION%</p>
 			<p>
-				Predicts the flight path and landing site of a latex sounding balloon,
-				using the
-				<a href="/api/v2/docs">Tawhiri API</a>. No guarantee is given for the
-				accuracy or reliability of its predictions, and you use it entirely at
-				your own risk.
-			</p>
-			<p>
-				Based on the
-				<a href="https://github.com/projecthorus/leaflet_predictor"
-					>SondeHub Leaflet predictor</a
+				<a
+					class="with-icon"
+					href="https://github.com/oliverphardman/tawhiri-batch"
+					target="_blank"
+					rel="noopener noreferrer"
 				>
-				by Mark Jessop, itself based on the Cambridge University Spaceflight
-				predictor by Jon Sowman, Adam Greig, Daniel Richman, Rich Wareham, Rob
-				Anderson, Fergus Noble and Ed Moore. The burst calculator was written by
-				Adam Greig, with maths from Steve Randall. The parachute figures are
-				from Random Engineering. With thanks to all the SondeHub and Project
-				Horus contributors.
+					<svg aria-hidden="true"><use href="#icon-github" /></svg>
+					View on GitHub
+				</a>
+			</p>
+			<p id="licence">
+				<a
+					href="https://www.gnu.org/licenses/gpl-3.0.html"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					<img src="/src/assets/gplv3-logo.svg" alt="GNU GPL v3" /><br />
+					Free software under the GNU General Public License v3
+				</a>
 			</p>
 			<p>
-				Free software under the
-				<a href="https://github.com/oliverphardman/tawhiri-batch">GNU GPL 3</a>.
+				Rebuilt by
+				<a
+					href="https://oliverhardman.com"
+					target="_blank"
+					rel="noopener noreferrer"
+					>Oliver Hardman</a
+				>.<br />
+				Based on the
+				<a
+					href="https://github.com/projecthorus/leaflet_predictor"
+					target="_blank"
+					rel="noopener noreferrer"
+					>SondeHub Leaflet Predictor</a
+				>
+				by
+				<a
+					href="https://github.com/darksidelemm"
+					target="_blank"
+					rel="noopener noreferrer"
+					>Mark Jessop</a
+				>.<br />
+				Originally built by
+				<a
+					href="https://www.cusf.co.uk/"
+					target="_blank"
+					rel="noopener noreferrer"
+					>Cambridge University Spaceflight</a
+				>.<br />
+				Contributors: Jon Sowman, Adam Greig, Daniel Richman, Rich Wareham, Rob
+				Anderson, Fergus Noble and Ed Moore. The burst calculator was written by
+				Adam Greig, with maths from Steve Randall.
 			</p>
+			<p>
+				No guarantee is given for the accuracy or reliability of its
+				predictions, and you use it entirely at your own risk.
+			</p>
+
+			<h3>Forecast providers</h3>
+			<ul>
+				<li>
+					<a
+						href="https://www.emc.ncep.noaa.gov/emc/pages/numerical_forecast_systems/gfs.php"
+						target="_blank"
+						rel="noopener noreferrer"
+						>NOAA - Global Forecast System (GFS)</a
+					>. Public domain.
+				</li>
+				<li>
+					<a
+						href="https://www.ecmwf.int/en/forecasts/datasets/open-data"
+						target="_blank"
+						rel="noopener noreferrer"
+						>ECMWF - Integrated Forecasting System (IFS)</a
+					>. Used under the
+					<a
+						href="https://creativecommons.org/licenses/by/4.0/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Creative Commons CC BY 4.0 licence</a
+					>.
+				</li>
+				<li>
+					<a
+						href="https://registry.opendata.aws/met-office-global-deterministic/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Met Office - Global Deterministic 10 km</a
+					>. Contains British Crown copyright data from the Met Office, licensed
+					under
+					<a
+						href="https://creativecommons.org/licenses/by-sa/4.0/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>CC BY-SA 4.0</a
+					>, resampled by Tawhiri.
+				</li>
+			</ul>
+
+			<h3>Other providers</h3>
+			<ul>
+				<li>
+					Map tiles from
+					<a
+						href="https://www.openstreetmap.org/copyright"
+						target="_blank"
+						rel="noopener noreferrer"
+						>OpenStreetMap</a
+					>
+					contributors, under the
+					<a
+						href="https://opendatacommons.org/licenses/odbl/1-0/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Open Database Licence</a
+					>.
+					<a
+						href="https://opentopomap.org"
+						target="_blank"
+						rel="noopener noreferrer"
+						>OpenTopoMap</a
+					>
+					is under
+					<a
+						href="https://creativecommons.org/licenses/by-sa/3.0/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>CC BY-SA 3.0</a
+					>. Satellite imagery is
+					<a
+						href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Esri World Imagery</a
+					>.
+				</li>
+				<li>
+					Elevation data from
+					<a
+						href="https://viewfinderpanoramas.org"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Viewfinder Panoramas</a
+					>
+					by Jonathan de Ferranti.
+				</li>
+				<li>
+					Proximity data from
+					<a
+						href="https://ourairports.com/data/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>OurAirports</a
+					>
+					(public domain),
+					<a
+						href="https://www.naturalearthdata.com/about/terms-of-use/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Natural Earth</a
+					>
+					(public domain),
+					<a
+						href="https://www.wikidata.org/wiki/Wikidata:Licensing"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Wikidata</a
+					>
+					(<a
+						href="https://creativecommons.org/publicdomain/zero/1.0/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>CC0</a
+					>) and
+					<a
+						href="https://www.openstreetmap.org/copyright"
+						target="_blank"
+						rel="noopener noreferrer"
+						>OpenStreetMap</a
+					>
+					contributors (<a
+						href="https://opendatacommons.org/licenses/odbl/1-0/"
+						target="_blank"
+						rel="noopener noreferrer"
+						>ODbL</a
+					>).
+				</li>
+				<li>
+					Parachute drag &times; area coefficients from
+					<a
+						href="http://randomsolutions.co.uk/Random_Aerospace/Parachutes.html"
+						target="_blank"
+						rel="noopener noreferrer"
+						>Random Engineering</a
+					>.
+				</li>
+			</ul>
+
+			<h3>Forecasts available</h3>
+			<ul id="datasets"></ul>
 			<form method="dialog"><button>Close</button></form>
 		</dialog>
 
