@@ -93,9 +93,6 @@
 				<path d="m10 4 1.9 5.1L17 11l-5.1 1.9L10 18l-1.9-5.1L3 11l5.1-1.9z" />
 				<path d="M19 3v4m-2-2h4M19 17v4m-2-2h4" />
 			</symbol>
-			<symbol id="icon-send" viewBox="0 0 24 24">
-				<path d="M12 19V5m-6 6 6-6 6 6" />
-			</symbol>
 			<symbol id="icon-info" viewBox="0 0 24 24">
 				<circle cx="12" cy="12" r="9" />
 				<path d="M12 11v5m0-8h.01" />
@@ -188,50 +185,37 @@
 					type="button"
 					role="tab"
 					id="tab-advanced"
+					class="with-icon"
 					aria-selected="false"
 					aria-controls="launch-form"
 					tabindex="-1"
 				>
+					<svg aria-hidden="true"><use href="#icon-sparkles" /></svg>
 					Advanced
 				</button>
 			</div>
 
 			<div id="panel-body">
-				<div id="assistant">
-					<button
-						type="button"
-						id="assistant-toggle"
-						class="icon"
-						aria-label="Fill in with AI"
-						title="Fill in with AI"
-						aria-expanded="false"
-						aria-controls="assistant-form"
-					>
-						<svg aria-hidden="true"><use href="#icon-sparkles" /></svg>
-					</button>
+				<div id="assistant" data-mode="advanced">
 					<form id="assistant-form" novalidate>
-						<div>
-							<input
-								id="assistant-prompt"
-								type="text"
-								maxlength="1000"
-								autocomplete="off"
-								enterkeyhint="send"
-								placeholder="Describe your flight…"
-								aria-label="Describe your flight"
-								tabindex="-1"
-							/>
-							<button
-								type="submit"
-								id="assistant-send"
-								class="icon"
-								aria-label="Send"
-								title="Send"
-								tabindex="-1"
-							>
-								<svg aria-hidden="true"><use href="#icon-send" /></svg>
-							</button>
-						</div>
+						<input
+							id="assistant-prompt"
+							type="text"
+							maxlength="1000"
+							autocomplete="off"
+							enterkeyhint="send"
+							placeholder="Describe your flight with AI…"
+							aria-label="Describe your flight"
+						/>
+						<button
+							type="submit"
+							id="assistant-send"
+							class="icon"
+							aria-label="Fill in with AI"
+							title="Fill in with AI"
+						>
+							<svg aria-hidden="true"><use href="#icon-sparkles" /></svg>
+						</button>
 					</form>
 				</div>
 				<form id="launch-form" novalidate>
@@ -782,8 +766,10 @@
 				Adam Greig, with maths from Steve Randall.
 			</p>
 			<p>
-				No guarantee is given for the accuracy or reliability of its
-				predictions, and you use it entirely at your own risk.
+				This software comes with ABSOLUTELY NO WARRANTY, to the extent permitted
+				by applicable law. The authors are not responsible for any damages
+				incurred from its use. No guarantee is given for the accuracy or
+				reliability of its predictions. You use it entirely at your own risk.
 			</p>
 
 			<h3>Forecast providers</h3>

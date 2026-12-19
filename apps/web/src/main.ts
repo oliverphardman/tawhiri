@@ -116,7 +116,6 @@ const plans = new PlanApp(
 	window.history,
 );
 new AssistantPanel(
-	tabs,
 	(prompt) => plans.draft(prompt),
 	(request) => void plans.load(request, false),
 );
