@@ -64,6 +64,17 @@ data "aws_iam_policy_document" "this" {
     }
   }
 
+  # Bedrock enables an Anthropic model for the account on its first use, through
+  # AWS Marketplace, as the role that invokes it. These cannot be scoped to a resource.
+  dynamic "statement" {
+    for_each = var.assistant_model == "" ? [] : [1]
+
+    content {
+      actions   = ["aws-marketplace:ViewSubscriptions", "aws-marketplace:Subscribe"]
+      resources = ["*"]
+    }
+  }
+
   # Without it, a missing object is reported as access denied.
   statement {
     actions   = ["s3:ListBucket"]
