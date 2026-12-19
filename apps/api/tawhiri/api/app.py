@@ -173,6 +173,7 @@ def create_app(
         "and returns the plan request it implies, ready to review and post to "
         "create a plan. Nothing is started or saved.",
         response_model=PlanRequest,
+        response_model_exclude_none=True,
         responses=_problem_responses(400, 502, 503),
     )
     def create_plan_draft(draft: DraftRequest, response: Response):
