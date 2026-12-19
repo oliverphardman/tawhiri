@@ -1,6 +1,6 @@
 {
 	"name": "api",
-	"version": "2.27.4",
+	"version": "2.27.5",
 	"private": true,
 	"scripts": {
 		"lint": "uv run ruff check .",
