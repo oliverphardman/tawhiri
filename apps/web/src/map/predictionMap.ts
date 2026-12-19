@@ -50,6 +50,8 @@ export class PredictionMap implements PointTool {
 	private readonly flights = L.layerGroup();
 	private readonly events = L.layerGroup();
 	private paths: L.Polyline[] = [];
+	/** Each flight's burst or float marker, kept on the map while the flight is not selected. */
+	private turns: (L.Marker | null)[] = [];
 	private colours: string[] = [];
 	private shown: readonly Flight[] = [];
 	private launch: L.Marker | null = null;
@@ -145,6 +147,7 @@ export class PredictionMap implements PointTool {
 		this.payload?.remove();
 		this.payload = null;
 		this.paths = [];
+		this.turns = [];
 		this.colours = [];
 		this.shown = [];
 		this.selected = -1;
@@ -191,6 +194,23 @@ export class PredictionMap implements PointTool {
 			path.on("mouseout", () => this.restyle(index));
 			return path.addTo(this.flights);
 		});
+		this.turns = flights.map((flight, index) => {
+			const { turningPoint } = flight;
+			if (!turningPoint) {
+				return null;
+			}
+			return L.marker(toLatLng(turningPoint), {
+				icon: targetIcon(burstIcon, 16),
+				alt: turnName(flight),
+				bubblingMouseEvents: false,
+			})
+				.bindTooltip(
+					() =>
+						`${prefix(flight)}${this.describe(turnName(flight), turningPoint)}, ${turningPoint.altitude.toFixed(0)} m`,
+				)
+				.on("click", () => picked(index))
+				.addTo(this.flights);
+		});
 		if (series) {
 			flights.forEach((flight, index) => {
 				L.circleMarker(toLatLng(flight.end), {
@@ -226,7 +246,15 @@ export class PredictionMap implements PointTool {
 		if (previous) {
 			this.paths[this.selected]?.setLatLngs(previous.points.map(toLatLng));
 		}
+		const earlier = this.turns[this.selected];
+		if (earlier) {
+			this.flights.addLayer(earlier);
+		}
 		this.selected = index;
+		const turn = this.turns[index];
+		if (turn) {
+			this.flights.removeLayer(turn);
+		}
 		this.paths.forEach((_, position) => this.restyle(position));
 		path.bringToFront();
 		this.events.clearLayers();
@@ -246,7 +274,7 @@ export class PredictionMap implements PointTool {
 			),
 		];
 		if (flight.turningPoint) {
-			const event = flight.profile === "float" ? "Float" : "Burst";
+			const event = turnName(flight);
 			later.push(
 				marker(
 					toLatLng(flight.turningPoint),
@@ -390,6 +418,10 @@ function pathStyle(
 	return sameLaunch
 		? { color, weight: 3, opacity: 0.85 }
 		: { color, ...DESELECTED };
+}
+
+function turnName(flight: Flight): string {
+	return flight.profile === "float" ? "Float" : "Burst";
 }
 
 function prefix({ provider }: Flight): string {

@@ -1,4 +1,4 @@
-import type L from "leaflet";
+import L from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PredictionMap } from "../src/map/predictionMap.ts";
 import { Prediction } from "../src/prediction/prediction.ts";
@@ -125,5 +125,64 @@ describe("PredictionMap retracting", () => {
 		expect(frames.pending).toBe(0);
 		expect(layers(map)).toBe(1);
 		expect(drawn(map)).toEqual([4]);
+	});
+});
+
+describe("PredictionMap burst points", () => {
+	beforeEach(() => {
+		const context = new Proxy(
+			{},
+			{ get: () => () => undefined, set: () => true },
+		);
+		vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+			context as unknown as CanvasRenderingContext2D,
+		);
+	});
+
+	const flights = () =>
+		Prediction.fromResponse(
+			predictions(
+				...[0, 10].map((longitude) =>
+					entry(
+						[
+							[longitude, 0],
+							[longitude + 1, 30_000],
+							[longitude + 2, 0],
+						],
+						1,
+					),
+				),
+			),
+			settings(),
+		).flights;
+
+	const markers = (map: PredictionMap, layer: "flights" | "events") =>
+		((map as unknown as Record<string, L.LayerGroup>)[layer] as L.LayerGroup)
+			.getLayers()
+			.filter((item): item is L.Marker => item instanceof L.Marker);
+
+	it("shows the burst of every flight, the selected one with the rest of its details", () => {
+		const { map } = setUp();
+		map.showFlights(flights(), vi.fn());
+		map.select(0, false);
+
+		expect(markers(map, "flights")).toHaveLength(1);
+		expect(markers(map, "events")).toHaveLength(3);
+
+		map.select(1, false);
+
+		expect(markers(map, "flights")).toHaveLength(1);
+		expect(markers(map, "events")).toHaveLength(3);
+	});
+
+	it("selects the flight whose burst is clicked", () => {
+		const { map } = setUp();
+		const picked = vi.fn();
+		map.showFlights(flights(), picked);
+		map.select(0, false);
+
+		markers(map, "flights")[0]?.fire("click");
+
+		expect(picked).toHaveBeenCalledExactlyOnceWith(1);
 	});
 });
