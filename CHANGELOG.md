@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.21.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.20.0...v2.21.0) (2026-12-19)
+
+
+### Features
+
+* **web:** make the busy run button look disabled with a stronger shimmer ([cf2248e](https://github.com/oliverphardman/tawhiri-batch/commit/cf2248eb8d5066bb1b960c83651370520d424164))
+
 ## [2.20.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.19.0...v2.20.0) (2026-12-19)
 
 
