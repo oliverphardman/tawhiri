@@ -17,13 +17,14 @@ import { formatPosition } from "../ui/format.ts";
 import { flightColour } from "./colours.ts";
 import { partialPath } from "./partialPath.ts";
 import { RegionLayer } from "./regionLayer.ts";
+import { shadowCanvas, type ShadowOptions } from "./shadowCanvas.ts";
 
 const OSM_ATTRIBUTION =
 	'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const DRAW_MILLISECONDS = 1400;
 const SELECTED: L.PathOptions = { color: "#ff6b35", weight: 4, opacity: 1 };
 const DESELECTED = { weight: 3, opacity: 0.45 };
-const HOVERED = { weight: 4, opacity: 0.9 };
+const HOVERED: ShadowOptions = { weight: 4, opacity: 0.9, shadow: true };
 /** Flights starting this close together are the same launch. */
 const SAME_LAUNCH_MILLISECONDS = 60_000;
 const LAUNCH_PIN = L.icon({
@@ -52,6 +53,8 @@ export class PredictionMap implements PointTool {
 	private paths: L.Polyline[] = [];
 	/** Each flight's burst or float marker, kept on the map while the flight is not selected. */
 	private turns: (L.Marker | null)[] = [];
+	/** Each flight's landing dot, drawn when there are several flights. */
+	private landings: (L.CircleMarker | null)[] = [];
 	private colours: string[] = [];
 	private shown: readonly Flight[] = [];
 	private launch: L.Marker | null = null;
@@ -89,7 +92,7 @@ export class PredictionMap implements PointTool {
 			layers: [streets, this.flights, this.events],
 			zoomControl: false,
 			// The tolerance makes thin paths easier to hover over and click.
-			renderer: L.canvas({ tolerance: 5 }),
+			renderer: shadowCanvas({ tolerance: 5 }),
 		}).setView([52.2, 0.1], 8);
 		L.control.zoom({ position: "topright" }).addTo(this.map);
 		L.control
@@ -148,6 +151,7 @@ export class PredictionMap implements PointTool {
 		this.payload = null;
 		this.paths = [];
 		this.turns = [];
+		this.landings = [];
 		this.colours = [];
 		this.shown = [];
 		this.selected = -1;
@@ -189,9 +193,13 @@ export class PredictionMap implements PointTool {
 			path.on("mouseover", () => {
 				if (index !== this.selected) {
 					path.setStyle(HOVERED).bringToFront();
+					this.fade(index, HOVERED.opacity ?? 1);
 				}
 			});
-			path.on("mouseout", () => this.restyle(index));
+			path.on("mouseout", () => {
+				path.setStyle({ shadow: false } as ShadowOptions);
+				this.restyle(index);
+			});
 			return path.addTo(this.flights);
 		});
 		this.turns = flights.map((flight, index) => {
@@ -211,24 +219,24 @@ export class PredictionMap implements PointTool {
 				.on("click", () => picked(index))
 				.addTo(this.flights);
 		});
-		if (series) {
-			flights.forEach((flight, index) => {
-				L.circleMarker(toLatLng(flight.end), {
-					radius: 6,
-					color: "#000",
-					weight: 1,
-					fillOpacity: 1,
-					bubblingMouseEvents: false,
-					fillColor: this.colours[index] as string,
-				})
-					.bindTooltip(
-						() =>
-							`${prefix(flight)}Launch ${this.zone.format(flight.start.time)}, lands ${formatPosition(flight.end)}`,
-					)
-					.on("click", () => picked(index))
-					.addTo(this.flights);
-			});
-		}
+		this.landings = flights.map((flight, index) =>
+			series
+				? L.circleMarker(toLatLng(flight.end), {
+						radius: 6,
+						color: "#000",
+						weight: 1,
+						fillOpacity: 1,
+						bubblingMouseEvents: false,
+						fillColor: this.colours[index] as string,
+					})
+						.bindTooltip(
+							() =>
+								`${prefix(flight)}Launch ${this.zone.format(flight.start.time)}, lands ${formatPosition(flight.end)}`,
+						)
+						.on("click", () => picked(index))
+						.addTo(this.flights)
+				: null,
+		);
 		this.fit(
 			flights.flatMap((flight) => flight.points.map(toLatLng)),
 			10,
@@ -285,7 +293,7 @@ export class PredictionMap implements PointTool {
 		}
 		const finish = () => later.forEach((item) => item.addTo(this.events));
 		if (animate) {
-			this.draw(path, flight.points, finish);
+			this.drawAll(finish);
 		} else {
 			finish();
 		}
@@ -344,10 +352,16 @@ export class PredictionMap implements PointTool {
 		const flight = this.shown[index];
 		const colour = this.colours[index];
 		if (flight && colour) {
-			this.paths[index]?.setStyle(
-				pathStyle(flight, colour, this.shown[this.selected]),
-			);
+			const style = pathStyle(flight, colour, this.shown[this.selected]);
+			this.paths[index]?.setStyle(style);
+			this.fade(index, style.opacity ?? 1);
 		}
+	}
+
+	/** Gives a flight's markers the opacity of its path. */
+	private fade(index: number, opacity: number): void {
+		this.turns[index]?.setOpacity(opacity);
+		this.landings[index]?.setStyle({ opacity, fillOpacity: opacity });
 	}
 
 	private describe(event: string, point: Point): string {
@@ -355,16 +369,26 @@ export class PredictionMap implements PointTool {
 		return `${event}: ${formatPosition(point)} at ${time}`;
 	}
 
-	private draw(
-		path: L.Polyline,
-		points: readonly Point[],
-		done: () => void,
-	): void {
-		path.setLatLngs([]);
+	/** Draws every path in together, then restores the markers that were hidden meanwhile. */
+	private drawAll(done: () => void): void {
+		const markers = this.flights
+			.getLayers()
+			.filter((layer) => !this.paths.includes(layer as L.Polyline));
+		markers.forEach((layer) => this.flights.removeLayer(layer));
+		this.paths.forEach((path) => path.setLatLngs([]));
 		this.animate(
 			(progress) =>
-				path.setLatLngs(partialPath(points, progress).map(toLatLng)),
-			done,
+				this.paths.forEach((path, index) =>
+					path.setLatLngs(
+						partialPath((this.shown[index] as Flight).points, progress).map(
+							toLatLng,
+						),
+					),
+				),
+			() => {
+				markers.forEach((layer) => this.flights.addLayer(layer));
+				done();
+			},
 		);
 	}
 
