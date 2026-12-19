@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.30.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.29.1...v2.30.0) (2026-12-19)
+
+
+### Features
+
+* **web:** limit date inputs to the next 14 days ([#79](https://github.com/oliverphardman/tawhiri-batch/issues/79)) ([e9d1fae](https://github.com/oliverphardman/tawhiri-batch/commit/e9d1fae36891d2047a4fe33506c1a9764e98ee01))
+
 ## [2.29.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.29.0...v2.29.1) (2026-12-19)
 
 
