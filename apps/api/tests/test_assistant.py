@@ -1,11 +1,12 @@
 from datetime import UTC, datetime
 
 import pytest
+from botocore.exceptions import ClientError
 from conftest import client_for
 
 from tawhiri.api import caching
 from tawhiri.assistant.drafter import PlanDrafter
-from tawhiri.errors import AssistantFailed
+from tawhiri.errors import AssistantFailed, AssistantUnavailable
 
 NOW = datetime(2026, 1, 1, 9, 30, tzinfo=UTC)
 
@@ -76,6 +77,20 @@ def test_fails_when_the_model_keeps_returning_an_invalid_plan():
     instance, _ = drafter(invalid, invalid)
 
     with pytest.raises(AssistantFailed, match="does not apply to the float profile"):
+        instance.draft("Launch from Reading")
+
+
+def test_reports_a_refusal_from_bedrock_as_unavailable():
+    class Refusing:
+        def converse(self, **request):
+            raise ClientError(
+                {"Error": {"Code": "ThrottlingException", "Message": "Slow down"}},
+                "Converse",
+            )
+
+    instance = PlanDrafter(Refusing(), "model-id", lambda: NOW)
+
+    with pytest.raises(AssistantUnavailable, match="ThrottlingException"):
         instance.draft("Launch from Reading")
 
 
