@@ -94,14 +94,6 @@ export class RuleBuilder {
 		this.container.replaceChildren(
 			...this.rules.map((rule, index) => this.ruleView(rule, index)),
 		);
-		if (this.rules.length === 0) {
-			this.container.append(
-				create("p", {
-					className: "hint",
-					textContent: "No rules: every launch time in the window is a flight.",
-				}),
-			);
-		}
 	}
 
 	private rerender(): void {
