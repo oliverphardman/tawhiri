@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.24.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.23.0...v2.24.0) (2026-12-19)
+
+
+### Features
+
+* **planning:** swap the lakes and rivers proximity target for oceans ([111ab90](https://github.com/oliverphardman/tawhiri-batch/commit/111ab90a26206f706d5bf15735e18024145b5f14))
+* **web:** show every flight's burst point, not only the selected one's ([dced85e](https://github.com/oliverphardman/tawhiri-batch/commit/dced85e53c2adc78c416e00fd5794f845a540891))
+
 ## [2.23.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.22.0...v2.23.0) (2026-12-19)
 
 
