@@ -303,6 +303,10 @@ h2 {
 	border-width: 0 1px 0 0;
 }
 
+#panel-handle {
+	display: none;
+}
+
 #panel-header {
 	display: flex;
 	gap: 0.4rem;
@@ -1189,14 +1193,43 @@ body.has-flight-list .leaflet-right {
 		bottom: 0;
 		left: 0;
 		width: auto;
-		height: auto;
-		max-height: 50%;
+		height: 50%;
 		border-width: 1px;
 		border-radius: 14px 14px 0 0;
+		transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	#panel.dragging {
+		transition: none;
+	}
+
+	#panel-handle {
+		position: relative;
+		display: block;
+		flex: none;
+		height: 1.5rem;
+		cursor: grab;
+		touch-action: none;
+	}
+
+	#panel-handle::after {
+		position: absolute;
+		top: 0.55rem;
+		left: 50%;
+		width: 2.5rem;
+		height: 4px;
+		border-radius: 2px;
+		background: var(--line);
+		content: "";
+		transform: translateX(-50%);
+	}
+
+	#panel-handle:focus-visible::after {
+		background: var(--accent-ink);
 	}
 
 	#panel-header {
-		padding-block: 0.4rem;
+		padding-block: 0 0.4rem;
 	}
 
 	#panel-actions {
@@ -1215,8 +1248,15 @@ body.has-flight-list .leaflet-right {
 
 	#flight-list {
 		top: calc(var(--dock-height) + 12px);
-		bottom: 50%;
+		bottom: var(--sheet-height, 50%);
 		max-width: 70%;
+		transition:
+			transform 0.25s ease-out,
+			bottom 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	:root:has(#panel.dragging) #flight-list {
+		transition: transform 0.25s ease-out;
 	}
 
 	body.has-flight-list .leaflet-right {
