@@ -29,7 +29,6 @@ import { PlansDialog } from "./ui/plansDialog.ts";
 import { ResultsPanel } from "./ui/resultsPanel.ts";
 import { PointPicker } from "./ui/pointPicker.ts";
 import { RuleBuilder } from "./ui/ruleBuilder.ts";
-import { SidePanel } from "./ui/sidePanel.ts";
 import { SitesDialog } from "./ui/sitesDialog.ts";
 import { Toaster } from "./ui/toaster.ts";
 
@@ -41,7 +40,6 @@ const preferences = new PreferenceStore(
 	window.localStorage,
 	window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 );
-new SidePanel(preferences);
 const zone = new TimeZone(
 	() => preferences.get("timeZone") ?? deviceTimeZone(),
 );

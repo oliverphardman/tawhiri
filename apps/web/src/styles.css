@@ -206,7 +206,24 @@ button.icon {
 	padding: 0;
 }
 
-button.icon > svg {
+a.icon {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	box-sizing: border-box;
+	width: var(--control-height);
+	height: var(--control-height);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	color: inherit;
+	transition: border-color 0.15s;
+}
+
+a.icon:hover {
+	border-color: var(--accent);
+}
+
+.icon > svg {
 	width: 1.25rem;
 	height: 1.25rem;
 	fill: none;
@@ -294,16 +311,6 @@ h2 {
 	border-width: 0 1px 0 0;
 }
 
-#panel.collapsed {
-	height: auto;
-	border-width: 0 1px 1px 0;
-	border-radius: 0 0 14px;
-}
-
-#panel.collapsed :is(#panel-body, #panel-actions) {
-	display: none;
-}
-
 #panel-header {
 	display: flex;
 	gap: 0.4rem;
@@ -312,21 +319,13 @@ h2 {
 	border-bottom: 1px solid var(--line);
 }
 
-#panel.collapsed #panel-header {
-	border-bottom: 0;
-}
-
-#panel-header > button {
+#panel-header > :is(button, a) {
 	border-color: transparent;
 	background: none;
 }
 
-#panel-header > button:hover {
+#panel-header > :is(button, a):hover {
 	border-color: var(--line);
-}
-
-#panel.collapsed #toggle-panel > svg {
-	rotate: 180deg;
 }
 
 #panel-body {
@@ -584,12 +583,6 @@ footer {
 
 #dock.busy {
 	opacity: 0.5;
-}
-
-@media (width > 700px) {
-	#panel.collapsed ~ #dock {
-		left: 0;
-	}
 }
 
 .leaflet-bottom {
@@ -871,10 +864,6 @@ dialog > form[method="dialog"] {
 	gap: 0.25rem;
 	padding: 0.5rem 1.25rem 0;
 	border-bottom: 1px solid var(--line);
-}
-
-#panel.collapsed #mode-tabs {
-	display: none;
 }
 
 #mode-tabs > button {

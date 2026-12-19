@@ -12,7 +12,7 @@ export function mapInsets(
 	if (panel.width > map.width / 2) {
 		return { top: dock.height, right, bottom: panel.height, left: 0 };
 	}
-	// A collapsed panel is too short to be worth steering clear of.
+	// A panel too short to be worth steering clear of leaves the map clear.
 	const tall = panel.height > map.height / 3;
 	return {
 		top: 0,

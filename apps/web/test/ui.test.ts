@@ -9,7 +9,6 @@ import { FlightsDialog } from "../src/ui/flightsDialog.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { mapInsets } from "../src/ui/layout.ts";
 import { bindOptionsDialog } from "../src/ui/optionsDialog.ts";
-import { SidePanel } from "../src/ui/sidePanel.ts";
 import { SitesDialog } from "../src/ui/sitesDialog.ts";
 import { click, input, loadPage, paste, type, utc } from "./page.ts";
 import { pointTool } from "./pointTool.ts";
@@ -301,13 +300,12 @@ describe("options and panel", () => {
 		expect(changed).toHaveBeenCalledTimes(3);
 	});
 
-	it("collapses the panel and remembers it", () => {
-		const preferences = new PreferenceStore(window.localStorage, false);
-		new SidePanel(preferences);
-		byId("toggle-panel").click();
-		expect(byId("panel").classList.contains("collapsed")).toBe(true);
-		expect(byId("toggle-panel").getAttribute("aria-expanded")).toBe("false");
-		expect(preferences.get("panelCollapsed")).toBe(true);
+	it("links to the source in a new tab", () => {
+		const link = byId<HTMLAnchorElement>("open-github");
+		expect(link.href).toBe("https://github.com/oliverphardman/tawhiri-batch");
+		expect(link.target).toBe("_blank");
+		expect(link.rel).toContain("noopener");
+		expect(link.getAttribute("aria-label")).toBe("Source code on GitHub");
 	});
 
 	const box = (left: number, width: number, height: number) =>

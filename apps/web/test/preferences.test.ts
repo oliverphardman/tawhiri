@@ -12,11 +12,11 @@ it("starts without animation when less motion is asked for", () => {
 it("remembers choices", () => {
 	const first = new PreferenceStore(window.localStorage, false);
 	first.set("playbackSpeed", 4);
-	first.set("panelCollapsed", true);
+	first.set("follow", true);
 	first.set("timeZone", "Asia/Tokyo");
 	const next = new PreferenceStore(window.localStorage, false);
 	expect(next.get("playbackSpeed")).toBe(4);
-	expect(next.get("panelCollapsed")).toBe(true);
+	expect(next.get("follow")).toBe(true);
 	expect(next.get("timeZone")).toBe("Asia/Tokyo");
 });
 

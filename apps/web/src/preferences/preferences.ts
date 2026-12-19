@@ -3,7 +3,6 @@ import { isTimeZone } from "../time/timeZone.ts";
 export interface Preferences {
 	animate: boolean;
 	follow: boolean;
-	panelCollapsed: boolean;
 	playbackSpeed: number;
 	/** Null follows the device's time zone. */
 	timeZone: string | null;
@@ -23,7 +22,6 @@ export class PreferenceStore {
 		this.values = {
 			animate: !reducedMotion,
 			follow: false,
-			panelCollapsed: false,
 			playbackSpeed: 1,
 			timeZone: null,
 			...this.stored(),
