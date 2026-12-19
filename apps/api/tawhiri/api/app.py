@@ -31,7 +31,7 @@ from tawhiri.config import Settings
 from tawhiri.elevation import ElevationDataset
 from tawhiri.limits import RECORD_RETENTION_DAYS
 from tawhiri.planning.jobs import PlanJobs
-from tawhiri.planning.plan import PlanRequest
+from tawhiri.planning.plan import PlanPatch, PlanRequest
 from tawhiri.planning.service import PlanService
 from tawhiri.providers import COMBINED
 from tawhiri.records.dispatch import open_dispatcher
@@ -168,11 +168,12 @@ def create_app(
     @app.post(
         f"{_PREFIX}/plan-drafts",
         operation_id="createPlanDraft",
-        summary="Fill in a plan request from a description",
+        summary="Draft changes to a plan request from a description",
         description="Interprets a description of a flight with a language model "
-        "and returns the plan request it implies, ready to review and post to "
-        "create a plan. Nothing is started or saved.",
-        response_model=PlanRequest,
+        "and returns only the plan request fields it mentions, to apply to a plan "
+        "being reviewed. Nothing is started or saved.",
+        response_model=PlanPatch,
+        response_model_exclude_unset=True,
         response_model_exclude_none=True,
         responses=_problem_responses(400, 502, 503),
     )

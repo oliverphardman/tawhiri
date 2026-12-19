@@ -107,6 +107,11 @@ export interface PlanRequest {
 	dataset_providers?: string;
 }
 
+/** The parts of a plan a description mentions, and nothing else. */
+export type PlanPatch = Partial<Omit<PlanRequest, "window">> & {
+	window?: Partial<PlanRequest["window"]>;
+};
+
 export interface SetFlight {
 	id: string;
 	profile: "standard" | "float" | "reverse";

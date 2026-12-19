@@ -6,17 +6,17 @@ participant "FastAPI route" as Route
 participant DraftRequest
 participant PlanDrafter as Drafter
 participant "Bedrock Converse" as Bedrock
-participant PlanRequest
+participant PlanPatch
 
 Client -> Route : {"prompt": ".."}
 Route -> DraftRequest : validate (1 to 1000 characters)
 Route -> Drafter : draft(prompt)
 loop at most 2 attempts
-  Drafter -> Bedrock : converse(system with today's date,\nprompt, submit_plan tool whose schema is PlanRequest)
+  Drafter -> Bedrock : converse(system with today's date,\nprompt, submit_plan tool whose schema is PlanPatch,\nevery field optional)
   Bedrock --> Drafter : submit_plan input
-  Drafter -> PlanRequest : model_validate(input)
+  Drafter -> PlanPatch : model_validate(input)
   alt valid
-    Drafter --> Route : PlanRequest
+    Drafter --> Route : PlanPatch
   else invalid
     Drafter -> Drafter : add a failed tool result\nwith the validation errors
   end
@@ -24,6 +24,6 @@ end
 alt no valid plan
   Drafter --> Route : AssistantFailed (502)
 end
-Route --> Client : PlanRequest
+Route --> Client : only the fields set
 note right: Without TAWHIRI_ASSISTANT_MODEL\nthe route answers 503.
 @enduml

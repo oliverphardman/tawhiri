@@ -24,7 +24,7 @@ Endpoints
     Start a search for flights that satisfy rules, adjusting parameter ranges within a
     launch window. See :doc:`flight_plans`.
 ``POST /api/v2/plan-drafts``
-    Turn a description of a flight into a plan request. See :doc:`flight_plans`.
+    Turn a description of a flight into the plan request fields it mentions. See :doc:`flight_plans`.
 ``GET /api/v2/plans/{id}``
     How a plan's search is going, and its flight set when it is complete.
 ``GET /api/v2/flight-sets/{id}``

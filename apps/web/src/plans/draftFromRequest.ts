@@ -63,7 +63,7 @@ function clock(time: string): string {
 	return time.replace(CLOCK_WITH_SECONDS, "$1");
 }
 
-function windowDraft(
+export function windowDraft(
 	window: PlanRequest["window"],
 	zone: TimeZone,
 	now: Date,

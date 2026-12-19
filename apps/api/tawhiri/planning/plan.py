@@ -138,6 +138,15 @@ def _weekday(timestamp):
     return datetime.fromtimestamp(timestamp, UTC).weekday()
 
 
+def _check_providers(value):
+    names = value.split(",")
+    if names != [COMBINED] and not set(names) <= set(PROVIDER_NAMES):
+        raise ValueError(
+            f"Expected '{COMBINED}', or a comma separated list of "
+            f"{', '.join(PROVIDER_NAMES)}."
+        )
+
+
 class PlanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -190,12 +199,7 @@ class PlanRequest(BaseModel):
                 raise ValueError(f"{name} is required for the {self.profile} profile.")
             if name not in required[self.profile] and given:
                 raise ValueError(f"{name} does not apply to the {self.profile} profile.")
-        names = self.dataset_providers.split(",")
-        if names != [COMBINED] and not set(names) <= set(PROVIDER_NAMES):
-            raise ValueError(
-                f"Expected '{COMBINED}', or a comma separated list of "
-                f"{', '.join(PROVIDER_NAMES)}."
-            )
+        _check_providers(self.dataset_providers)
         return self
 
     @property
@@ -225,3 +229,48 @@ class PlanRequest(BaseModel):
             )
         concluded = commencement + values["float_duration"]
         return FloatProfile(values["ascent_rate"], values["float_altitude"], concluded)
+
+
+class WindowPatch(Window):
+    interval: int | None = Field(
+        None,
+        ge=limits.MIN_COMMENCE_INTERVAL,
+        description="Seconds between launch times.",
+    )
+
+
+class PlanPatch(BaseModel):
+    """The parts of a plan request that a description mentions."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    profile: Literal["standard", "float"] | None = None
+    launch_latitude: Latitude | None = None
+    launch_longitude: Longitude | None = Field(
+        None, description="-180 to 180, or 0 to 360."
+    )
+    launch_altitude: Altitude | None = Field(None, description="Metres.")
+    ascent_rate: Rate | None = None
+    burst_altitude: AltitudeRange | None = None
+    descent_rate: Rate | None = Field(None, description="Sea level m/s.")
+    float_altitude: AltitudeRange | None = None
+    float_duration: FloatSeconds | None = Field(None, description="Seconds floating.")
+    window: WindowPatch | None = None
+    rules: list[Rule] | None = Field(None, max_length=limits.MAX_RULES)
+    trajectory_prediction_interval: int | None = Field(
+        None,
+        ge=limits.MIN_TRAJECTORY_INTERVAL,
+        le=limits.MAX_TRAJECTORY_INTERVAL,
+        description="Seconds between trajectory points.",
+    )
+    dataset_providers: str | None = Field(
+        None,
+        description=f"'{COMBINED}', or a comma separated list of "
+        f"{', '.join(PROVIDER_NAMES)}.",
+    )
+
+    @model_validator(mode="after")
+    def _providers(self):
+        if self.dataset_providers is not None:
+            _check_providers(self.dataset_providers)
+        return self

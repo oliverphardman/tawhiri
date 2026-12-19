@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlanRequest } from "../src/api/types.ts";
+import type { PlanPatch } from "../src/api/types.ts";
 import { AssistantPanel } from "../src/ui/assistantPanel.ts";
 import { byId } from "../src/ui/dom.ts";
 import { loadPage, type } from "./page.ts";
-import { planRequest } from "./plans.ts";
 
 beforeEach(loadPage);
 
@@ -14,8 +13,8 @@ function submit(): void {
 	byId<HTMLFormElement>("assistant-form").requestSubmit();
 }
 
-function setUp(draft: (text: string) => Promise<PlanRequest | null>) {
-	const fill = vi.fn<(request: PlanRequest) => void>();
+function setUp(draft: (text: string) => Promise<PlanPatch | null>) {
+	const fill = vi.fn<(request: PlanPatch) => void>();
 	const drafting = vi.fn(draft);
 	new AssistantPanel(drafting, fill);
 	return { fill, drafting };
@@ -32,7 +31,7 @@ describe("AssistantPanel", () => {
 	});
 
 	it("fills the form in from the draft", async () => {
-		const request = planRequest();
+		const request: PlanPatch = { launch_latitude: 51.5 };
 		const { drafting, fill } = setUp(async () => request);
 		type("assistant-prompt", " A flight from Reading ");
 
@@ -45,7 +44,7 @@ describe("AssistantPanel", () => {
 	});
 
 	it("disables and shimmers the fields while it waits", async () => {
-		let answer: (request: PlanRequest) => void = () => {};
+		let answer: (request: PlanPatch) => void = () => {};
 		const { fill } = setUp(() => new Promise((resolve) => (answer = resolve)));
 		type("assistant-prompt", "A flight");
 
@@ -58,7 +57,7 @@ describe("AssistantPanel", () => {
 		expect(prompt().readOnly).toBe(true);
 		expect(byId<HTMLButtonElement>("assistant-send").disabled).toBe(true);
 
-		answer(planRequest());
+		answer({ launch_latitude: 51.5 });
 		await settle();
 
 		expect(byId("panel").hasAttribute("data-assisting")).toBe(false);
@@ -81,7 +80,7 @@ describe("AssistantPanel", () => {
 	});
 
 	it("keeps the prompt when there was no plan, and ignores a second send", async () => {
-		let answer: (request: PlanRequest | null) => void = () => {};
+		let answer: (request: PlanPatch | null) => void = () => {};
 		const { fill, drafting } = setUp(
 			() => new Promise((resolve) => (answer = resolve)),
 		);

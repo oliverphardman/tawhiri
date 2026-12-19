@@ -10,10 +10,11 @@ launch time is searched too, across a window. The diagrams in ``diagrams/plan_se
 Drafting a plan
 ---------------
 
-``POST /api/v2/plan-drafts`` takes ``{"prompt": ".."}`` and returns the plan request that
-the description implies, for a person to review before posting it to ``/plans``. A
-Bedrock model, named by ``TAWHIRI_ASSISTANT_MODEL`` and called with the function's IAM
-role, is made to call a tool whose input schema is the plan request. The answer is
+``POST /api/v2/plan-drafts`` takes ``{"prompt": ".."}`` and returns only the plan
+request fields that the description mentions, to apply to a plan under review before it
+is posted to ``/plans``. A Bedrock model, named by ``TAWHIRI_ASSISTANT_MODEL`` and
+called with the function's IAM role, is made to call a tool whose input schema is a
+plan request with every field optional. The answer is
 validated, and sent back to the model with what was wrong once if it fails. Nothing is
 stored. Without the variable the endpoint answers 503. ``diagrams/plan_draft.puml`` shows
 the flow.

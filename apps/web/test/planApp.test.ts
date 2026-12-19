@@ -31,7 +31,9 @@ const pending = (status: PlanStatus["status"] = "pending") =>
 function setUp(overrides: Partial<Record<keyof PlanClient, unknown>> = {}) {
 	const client = {
 		createPlan: vi.fn<PlanClient["createPlan"]>(async () => pending()),
-		draftPlan: vi.fn<PlanClient["draftPlan"]>(async () => planRequest()),
+		draftPlan: vi.fn<PlanClient["draftPlan"]>(async () => ({
+			launch_latitude: 52,
+		})),
 		plan: vi.fn<PlanClient["plan"]>(async () => planStatus()),
 		flightSet: vi.fn<PlanClient["flightSet"]>(async () =>
 			planResponse(planFlight(2), planFlight(0)),
@@ -99,7 +101,9 @@ describe("PlanApp drafting", () => {
 	it("returns the plan a description implies", async () => {
 		const { app, client } = setUp();
 
-		await expect(app.draft("From Reading")).resolves.toEqual(planRequest());
+		await expect(app.draft("From Reading")).resolves.toEqual({
+			launch_latitude: 52,
+		});
 
 		expect(client.draftPlan).toHaveBeenCalledWith("From Reading");
 	});
@@ -130,6 +134,23 @@ describe("PlanApp drafting", () => {
 		await expect(app.draft("Hello")).resolves.toBeNull();
 
 		expect(toasts("error")).toEqual(["Too many requests."]);
+	});
+});
+
+describe("PlanApp applying a description", () => {
+	it("changes only the fields the description mentions", () => {
+		const { app, plan, tabs } = setUp();
+		app.load(planRequest({ rules: [] }), false);
+		const before = plan.read();
+
+		app.apply({ ascent_rate: { min: 4, max: 6 }, launch_longitude: -1.5 });
+
+		expect(tabs.set).toHaveBeenCalledWith("advanced");
+		expect(plan.read()).toEqual({
+			...before,
+			longitude: -1.5,
+			ascentRate: { min: "4", max: "6" },
+		});
 	});
 });
 

@@ -1,10 +1,10 @@
-import type { PlanRequest } from "../api/types.ts";
+import type { PlanPatch } from "../api/types.ts";
 import { byId } from "./dom.ts";
 
 const BUSY_CONTROLS =
 	"#launch-form :is(input, select, button), #tab-simple, #tab-advanced, #run, #share";
 
-/** A prompt box that fills in the form from a description of the flight. */
+/** A prompt box that changes the form fields a description of the flight mentions. */
 export class AssistantPanel {
 	private readonly root = byId("assistant");
 	private readonly form = byId<HTMLFormElement>("assistant-form");
@@ -14,8 +14,8 @@ export class AssistantPanel {
 
 	/** The form is filled in only once the fields are enabled again. */
 	constructor(
-		private readonly draft: (prompt: string) => Promise<PlanRequest | null>,
-		private readonly fill: (request: PlanRequest) => void,
+		private readonly draft: (prompt: string) => Promise<PlanPatch | null>,
+		private readonly fill: (patch: PlanPatch) => void,
 	) {
 		this.form.addEventListener("submit", (event) => {
 			event.preventDefault();
@@ -29,14 +29,14 @@ export class AssistantPanel {
 			return;
 		}
 		this.setBusy(true);
-		let request: PlanRequest | null;
+		let patch: PlanPatch | null;
 		try {
-			request = await this.draft(text);
+			patch = await this.draft(text);
 		} finally {
 			this.setBusy(false);
 		}
-		if (request) {
-			this.fill(request);
+		if (patch) {
+			this.fill(patch);
 			this.prompt.value = "";
 		}
 		this.prompt.focus();
