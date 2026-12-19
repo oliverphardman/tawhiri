@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.27.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.26.0...v2.27.0) (2026-12-19)
+
+
+### Features
+
+* **web:** fill in the plan finder from a description with AI ([#60](https://github.com/oliverphardman/tawhiri-batch/issues/60)) ([ee38520](https://github.com/oliverphardman/tawhiri-batch/commit/ee3852053a21fd9893f7debd179955fbf4acec3e))
+
 ## [2.26.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.25.0...v2.26.0) (2026-12-19)
 
 
