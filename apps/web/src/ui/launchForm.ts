@@ -284,7 +284,7 @@ export class LaunchForm {
 		byId("descent-rate-field").hidden = profile !== "standard";
 		byId("target-altitude-label").textContent =
 			profile === "float" ? "Float (m)" : "Burst (m)";
-		this.altitude.placeholder = profile === "reverse" ? "seen at" : "ground";
+		this.altitude.placeholder = profile === "reverse" ? "seen at" : "Ground";
 		if (profile !== "standard") {
 			this.frequency.value = DEFAULT_SETTINGS.frequency;
 			this.window.value = String(DEFAULT_SETTINGS.windowDays);
