@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.31.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.31.0...v2.31.1) (2026-12-19)
+
+
+### Fixes
+
+* **web:** avoid green path colours on the map ([#82](https://github.com/oliverphardman/tawhiri-batch/issues/82)) ([a7aeeea](https://github.com/oliverphardman/tawhiri-batch/commit/a7aeeea746c811f26fb98596ef9f0cbdcc65ffa5))
+
 ## [2.31.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.30.0...v2.31.0) (2026-12-19)
 
 
