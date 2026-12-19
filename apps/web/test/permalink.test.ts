@@ -11,7 +11,8 @@ describe("permalinks", () => {
 		settings({ altitude: 10, time: new Date("2026-05-02T09:00:00Z") }),
 		settings({ profile: "float", providers: ["noaa", "ecmwf"] }),
 		settings({ pointSeconds: 30 }),
-		settings({ repeat: "6_hour" }),
+		settings({ frequency: "6_hour", windowDays: 3 }),
+		settings({ frequency: "2_hour", windowDays: 7 }),
 	])("round trip", (original) => {
 		const restored = fromPermalink(toPermalink(original));
 		expect({ ...settings(), ...restored }).toEqual({
@@ -29,9 +30,24 @@ describe("permalinks", () => {
 			latitude: -34.03,
 			longitude: 138.69,
 			profile: "standard",
-			repeat: "single",
+			frequency: "daily",
+			windowDays: 1,
 			targetAltitude: 25_000,
 		});
+	});
+
+	it("reads a week from a link without a window", () => {
+		const link = new URLSearchParams("prediction_type=3_hour");
+		expect(fromPermalink(link)).toEqual({
+			frequency: "3_hour",
+			windowDays: 7,
+		});
+	});
+
+	it("ignores a frequency it does not offer", () => {
+		expect(
+			fromPermalink(new URLSearchParams("prediction_type=12_hour")),
+		).toEqual({});
 	});
 
 	it("restores a whole flight, filling in what the link leaves out", () => {

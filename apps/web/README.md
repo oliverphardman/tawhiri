@@ -33,7 +33,7 @@ pnpm run build
 
 ## Features
 
-- Single launches or a week of repeated launches, from any mix of forecast
+- Single launches or up to a week of repeated launches, from any mix of forecast
   providers, with the credit each provider's licence requires shown beside the
   data.
 - Predictions fetched in the background while values are changed, so that they

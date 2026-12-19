@@ -1,12 +1,12 @@
 import {
 	DEFAULT_POINT_SECONDS,
 	InvalidSettings,
+	FREQUENCY_HOURS,
+	isSingleLaunch,
 	POINT_SECONDS_RANGE,
-	REPEAT_HOURS,
 	type LaunchSettings,
 } from "./settings.ts";
 
-export const SERIES_DAYS = 7;
 export const FLOAT_HOURS = 24;
 
 const MINUTE = 60_000;
@@ -67,7 +67,7 @@ function validate(settings: LaunchSettings, now: Date): void {
 			"A reverse prediction needs the altitude the balloon was seen at.",
 		);
 	}
-	if (settings.repeat !== "single" && settings.profile !== "standard") {
+	if (!isSingleLaunch(settings) && settings.profile !== "standard") {
 		throw new InvalidSettings(
 			"Repeated predictions are only available for the standard profile.",
 		);
@@ -116,19 +116,19 @@ function addCommencements(
 	settings: LaunchSettings,
 	now: Date,
 ): void {
-	const hours = REPEAT_HOURS[settings.repeat];
-	if (hours === null) {
+	if (isSingleLaunch(settings)) {
 		if (settings.time) {
 			query.set("commence_window_start_date", utcDate(settings.time));
 			query.set("commence_window_start_time", utcTime(settings.time));
 		}
 		return;
 	}
+	const hours = FREQUENCY_HOURS[settings.frequency];
 	// Over a minute ahead, so that it has not passed when the request arrives.
 	const start =
 		settings.time ??
 		new Date((Math.floor(now.getTime() / MINUTE) + 2) * MINUTE);
-	const end = new Date(start.getTime() + (SERIES_DAYS - 1) * DAY);
+	const end = new Date(start.getTime() + (settings.windowDays - 1) * DAY);
 	query.set("commence_window_start_date", utcDate(start));
 	query.set("commence_window_start_time", utcTime(start));
 	query.set("commence_window_end_date", utcDate(end));

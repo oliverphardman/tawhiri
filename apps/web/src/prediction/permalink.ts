@@ -1,8 +1,10 @@
 import {
 	DEFAULT_POINT_SECONDS,
 	DEFAULT_SETTINGS,
+	FREQUENCY_HOURS,
+	isSingleLaunch,
 	PROFILES,
-	REPEAT_HOURS,
+	WINDOW_DAYS,
 	type LaunchSettings,
 } from "./settings.ts";
 
@@ -14,8 +16,11 @@ export function toPermalink(settings: LaunchSettings): URLSearchParams {
 		launch_longitude: String(settings.longitude),
 		ascent_rate: String(settings.ascentRate),
 		profile: `${settings.profile}_profile`,
-		prediction_type: settings.repeat,
+		prediction_type: isSingleLaunch(settings) ? "single" : settings.frequency,
 	});
+	if (!isSingleLaunch(settings)) {
+		link.set("prediction_days", String(settings.windowDays));
+	}
 	if (settings.altitude !== null) {
 		link.set("launch_altitude", String(settings.altitude));
 	}
@@ -70,10 +75,7 @@ export function fromPermalink(link: URLSearchParams): Partial<LaunchSettings> {
 	if (profile) {
 		settings.profile = profile;
 	}
-	const repeat = link.get("prediction_type");
-	if (repeat && Object.hasOwn(REPEAT_HOURS, repeat)) {
-		settings.repeat = repeat as LaunchSettings["repeat"];
-	}
+	Object.assign(settings, seriesFromLink(link));
 	const providers = link.get("dataset_providers");
 	if (providers) {
 		settings.providers = providers
@@ -84,4 +86,25 @@ export function fromPermalink(link: URLSearchParams): Partial<LaunchSettings> {
 		settings.individual = true;
 	}
 	return settings;
+}
+
+/** Links from the original predictor have no window, and cover a week. */
+const LEGACY_WINDOW_DAYS = 7;
+
+function seriesFromLink(
+	link: URLSearchParams,
+): Pick<LaunchSettings, "frequency" | "windowDays"> | null {
+	const type = link.get("prediction_type");
+	if (type === "single") {
+		return { frequency: "daily", windowDays: 1 };
+	}
+	if (!type || !Object.hasOwn(FREQUENCY_HOURS, type)) {
+		return null;
+	}
+	const days = Number.parseInt(link.get("prediction_days") ?? "", 10);
+	return {
+		frequency: type as LaunchSettings["frequency"],
+		windowDays:
+			WINDOW_DAYS.find((window) => window === days) ?? LEGACY_WINDOW_DAYS,
+	};
 }

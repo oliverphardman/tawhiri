@@ -76,11 +76,12 @@ describe("LaunchForm", () => {
 
 	it("shows the fields each profile needs", () => {
 		const form = new LaunchForm(utc);
-		form.apply({ repeat: "daily" });
+		form.apply({ frequency: "6_hour", windowDays: 3 });
 		form.apply({ profile: "reverse" });
 		expect(byId("target-altitude-field").hidden).toBe(true);
 		expect(byId("descent-rate-field").hidden).toBe(true);
-		expect(form.read().repeat).toBe("single");
+		expect(form.read()).toMatchObject({ frequency: "daily", windowDays: 1 });
+		expect(byId<HTMLSelectElement>("frequency").disabled).toBe(true);
 	});
 
 	it("fills in a chosen site", () => {

@@ -212,17 +212,26 @@
 							Altitude (m)
 							<input id="altitude" type="number" step="any" />
 						</label>
-						<label data-mode="simple">
-							Predict
-							<select id="repeat">
-								<option value="single">One launch</option>
-								<option value="1_hour">Hourly, 1 week</option>
-								<option value="3_hour">3-hourly, 1 week</option>
-								<option value="6_hour">6-hourly, 1 week</option>
-								<option value="12_hour">12-hourly, 1 week</option>
-								<option value="daily">Daily, 1 week</option>
-							</select>
-						</label>
+						<div class="wide field-row" data-mode="simple">
+							<label>
+								Frequency
+								<select id="frequency">
+									<option value="1_hour">Hourly</option>
+									<option value="2_hour">2-hourly</option>
+									<option value="3_hour">3-hourly</option>
+									<option value="6_hour">6-hourly</option>
+									<option value="daily" selected>Daily</option>
+								</select>
+							</label>
+							<label>
+								Window
+								<select id="window">
+									<option value="1" selected>Today</option>
+									<option value="3">3 days</option>
+									<option value="7">7 days</option>
+								</select>
+							</label>
+						</div>
 						<div id="plan-window" class="wide window" data-mode="advanced">
 							<label>
 								From date

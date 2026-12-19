@@ -1,7 +1,9 @@
 import {
+	DEFAULT_SETTINGS,
 	type LaunchSettings,
 	type Profile,
-	type Repeat,
+	type Frequency,
+	type WindowDays,
 } from "../prediction/settings.ts";
 import type { Site } from "../sites/siteRepository.ts";
 import type { TimeZone } from "../time/timeZone.ts";
@@ -24,7 +26,8 @@ export class LaunchForm {
 	private readonly targetAltitude = byId<HTMLInputElement>("target-altitude");
 	private readonly descentRate = byId<HTMLInputElement>("descent-rate");
 	private readonly profile = byId<HTMLSelectElement>("profile");
-	private readonly repeat = byId<HTMLSelectElement>("repeat");
+	private readonly frequency = byId<HTMLSelectElement>("frequency");
+	private readonly window = byId<HTMLSelectElement>("window");
 	private readonly pointSeconds = byId<HTMLInputElement>("point-seconds");
 	readonly providers = new ProviderPicker();
 	private readonly submit = byId<HTMLButtonElement>("run");
@@ -164,7 +167,8 @@ export class LaunchForm {
 			[this.targetAltitude, settings.targetAltitude],
 			[this.descentRate, settings.descentRate],
 			[this.profile, settings.profile],
-			[this.repeat, settings.repeat],
+			[this.frequency, settings.frequency],
+			[this.window, settings.windowDays],
 			[this.pointSeconds, settings.pointSeconds],
 		] as const;
 		for (const [field, value] of fields) {
@@ -195,7 +199,8 @@ export class LaunchForm {
 			targetAltitude: this.targetAltitude.valueAsNumber,
 			descentRate: this.descentRate.valueAsNumber,
 			profile: this.profile.value as Profile,
-			repeat: this.repeat.value as Repeat,
+			frequency: this.frequency.value as Frequency,
+			windowDays: Number(this.window.value) as WindowDays,
 			...this.providers.value,
 			pointSeconds: this.pointSeconds.valueAsNumber,
 		};
@@ -231,8 +236,10 @@ export class LaunchForm {
 			profile === "float" ? "Float (m)" : "Burst (m)";
 		this.altitude.placeholder = profile === "reverse" ? "seen at" : "ground";
 		if (profile !== "standard") {
-			this.repeat.value = "single";
+			this.frequency.value = DEFAULT_SETTINGS.frequency;
+			this.window.value = String(DEFAULT_SETTINGS.windowDays);
 		}
-		this.repeat.disabled = profile !== "standard";
+		this.frequency.disabled = profile !== "standard";
+		this.window.disabled = profile !== "standard";
 	}
 }

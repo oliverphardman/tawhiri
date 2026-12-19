@@ -1,15 +1,17 @@
 export const PROFILES = ["standard", "float", "reverse"] as const;
 export type Profile = (typeof PROFILES)[number];
 
-export const REPEAT_HOURS = {
-	single: null,
+export const FREQUENCY_HOURS = {
 	"1_hour": 1,
+	"2_hour": 2,
 	"3_hour": 3,
 	"6_hour": 6,
-	"12_hour": 12,
 	daily: 24,
 } as const;
-export type Repeat = keyof typeof REPEAT_HOURS;
+export type Frequency = keyof typeof FREQUENCY_HOURS;
+
+export const WINDOW_DAYS = [1, 3, 7] as const;
+export type WindowDays = (typeof WINDOW_DAYS)[number];
 
 export const DEFAULT_POINT_SECONDS = 60;
 export const POINT_SECONDS_RANGE = { min: 5, max: 3600 } as const;
@@ -26,7 +28,10 @@ export interface LaunchSettings {
 	targetAltitude: number;
 	descentRate: number;
 	profile: Profile;
-	repeat: Repeat;
+	/** How often a launch is predicted. */
+	frequency: Frequency;
+	/** How many days the launches cover; a daily frequency over one day is a single launch. */
+	windowDays: WindowDays;
 	/** Empty uses every provider. */
 	providers: readonly string[];
 	/** Predicts each provider separately instead of averaging them. */
@@ -44,11 +49,18 @@ export const DEFAULT_SETTINGS: LaunchSettings = {
 	targetAltitude: 30_000,
 	descentRate: 5,
 	profile: "standard",
-	repeat: "single",
+	frequency: "daily",
+	windowDays: 1,
 	providers: [],
 	individual: false,
 	pointSeconds: DEFAULT_POINT_SECONDS,
 };
+
+export function isSingleLaunch(
+	settings: Pick<LaunchSettings, "frequency" | "windowDays">,
+): boolean {
+	return settings.frequency === "daily" && settings.windowDays === 1;
+}
 
 export class InvalidSettings extends Error {
 	override name = "InvalidSettings";

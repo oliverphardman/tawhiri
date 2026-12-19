@@ -50,27 +50,44 @@ describe("predictionQuery", () => {
 		expect(reverse).not.toHaveProperty("descent_rate");
 	});
 
-	it("covers a week with a daily window that wraps round the clock", () => {
-		expect(
-			query({ repeat: "3_hour", time: new Date("2026-05-02T09:00:00Z") }),
-		).toMatchObject({
-			commence_window_start_date: "2026-05-02",
-			commence_window_start_time: "09:00",
-			commence_window_end_date: "2026-05-08",
-			commence_window_end_time: "06:00",
-			commence_interval: "10800",
-		});
+	it.each([
+		[1, "2026-05-02"],
+		[3, "2026-05-04"],
+		[7, "2026-05-08"],
+	] as const)(
+		"covers %i days with a daily window that wraps round the clock",
+		(windowDays, end) => {
+			expect(
+				query({
+					frequency: "3_hour",
+					windowDays,
+					time: new Date("2026-05-02T09:00:00Z"),
+				}),
+			).toMatchObject({
+				commence_window_start_date: "2026-05-02",
+				commence_window_start_time: "09:00",
+				commence_window_end_date: end,
+				commence_window_end_time: "06:00",
+				commence_interval: "10800",
+			});
+		},
+	);
+
+	it("predicts a single launch for a daily frequency over today", () => {
+		const single = query({ frequency: "daily", windowDays: 1 });
+		expect(single).not.toHaveProperty("commence_window_end_date");
+		expect(single).not.toHaveProperty("commence_interval");
 	});
 
 	it("starts a series that begins now a little ahead", () => {
-		expect(query({ repeat: "1_hour" })).toMatchObject({
+		expect(query({ frequency: "1_hour", windowDays: 7 })).toMatchObject({
 			commence_window_start_time: "10:17",
 			commence_window_end_time: "09:17",
 		});
 	});
 
 	it("repeats a daily series at one time of day", () => {
-		const daily = query({ repeat: "daily" });
+		const daily = query({ frequency: "daily", windowDays: 7 });
 		expect(daily).toMatchObject({ commence_window_end_date: "2026-05-07" });
 		expect(daily).not.toHaveProperty("commence_window_end_time");
 		expect(daily).not.toHaveProperty("commence_interval");
@@ -80,7 +97,11 @@ describe("predictionQuery", () => {
 		[{ latitude: Number.NaN }, "number"],
 		[{ targetAltitude: Number.NaN }, "number"],
 		[{ profile: "reverse" }, "altitude"],
-		[{ profile: "float", repeat: "daily" }, "standard profile"],
+		[
+			{ profile: "float", frequency: "daily", windowDays: 3 },
+			"standard profile",
+		],
+		[{ profile: "float", frequency: "1_hour" }, "standard profile"],
 		[{ time: new Date("2026-05-01T10:14:59Z") }, "past"],
 		[{ pointSeconds: 1 }, "spacing"],
 	] as const)("rejects %o", (overrides, message) => {
