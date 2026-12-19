@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.23.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.22.0...v2.23.0) (2026-12-19)
+
+
+### Features
+
+* **web:** add a theme option and drop Advanced from the options title ([1f6cf77](https://github.com/oliverphardman/tawhiri-batch/commit/1f6cf776d5904bcb24866d5146ad1d17456e9d9e))
+* **web:** check every day by default and keep at least one chosen ([3fb63ba](https://github.com/oliverphardman/tawhiri-batch/commit/3fb63bac7857a0610fa8c8ecf8ebeeeab5b9356b))
+* **web:** draw the paths back out when a new prediction starts ([44beab4](https://github.com/oliverphardman/tawhiri-batch/commit/44beab4a0a10273573f573faf39cb11db55214b5))
+* **web:** focus the flight in the list when it is clicked on the map ([2b5a972](https://github.com/oliverphardman/tawhiri-batch/commit/2b5a972207be8344cda6f022d9219f931907f0d8))
+* **web:** place pins only through Pick on map, one click at a time ([57b246c](https://github.com/oliverphardman/tawhiri-batch/commit/57b246c648beb48c02a9f2de19d01b6fd22fad9e))
+* **web:** show the version, licences and credits in one about dialog ([11a2210](https://github.com/oliverphardman/tawhiri-batch/commit/11a2210d282e2888699a2ef2d4b13677c714daf5))
+* **web:** widen the range boxes for ascent, burst and descent ([575820b](https://github.com/oliverphardman/tawhiri-batch/commit/575820b7c8406ffe8f169a1f307bc14e426ff830))
+
 ## [2.22.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.21.0...v2.22.0) (2026-12-19)
 
 
