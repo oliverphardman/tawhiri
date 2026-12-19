@@ -186,3 +186,70 @@ describe("PredictionMap burst points", () => {
 		expect(picked).toHaveBeenCalledExactlyOnceWith(1);
 	});
 });
+
+describe("PredictionMap hiding the other flights", () => {
+	beforeEach(() => {
+		const context = new Proxy(
+			{},
+			{ get: () => () => undefined, set: () => true },
+		);
+		vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+			context as unknown as CanvasRenderingContext2D,
+		);
+	});
+
+	const flights = () =>
+		Prediction.fromResponse(
+			predictions(
+				...[0, 10, 20].map((longitude) =>
+					entry(
+						[
+							[longitude, 0],
+							[longitude + 1, 30_000],
+							[longitude + 2, 0],
+						],
+						1,
+					),
+				),
+			),
+			settings(),
+		).flights;
+
+	const paths = (map: PredictionMap) => {
+		const { flights, paths } = map as unknown as {
+			flights: L.LayerGroup;
+			paths: L.Polyline[];
+		};
+		return paths.filter((path) => flights.hasLayer(path));
+	};
+
+	it("toggles every flight but the selected one from the eye button", () => {
+		const { map, element } = setUp();
+		map.showFlights(flights(), vi.fn());
+		map.select(1, false);
+		const button = element.querySelector<HTMLButtonElement>(
+			".others-toggle button",
+		) as HTMLButtonElement;
+
+		button.click();
+
+		expect(paths(map)).toHaveLength(1);
+		expect(button.getAttribute("aria-pressed")).toBe("true");
+
+		button.click();
+
+		expect(paths(map)).toHaveLength(3);
+		expect(button.getAttribute("aria-pressed")).toBe("false");
+	});
+
+	it("keeps the others hidden when the selection changes", () => {
+		const { map, element } = setUp();
+		map.showFlights(flights(), vi.fn());
+		map.select(0, false);
+		element.querySelector<HTMLButtonElement>(".others-toggle button")?.click();
+
+		map.select(2, false);
+
+		expect(paths(map)).toHaveLength(1);
+	});
+});

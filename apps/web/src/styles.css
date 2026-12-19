@@ -234,6 +234,31 @@ a.icon:hover {
 	stroke-width: 1.8;
 }
 
+.others-toggle button {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	background: #fff;
+	color: #333;
+}
+
+.others-toggle button:hover {
+	background: #f4f4f4;
+}
+
+.others-toggle svg {
+	width: 1.25rem;
+	height: 1.25rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.8;
+}
+
 button:disabled,
 button[aria-disabled="true"] {
 	cursor: default;
