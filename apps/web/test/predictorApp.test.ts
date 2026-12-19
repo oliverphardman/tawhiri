@@ -130,6 +130,63 @@ describe("PredictorApp", () => {
 		expect(byId("run").classList.contains("busy")).toBe(false);
 	});
 
+	describe("running a prediction that is already shown", () => {
+		const run = () => byId<HTMLFormElement>("launch-form").requestSubmit();
+
+		it("does nothing when neither the settings nor the forecast changed", async () => {
+			const { app, client, viewer } = setUp();
+			await app.predict();
+			viewer.show.mockClear();
+			client.latestDatasets.mockResolvedValue([
+				{
+					provider: "noaa",
+					dataset: "2026-05-01T06:00:00Z",
+					forecast_start: "",
+					forecast_end: "",
+					stale: false,
+				},
+			]);
+
+			const checks = client.latestDatasets.mock.calls.length;
+			run();
+
+			await vi.waitFor(() =>
+				expect(client.latestDatasets).toHaveBeenCalledTimes(checks + 1),
+			);
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(client.predict).toHaveBeenCalledTimes(1);
+			expect(viewer.show).not.toHaveBeenCalled();
+		});
+
+		it("runs again once the settings change", async () => {
+			const { app, client } = setUp();
+			await app.predict();
+
+			type("descent-rate", "7", "change");
+			run();
+
+			await vi.waitFor(() => expect(client.predict).toHaveBeenCalledTimes(2));
+		});
+
+		it("runs again once a newer forecast is out", async () => {
+			const { app, client } = setUp();
+			await app.predict();
+			client.latestDatasets.mockResolvedValue([
+				{
+					provider: "noaa",
+					dataset: "2026-05-01T12:00:00Z",
+					forecast_start: "",
+					forecast_end: "",
+					stale: false,
+				},
+			]);
+
+			run();
+
+			await vi.waitFor(() => expect(client.predict).toHaveBeenCalledTimes(2));
+		});
+	});
+
 	it("downloads each format", async () => {
 		const { app } = setUp();
 		await app.predict();

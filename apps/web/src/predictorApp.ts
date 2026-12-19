@@ -8,6 +8,7 @@ import {
 	predictionOfFlight,
 	settingsOfFlight,
 } from "./flights/flightPrediction.ts";
+import { hasNewerForecast } from "./flights/freshness.ts";
 import { isIdentifier } from "./flights/identifier.ts";
 import { fromPermalink, toPermalink } from "./prediction/permalink.ts";
 import { Prefetcher } from "./prediction/prefetcher.ts";
@@ -54,7 +55,7 @@ export class PredictorApp {
 	}
 
 	start(): void {
-		this.form.onSubmit(() => void this.predict());
+		this.form.onSubmit(() => void this.submit());
 		this.form.onPositionChange(() => this.showLaunchSite());
 		this.map.onClick((position) => this.dropLaunchSite(position));
 		this.showLaunchSite();
@@ -146,6 +147,37 @@ export class PredictorApp {
 	moveLaunchSite({ latitude, longitude }: Position): void {
 		this.form.moveTo(Number(latitude.toFixed(4)), Number(longitude.toFixed(4)));
 		this.map.setLaunch(this.form.read());
+	}
+
+	/** Runs the form, unless that would only show the prediction already shown. */
+	private async submit(): Promise<void> {
+		if (!(await this.isShown(this.form.read()))) {
+			await this.predict();
+		}
+	}
+
+	/** Whether the settings and the newest forecasts are those of the prediction shown. */
+	private async isShown(settings: LaunchSettings): Promise<boolean> {
+		const shown = this.prediction;
+		if (!shown || JSON.stringify(shown.settings) !== JSON.stringify(settings)) {
+			return false;
+		}
+		try {
+			const latest = await this.client.latestDatasets();
+			return (
+				this.prediction === shown &&
+				!hasNewerForecast(
+					shown.response.params?.datasets ?? {},
+					latest,
+					settings.providers,
+				)
+			);
+		} catch (error) {
+			if (!(error instanceof ApiError)) {
+				throw error;
+			}
+			return false;
+		}
 	}
 
 	async predict(settings = this.form.read()): Promise<Prediction | null> {
