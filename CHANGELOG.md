@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.16.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.15.1...v2.16.0) (2026-12-19)
+
+
+### Features
+
+* remove crappy hints ([c005d7d](https://github.com/oliverphardman/tawhiri-batch/commit/c005d7dc6b9476f39abced459c78f3c6222847f3))
+
+
+### Fixes
+
+* restore plan-ranges ([7cde6da](https://github.com/oliverphardman/tawhiri-batch/commit/7cde6dacb7e51950cee25bbd1ea90fa25208b55d))
+
 ## [2.15.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.15.0...v2.15.1) (2026-12-19)
 
 ### Performance
