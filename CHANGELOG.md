@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.29.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.28.0...v2.29.0) (2026-12-19)
+
+
+### Features
+
+* **web:** path animation, clear flights button and fixes ([#75](https://github.com/oliverphardman/tawhiri-batch/issues/75)) ([5d55e90](https://github.com/oliverphardman/tawhiri-batch/commit/5d55e9051f93866c33f71faa0ebc9239ac15875e))
+
 ## [2.28.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.5...v2.28.0) (2026-12-19)
 
 
