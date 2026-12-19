@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.28.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.5...v2.28.0) (2026-12-19)
+
+
+### Features
+
+* **web:** move the AI prompt into the Advanced tab ([#73](https://github.com/oliverphardman/tawhiri-batch/issues/73)) ([483a2b5](https://github.com/oliverphardman/tawhiri-batch/commit/483a2b525e8fcacd5d073a8797f263890db2fe82))
+
 ## [2.27.5](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.4...v2.27.5) (2026-12-19)
 
 
