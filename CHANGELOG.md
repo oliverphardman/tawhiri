@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.19.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.18.0...v2.19.0) (2026-12-19)
+
+
+### Features
+
+* **web:** outline the fields that fail validation until they change ([2c002c9](https://github.com/oliverphardman/tawhiri-batch/commit/2c002c9e01d92a829ea20242b34f74a7185cbe89))
+
+
+### Fixes
+
+* **web:** stop the toast region flashing a scrollbar ([c24d76f](https://github.com/oliverphardman/tawhiri-batch/commit/c24d76f22106bb0060962782eef4f69c4c95a559))
+
 ## [2.18.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.17.0...v2.18.0) (2026-12-19)
 
 
