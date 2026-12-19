@@ -2,6 +2,7 @@ import type { PlanDraft, RangeDraft, WindowDraft } from "../plans/draft.ts";
 import type { Weekday } from "../api/types.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import type { LaunchForm } from "./launchForm.ts";
+import { WEEKDAYS } from "../plans/draft.ts";
 import { WINDOW_FIELDS } from "../plans/elapsedDates.ts";
 import { byId, create } from "./dom.ts";
 import type { RuleBuilder } from "./ruleBuilder.ts";
@@ -27,7 +28,7 @@ export class PlanForm {
 	private readonly target: RangeRow;
 	private readonly descent: RangeRow;
 	private readonly duration: RangeRow;
-	private readonly weekdays: Weekday[] = [];
+	private readonly weekdays: Weekday[] = [...WEEKDAYS];
 	private readonly profile = byId<HTMLSelectElement>("profile");
 
 	constructor(

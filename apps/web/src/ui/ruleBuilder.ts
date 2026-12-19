@@ -388,27 +388,42 @@ const DAY_NAMES: Record<Weekday, string> = {
 	sun: "Sun",
 };
 
-/** Day checkboxes, which change the array in place. */
+/** Day checkboxes, which change the array in place. The last day stays checked. */
 export function weekdayChecks(
 	days: Weekday[],
 	changed: () => void,
 ): HTMLElement {
+	const checks = WEEKDAYS.map((day) => ({
+		day,
+		box: create("input", {
+			type: "checkbox",
+			value: day,
+			checked: days.includes(day),
+		}),
+	}));
+	const keepOne = () => {
+		for (const { box } of checks) {
+			box.disabled = box.checked && days.length === 1;
+		}
+	};
+	for (const { day, box } of checks) {
+		box.addEventListener("change", () => {
+			const index = days.indexOf(day);
+			if (box.checked && index < 0) {
+				days.push(day);
+			} else if (!box.checked && index >= 0) {
+				days.splice(index, 1);
+			}
+			keepOne();
+			changed();
+		});
+	}
+	keepOne();
 	return create(
 		"div",
 		{ className: "weekdays", role: "group", ariaLabel: "Days of the week" },
-		WEEKDAYS.map((day) => {
-			const box = create("input", { type: "checkbox", value: day });
-			box.checked = days.includes(day);
-			box.addEventListener("change", () => {
-				const index = days.indexOf(day);
-				if (box.checked && index < 0) {
-					days.push(day);
-				} else if (!box.checked && index >= 0) {
-					days.splice(index, 1);
-				}
-				changed();
-			});
-			return create("label", { className: "check" }, [box, DAY_NAMES[day]]);
-		}),
+		checks.map(({ day, box }) =>
+			create("label", { className: "check" }, [box, DAY_NAMES[day]]),
+		),
 	);
 }

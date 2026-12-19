@@ -73,11 +73,11 @@ function windowDraft(
 		endDate: "",
 		startTime: "",
 		endTime: "",
-		weekdays: [],
+		weekdays: [...WEEKDAYS],
 		intervalMinutes: String(window.interval / 60),
 	};
 	if (!window.start_date && !window.start_time) {
-		return { ...draft, weekdays: [...(window.weekdays ?? [])] };
+		return { ...draft, weekdays: [...(window.weekdays ?? WEEKDAYS)] };
 	}
 	const utcDate = window.start_date ?? now.toISOString().slice(0, 10);
 	const startTime = clock(window.start_time ?? "00:00");
@@ -101,7 +101,7 @@ function windowDraft(
 		(Date.parse(`${utcDate}T00:00Z`) - Date.parse(`${start.date}T00:00Z`)) /
 			DAY,
 	);
-	draft.weekdays = (window.weekdays ?? []).map(
+	draft.weekdays = (window.weekdays ?? WEEKDAYS).map(
 		(day) =>
 			WEEKDAYS[
 				(WEEKDAYS.indexOf(day) - shift + WEEKDAYS.length * 2) % 7

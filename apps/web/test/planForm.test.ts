@@ -17,6 +17,18 @@ function setUp(zone = utc) {
 	return { form, rules, plan: new PlanForm(form, rules, zone, NOW) };
 }
 
+const dayBox = (day: string) =>
+	byId("plan-weekdays").querySelector<HTMLInputElement>(
+		`[value="${day}"]`,
+	) as HTMLInputElement;
+
+const toggleDay = (day: string) => dayBox(day).click();
+
+const checkedDays = () =>
+	[...byId("plan-weekdays").querySelectorAll("input")]
+		.filter((box) => box.checked)
+		.map((box) => box.value);
+
 describe("PlanForm", () => {
 	it("starts with a window of the next few days, so that no launch time has passed", () => {
 		setUp();
@@ -63,12 +75,8 @@ describe("PlanForm", () => {
 		type("plan-start-time", "10:00");
 		type("plan-end-time", "16:00");
 		type("plan-interval", "180", "change");
-		for (const day of ["mon", "wed", "thu"]) {
-			const box = byId("plan-weekdays").querySelector<HTMLInputElement>(
-				`[value="${day}"]`,
-			) as HTMLInputElement;
-			box.checked = true;
-			box.dispatchEvent(new Event("change", { bubbles: true }));
+		for (const day of ["tue", "fri", "sat", "sun"]) {
+			toggleDay(day);
 		}
 
 		expect(plan.read().window).toEqual({
@@ -79,6 +87,33 @@ describe("PlanForm", () => {
 			weekdays: ["mon", "wed", "thu"],
 			intervalMinutes: "180",
 		});
+	});
+
+	it("starts with every day checked", () => {
+		setUp();
+
+		expect(checkedDays()).toEqual([
+			"mon",
+			"tue",
+			"wed",
+			"thu",
+			"fri",
+			"sat",
+			"sun",
+		]);
+	});
+
+	it("keeps the last day checked", () => {
+		setUp();
+		for (const day of ["tue", "wed", "thu", "fri", "sat", "sun"]) {
+			toggleDay(day);
+		}
+
+		expect(checkedDays()).toEqual(["mon"]);
+		expect(dayBox("mon").disabled).toBe(true);
+
+		toggleDay("tue");
+		expect(dayBox("mon").disabled).toBe(false);
 	});
 
 	it("shows the fields each profile needs", () => {
@@ -149,10 +184,7 @@ describe("PlanForm filling and highlighting", () => {
 
 		plan.apply(filled);
 
-		const checked = [...byId("plan-weekdays").querySelectorAll("input")]
-			.filter((box) => box.checked)
-			.map((box) => box.value);
-		expect(checked).toEqual(["tue", "fri"]);
+		expect(checkedDays()).toEqual(["tue", "fri"]);
 	});
 
 	it("shows only the fields of the profile", () => {

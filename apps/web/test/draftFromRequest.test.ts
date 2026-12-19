@@ -246,6 +246,24 @@ describe("draftFromRequest", () => {
 		});
 	});
 
+	it("allows every day when the plan names none", () => {
+		const everyDay = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+		expect(
+			draftFromRequest(planRequest({ window: { interval: 7200 } }), utc, NOW)
+				.window.weekdays,
+		).toEqual(everyDay);
+		expect(
+			draftFromRequest(
+				planRequest({
+					window: { interval: 7200, start_time: "09:00" },
+				}),
+				utc,
+				NOW,
+			).window.weekdays,
+		).toEqual(everyDay);
+	});
+
 	it("takes a time with no date as today's", () => {
 		const request: PlanRequest = planRequest({
 			window: { start_time: "18:00", interval: 3600 },

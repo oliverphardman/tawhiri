@@ -74,7 +74,7 @@ function utcWeekdays(
 	weekdays: readonly Weekday[],
 	shift: number,
 ): { weekdays?: Weekday[] } {
-	if (weekdays.length === 0) {
+	if (weekdays.length === 0 || weekdays.length === WEEKDAYS.length) {
 		return {};
 	}
 	return {

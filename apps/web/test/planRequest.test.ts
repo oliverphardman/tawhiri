@@ -221,6 +221,16 @@ describe("window", () => {
 			buildWindow(window({ ...local, weekdays: days }), auckland, NOW),
 		).toMatchObject({ weekdays: ["sun", "tue", "sat"] });
 		expect(buildWindow(window(), utc, NOW)).not.toHaveProperty("weekdays");
+		expect(
+			buildWindow(
+				window({
+					...local,
+					weekdays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+				}),
+				auckland,
+				NOW,
+			),
+		).not.toHaveProperty("weekdays");
 	});
 
 	it.each([
