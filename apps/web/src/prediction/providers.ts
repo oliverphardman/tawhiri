@@ -1,7 +1,7 @@
 const PROVIDERS: Record<string, { label: string; colour: string }> = {
 	noaa: { label: "NOAA GFS", colour: "#ff6b35" },
 	ecmwf: { label: "ECMWF", colour: "#7048e8" },
-	metoffice: { label: "Met Office", colour: "#0a8f4e" },
+	metoffice: { label: "Met Office", colour: "#1971c2" },
 };
 
 export const PROVIDER_NAMES: readonly string[] = Object.keys(PROVIDERS);
