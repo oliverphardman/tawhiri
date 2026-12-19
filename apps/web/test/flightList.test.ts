@@ -16,7 +16,10 @@ beforeEach(() => {
 const rows = () => [...byId("flight-rows").querySelectorAll("li button")];
 
 function setUp() {
-	const actions = { select: vi.fn<(index: number) => void>() };
+	const actions = {
+		select: vi.fn<(index: number) => void>(),
+		clear: vi.fn<() => void>(),
+	};
 	const list = new FlightList(utc, actions);
 	return { list, actions };
 }
@@ -228,9 +231,21 @@ describe("FlightList", () => {
 		expect(document.body.classList.contains("has-flight-list")).toBe(false);
 	});
 
+	it("asks for the flights to be cleared from the trash button", () => {
+		const { list, actions } = setUp();
+		list.show(planned(0, 1));
+
+		byId("clear-flights").click();
+
+		expect(actions.clear).toHaveBeenCalledTimes(1);
+	});
+
 	it("writes the times again for another time zone", () => {
 		let zone = "UTC";
-		const list = new FlightList(new TimeZone(() => zone), { select: vi.fn() });
+		const list = new FlightList(new TimeZone(() => zone), {
+			select: vi.fn(),
+			clear: vi.fn(),
+		});
 		list.show(planned(0, 2));
 		expect(rows()[0]?.textContent).toContain("10:15");
 

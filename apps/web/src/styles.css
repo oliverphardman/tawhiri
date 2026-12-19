@@ -400,17 +400,8 @@ summary {
 	cursor: pointer;
 }
 
-footer {
-	color: var(--muted);
-	font-size: 0.85rem;
-}
-
 #datasets {
 	padding-left: 1.2rem;
-}
-
-footer {
-	margin-top: 1rem;
 }
 
 #panel-actions {
@@ -1094,6 +1085,7 @@ button.pick[aria-pressed="true"] {
 
 #flight-list h2 {
 	margin: 0 0 0.6rem;
+	padding-right: 2.2rem;
 	padding-left: 2.2rem;
 	font-size: 1rem;
 }
@@ -1106,6 +1098,21 @@ button.pick[aria-pressed="true"] {
 	width: 1.8rem;
 	border-color: transparent;
 	background: none;
+}
+
+#clear-flights {
+	position: absolute;
+	top: 0.75rem;
+	right: 0.5rem;
+	min-height: 1.8rem;
+	width: 1.8rem;
+	border-color: transparent;
+	background: none;
+}
+
+#clear-flights > svg {
+	width: 1.1rem;
+	height: 1.1rem;
 }
 
 #flight-list.collapsed #toggle-flight-list {
@@ -1359,26 +1366,6 @@ body.has-flight-list .leaflet-right {
 #assistant-prompt:focus-visible {
 	border-color: var(--ai-from);
 	outline-color: var(--ai-from);
-}
-
-#assistant-send {
-	border-color: transparent;
-	background: linear-gradient(
-		135deg,
-		var(--ai-from),
-		var(--ai-via),
-		var(--ai-to)
-	);
-	color: #fff;
-}
-
-#assistant-send:hover:not(:disabled) {
-	border-color: transparent;
-	filter: brightness(1.1);
-}
-
-#assistant-send > svg {
-	stroke: #fff;
 }
 
 #tab-advanced > svg {

@@ -152,7 +152,11 @@ export class PredictorApp {
 	/** Whether the settings and the newest forecasts are those of the prediction shown. */
 	private async isShown(settings: LaunchSettings): Promise<boolean> {
 		const shown = this.prediction;
-		if (!shown || JSON.stringify(shown.settings) !== JSON.stringify(settings)) {
+		if (
+			!this.active ||
+			!shown ||
+			JSON.stringify(shown.settings) !== JSON.stringify(settings)
+		) {
 			return false;
 		}
 		try {

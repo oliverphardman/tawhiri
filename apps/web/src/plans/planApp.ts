@@ -1,6 +1,7 @@
 import { ApiError, type PlanClient } from "../api/tawhiriClient.ts";
 import type { PlanRequest, PlanStatus } from "../api/types.ts";
 import type { FlightViewer } from "../player/flightViewer.ts";
+import { hasNewerForecast } from "../flights/freshness.ts";
 import { InvalidSettings } from "../prediction/settings.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import type { LaunchForm } from "../ui/launchForm.ts";
@@ -36,6 +37,9 @@ export class PlanApp {
 	private planned: PlannedFlights | null = null;
 	private planId: string | null = null;
 	private active = false;
+	/** The request and forecasts behind the flights shown. */
+	private shown: { request: string; datasets: Record<string, string> } | null =
+		null;
 
 	constructor(
 		private readonly client: PlanClient,
@@ -90,7 +94,33 @@ export class PlanApp {
 			this.toaster.fail(error.message);
 			return;
 		}
-		await this.run(body, null);
+		if (!(await this.isShown(body))) {
+			await this.run(body, null);
+		}
+	}
+
+	/** Whether the request and the newest forecasts are those of the flights shown. */
+	private async isShown(body: PlanRequest): Promise<boolean> {
+		const shown = this.shown;
+		if (!this.active || shown?.request !== JSON.stringify(body)) {
+			return false;
+		}
+		try {
+			const latest = await this.client.latestDatasets();
+			return (
+				this.shown === shown &&
+				!hasNewerForecast(
+					shown.datasets,
+					latest,
+					body.dataset_providers?.split(",") ?? [],
+				)
+			);
+		} catch (error) {
+			if (!(error instanceof ApiError)) {
+				throw error;
+			}
+			return false;
+		}
 	}
 
 	/** Fills in the form from a plan, and runs it unless it has dates to update. */
@@ -184,7 +214,7 @@ export class PlanApp {
 			this.writeLink(null);
 			const finished = await this.finish(status, request);
 			if (finished) {
-				await this.showSet(finished, request, flightId);
+				await this.showSet(finished, request, flightId, body);
 			}
 		} catch (error) {
 			if (!(error instanceof ApiError)) {
@@ -231,6 +261,7 @@ export class PlanApp {
 		status: PlanStatus,
 		request: number,
 		flightId: string | null,
+		body: PlanRequest | null = null,
 	): Promise<void> {
 		if (status.status === "failed" || !status.flight_set_id) {
 			this.viewer.clear();
@@ -244,6 +275,10 @@ export class PlanApp {
 		const planned = plannedFlights(set, status.request);
 		this.planned = planned;
 		this.planId = status.id;
+		this.shown = body && {
+			request: JSON.stringify(body),
+			datasets: set.datasets,
+		};
 		const matched = set.summary?.matched ?? planned.flights.length;
 		if (planned.flights.length === 0) {
 			this.viewer.clear();

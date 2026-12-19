@@ -13,6 +13,7 @@ import { formatDuration } from "./format.ts";
 
 export interface FlightListActions {
 	select(index: number): void;
+	clear(): void;
 }
 
 /** Every flight predicted together, to pick the one to look at. */
@@ -30,6 +31,7 @@ export class FlightList {
 		private readonly actions: FlightListActions,
 	) {
 		this.toggle.addEventListener("click", () => this.setOpen(!this.open));
+		byId("clear-flights").addEventListener("click", () => this.actions.clear());
 		this.rows.addEventListener("click", (event) => {
 			const row = (event.target as Element).closest<HTMLElement>(
 				"[data-index]",
