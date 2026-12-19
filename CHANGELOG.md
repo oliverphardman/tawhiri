@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.26.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.25.0...v2.26.0) (2026-12-19)
+
+
+### Features
+
+* **web:** link to the API documentation from the about dialog ([#58](https://github.com/oliverphardman/tawhiri-batch/issues/58)) ([c5c1c94](https://github.com/oliverphardman/tawhiri-batch/commit/c5c1c9489ca3655e6b04d754a5d0c83fcc98b4ac))
+
 ## [2.25.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.24.0...v2.25.0) (2026-12-19)
 
 
