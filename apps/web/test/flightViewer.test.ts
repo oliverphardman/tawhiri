@@ -176,6 +176,27 @@ describe("FlightViewer", () => {
 		expect(byId("dock").inert).toBe(false);
 	});
 
+	it("selects a flight clicked on the map, and says it was picked", () => {
+		const { viewer, map } = setUp(0, 6);
+		const picked = vi.fn();
+		viewer.onPick(picked);
+
+		map.showFlights.mock.lastCall?.[1](1);
+
+		expect(map.select).toHaveBeenLastCalledWith(1, false);
+		expect(picked).toHaveBeenCalledExactlyOnceWith(1);
+	});
+
+	it("does not call a selection from elsewhere a pick", () => {
+		const { viewer } = setUp(0, 6);
+		const picked = vi.fn();
+		viewer.onPick(picked);
+
+		viewer.select(1);
+
+		expect(picked).not.toHaveBeenCalled();
+	});
+
 	it("draws the paths out when the next prediction starts", () => {
 		const { viewer, map } = setUp(0, 6);
 

@@ -116,6 +116,7 @@ const flightList = new FlightList(zone, {
 });
 viewer.onShow((set) => flightList.show(set));
 viewer.onSelect((index) => flightList.select(index));
+viewer.onPick((index) => flightList.focus(index));
 viewer.onClear(() => flightList.clear());
 
 // Circles around the launch site follow it, and only the finder uses regions.

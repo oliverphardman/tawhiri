@@ -27,6 +27,7 @@ export class FlightViewer {
 	private time = 0;
 	private readonly shown: ((set: FlightSet) => void)[] = [];
 	private readonly selections: ((index: number) => void)[] = [];
+	private readonly picks: ((index: number) => void)[] = [];
 	private readonly cleared: (() => void)[] = [];
 
 	constructor(
@@ -69,6 +70,11 @@ export class FlightViewer {
 		this.selections.push(listener);
 	}
 
+	/** Called when a flight is chosen by clicking it on the map. */
+	onPick(listener: (index: number) => void): void {
+		this.picks.push(listener);
+	}
+
 	onClear(listener: () => void): void {
 		this.cleared.push(listener);
 	}
@@ -81,7 +87,10 @@ export class FlightViewer {
 			...attributions.map((text) => create("span", { textContent: text })),
 		);
 		this.showLegend();
-		this.map.showFlights(flights, (index) => this.select(index));
+		this.map.showFlights(flights, (index) => {
+			this.select(index);
+			this.picks.forEach((listener) => listener(index));
+		});
 		this.shown.forEach((listener) => listener(set));
 		this.choose(0, true);
 	}

@@ -59,6 +59,26 @@ describe("FlightList", () => {
 		expect(document.activeElement).toBe(second);
 	});
 
+	it("gives a flight's row the keyboard, so that the arrow keys step from it", () => {
+		const { list, actions } = setUp();
+		list.show(planned(0, 1, 2));
+		const [, second, third] = rows() as HTMLElement[];
+
+		list.focus(1);
+		expect(document.activeElement).toBe(second);
+		press("ArrowDown", second as Element);
+
+		expect(actions.select).toHaveBeenLastCalledWith(2);
+		expect(document.activeElement).toBe(third);
+	});
+
+	it("has nothing to focus for a flight that is not listed", () => {
+		const { list } = setUp();
+		list.show(planned(0, 1));
+
+		expect(() => list.focus(5)).not.toThrow();
+	});
+
 	it("stays on the first and last flights, and ignores other keys", () => {
 		const { list, actions } = setUp();
 		list.show(planned(0, 1));

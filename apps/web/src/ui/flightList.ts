@@ -61,6 +61,13 @@ export class FlightList {
 		});
 	}
 
+	/** Gives the flight's row the keyboard, so that the arrow keys step from it. */
+	focus(index: number): void {
+		this.rows
+			.querySelector<HTMLElement>(`[data-index="${index}"]`)
+			?.focus({ preventScroll: true });
+	}
+
 	clear(): void {
 		this.set = null;
 		this.panel.hidden = true;
