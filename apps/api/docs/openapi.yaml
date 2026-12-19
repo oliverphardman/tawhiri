@@ -16,7 +16,7 @@ info:
   license:
     name: GPL-3.0-or-later
     identifier: GPL-3.0-or-later
-  version: 2.27.2
+  version: 2.27.3
 paths:
   /api/v2/predictions:
     get:
