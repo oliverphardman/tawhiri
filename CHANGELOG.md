@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.25.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.24.0...v2.25.0) (2026-12-19)
+
+
+### Features
+
+* **web:** make the mobile panel a draggable bottom sheet ([#56](https://github.com/oliverphardman/tawhiri-batch/issues/56)) ([22bd51c](https://github.com/oliverphardman/tawhiri-batch/commit/22bd51c0eb115af2e16ceefc0a202affcbdf0fb1))
+
 ## [2.24.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.23.0...v2.24.0) (2026-12-19)
 
 
