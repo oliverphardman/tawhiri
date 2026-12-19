@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.27.4](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.3...v2.27.4) (2026-12-19)
+
+
+### Fixes
+
+* **infra:** let the API enable its Bedrock model through AWS Marketplace ([#68](https://github.com/oliverphardman/tawhiri-batch/issues/68)) ([0aa4ff6](https://github.com/oliverphardman/tawhiri-batch/commit/0aa4ff672a66c84be27c7e8b711f94669d7755f6))
+
 ## [2.27.3](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.2...v2.27.3) (2026-12-19)
 
 
