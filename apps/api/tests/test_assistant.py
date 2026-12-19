@@ -84,14 +84,21 @@ def test_reports_a_refusal_from_bedrock_as_unavailable():
     class Refusing:
         def converse(self, **request):
             raise ClientError(
-                {"Error": {"Code": "ThrottlingException", "Message": "Slow down"}},
+                {
+                    "Error": {
+                        "Code": "ThrottlingException",
+                        "Message": "Slow down 123456789012",
+                    }
+                },
                 "Converse",
             )
 
     instance = PlanDrafter(Refusing(), "model-id", lambda: NOW)
 
-    with pytest.raises(AssistantUnavailable, match="ThrottlingException"):
+    with pytest.raises(AssistantUnavailable, match="ThrottlingException") as raised:
         instance.draft("Launch from Reading")
+
+    assert "Slow down ************" in str(raised.value)
 
 
 def test_fails_when_the_model_does_not_submit_a_plan():
