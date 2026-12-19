@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.15.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.15.0...v2.15.1) (2026-12-19)
+
+
+### Performance
+
+* **infra:** run the API and downloader on arm64 ([#45](https://github.com/oliverphardman/tawhiri-batch/issues/45)) ([4e0a6df](https://github.com/oliverphardman/tawhiri-batch/commit/4e0a6df582e2aabd5de0e1098b28b50aea549087))
+
 ## [2.15.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.14.1...v2.15.0) (2026-12-18)
 
 
