@@ -178,7 +178,6 @@ byId("open-forecasts").addEventListener("click", () => {
 });
 
 app.start();
-map.onClick(showRegions);
 plans.start();
 const link = new URLSearchParams(window.location.search);
 const planId = link.get("plan");

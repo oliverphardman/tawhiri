@@ -57,7 +57,6 @@ export class PredictorApp {
 	start(): void {
 		this.form.onSubmit(() => void this.submit());
 		this.form.onPositionChange(() => this.showLaunchSite());
-		this.map.onClick((position) => this.dropLaunchSite(position));
 		this.showLaunchSite();
 		this.prefetcher.rebase();
 		this.form.onEdit(() => this.prefetcher.edited());
@@ -136,12 +135,6 @@ export class PredictorApp {
 
 	showLaunchSite(): void {
 		this.map.showLaunch(this.form.read());
-	}
-
-	private dropLaunchSite(position: Position): void {
-		if (!this.prediction) {
-			this.moveLaunchSite(position);
-		}
 	}
 
 	moveLaunchSite({ latitude, longitude }: Position): void {

@@ -56,7 +56,6 @@ export class PredictionMap implements PointTool {
 	private payload: L.Marker | null = null;
 	private drawing: number | null = null;
 	private leaving = false;
-	private picking = false;
 	private selected = -1;
 
 	constructor(
@@ -122,16 +121,6 @@ export class PredictionMap implements PointTool {
 		}
 	}
 
-	onClick(listener: (position: Position) => void): void {
-		this.map.on("click", (event) => {
-			if (this.regions.editing || this.picking) {
-				return;
-			}
-			const { lat, lng } = event.latlng;
-			listener({ latitude: lat, longitude: normaliseLongitude(lng) });
-		});
-	}
-
 	/** Passes on the position of each click, until the returned function is called. */
 	pick(picked: (position: Position) => void): () => void {
 		const container = this.map.getContainer();
@@ -140,12 +129,10 @@ export class PredictionMap implements PointTool {
 				latitude: event.latlng.lat,
 				longitude: normaliseLongitude(event.latlng.lng),
 			});
-		this.picking = true;
 		container.classList.add("picking");
 		this.map.on("click", click);
 		return () => {
 			this.map.off("click", click);
-			this.picking = false;
 			container.classList.remove("picking");
 		};
 	}

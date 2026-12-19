@@ -11,7 +11,7 @@ const COORDINATE_DIGITS = 4;
 const IDLE_LABEL = "Pick on map";
 const PICKING_LABEL = "Click the map";
 
-/** Lets one pair of fields at a time be filled by clicking the map. */
+/** Lets one pair of fields at a time be filled by clicking the map, once. */
 export class PointPicker {
 	private stopCurrent: (() => void) | null = null;
 	private readonly starts: (() => void)[] = [];
@@ -33,7 +33,7 @@ export class PointPicker {
 		this.stopCurrent?.();
 	}
 
-	/** A toggle that has the fields take their position from map clicks. */
+	/** A toggle that has the fields take their position from the next map click. */
 	toggle(
 		fields: readonly HTMLElement[],
 		picked: (position: Position) => void,
@@ -60,7 +60,10 @@ export class PointPicker {
 		picked: (position: Position) => void,
 	): void {
 		this.starts.forEach((listener) => listener());
-		const release = this.tool.pick(picked);
+		const release = this.tool.pick((position) => {
+			this.stop();
+			picked(position);
+		});
 		toggle.setAttribute("aria-pressed", "true");
 		setLabel(toggle, PICKING_LABEL);
 		fields.forEach((field) => field.classList.add("picking"));

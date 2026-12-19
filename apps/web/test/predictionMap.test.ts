@@ -44,23 +44,6 @@ describe("PredictionMap picking", () => {
 		expect(element.classList.contains("picking")).toBe(true);
 		stop();
 	});
-
-	it("keeps clicks from the other listeners while picking", () => {
-		const { map, click } = setUp();
-		const clicked = vi.fn();
-		map.onClick(clicked);
-
-		click(1, 2);
-		const stop = map.pick(vi.fn());
-		click(3, 4);
-		stop();
-		click(5, 6);
-
-		expect(clicked.mock.calls).toEqual([
-			[{ latitude: 1, longitude: 2 }],
-			[{ latitude: 5, longitude: 6 }],
-		]);
-	});
 });
 
 describe("PredictionMap retracting", () => {

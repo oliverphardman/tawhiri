@@ -38,17 +38,23 @@ describe("PointPicker", () => {
 		expect(s.longitude.classList.contains("picking")).toBe(true);
 	});
 
-	it("passes on every click until stopped", () => {
+	it("passes on one click, then stops until the toggle is pressed again", () => {
 		const s = setUp();
 		s.toggle.click();
 
 		s.map.click({ latitude: 1, longitude: 2 });
 		s.map.click({ latitude: 3, longitude: 4 });
 
-		expect(s.picked.mock.calls).toEqual([
-			[{ latitude: 1, longitude: 2 }],
-			[{ latitude: 3, longitude: 4 }],
-		]);
+		expect(s.picked.mock.calls).toEqual([[{ latitude: 1, longitude: 2 }]]);
+		expect(s.map.picking).toBe(false);
+		expect(s.toggle.getAttribute("aria-pressed")).toBe("false");
+		expect(s.toggle.getAttribute("aria-label")).toBe("Pick on map");
+		expect(s.latitude.classList.contains("picking")).toBe(false);
+
+		s.toggle.click();
+		s.map.click({ latitude: 5, longitude: 6 });
+
+		expect(s.picked).toHaveBeenLastCalledWith({ latitude: 5, longitude: 6 });
 	});
 
 	it("stops when the toggle is pressed again", () => {

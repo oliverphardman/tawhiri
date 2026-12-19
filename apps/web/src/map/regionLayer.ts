@@ -25,10 +25,6 @@ export class RegionLayer implements RegionTool {
 		this.editor.addTo(map);
 	}
 
-	get editing(): boolean {
-		return this.active;
-	}
-
 	show(overlays: readonly Overlay[]): void {
 		this.overlays = overlays;
 		this.shown.clearLayers();

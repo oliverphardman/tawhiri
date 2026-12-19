@@ -8,7 +8,6 @@ import type { FlightViewer } from "../src/player/flightViewer.ts";
 import { PredictorApp } from "../src/predictorApp.ts";
 import type { Prediction } from "../src/prediction/prediction.ts";
 import { byId } from "../src/ui/dom.ts";
-import type { Position } from "../src/prediction/geography.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { ResultsPanel } from "../src/ui/resultsPanel.ts";
 import { Toaster } from "../src/ui/toaster.ts";
@@ -46,7 +45,6 @@ function setUp() {
 	const map = {
 		setLaunch: vi.fn(),
 		showLaunch: vi.fn(),
-		onClick: vi.fn<(listener: (position: Position) => void) => void>(),
 	};
 	const viewer = viewerStub();
 	const clipboard = {
@@ -326,11 +324,11 @@ describe("PredictorApp", () => {
 		expect(byId<HTMLButtonElement>("open-export").disabled).toBe(true);
 	});
 
-	it("moves the launch site to where the map is clicked", () => {
+	it("moves the launch site to a picked position, forgetting the altitude and site", () => {
 		const { app, map, form } = setUp();
 		form.apply({ altitude: 120 });
 		app.start();
-		map.onClick.mock.calls[0]?.[0]({ latitude: 1.23456, longitude: 2 });
+		app.moveLaunchSite({ latitude: 1.23456, longitude: 2 });
 		expect(form.read()).toMatchObject({
 			latitude: 1.2346,
 			longitude: 2,
@@ -349,15 +347,6 @@ describe("PredictorApp", () => {
 
 		expect(form.read()).toMatchObject({ latitude: 1.2346, longitude: 2 });
 		expect(map.setLaunch).toHaveBeenCalledWith(form.read());
-	});
-
-	it("ignores map clicks while a prediction is shown", async () => {
-		const { app, map, form } = setUp();
-		app.start();
-		await app.predict();
-		map.onClick.mock.calls[0]?.[0]({ latitude: 1, longitude: 2 });
-		expect(form.read()).toMatchObject({ latitude: 52, longitude: 0 });
-		expect(map.setLaunch).not.toHaveBeenCalled();
 	});
 
 	it("runs the prediction already fetched for an edited form", async () => {

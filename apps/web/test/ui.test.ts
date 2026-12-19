@@ -32,8 +32,8 @@ describe("LaunchForm", () => {
 		map.click({ latitude: 51.5, longitude: -0.1 });
 
 		expect(picked).toHaveBeenCalledWith({ latitude: 51.5, longitude: -0.1 });
-		expect(byId("latitude").classList.contains("picking")).toBe(true);
-		expect(byId("longitude").classList.contains("picking")).toBe(true);
+		expect(byId("latitude").classList.contains("picking")).toBe(false);
+		expect(byId("longitude").classList.contains("picking")).toBe(false);
 	});
 
 	it("launches now until a time is typed, and again once it is cleared", () => {
