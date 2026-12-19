@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.27.1](https://github.com/oliverphardman/tawhiri-batch/compare/v2.27.0...v2.27.1) (2026-12-19)
+
+
+### Fixes
+
+* **api:** omit unset fields from plan drafts ([#62](https://github.com/oliverphardman/tawhiri-batch/issues/62)) ([656295e](https://github.com/oliverphardman/tawhiri-batch/commit/656295efec7d24ea5af5cd051be4c55914f0ec8d))
+
 ## [2.27.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.26.0...v2.27.0) (2026-12-19)
 
 
