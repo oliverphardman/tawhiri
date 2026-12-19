@@ -124,6 +124,9 @@
 				/>
 				<circle cx="12" cy="10.5" r="2" />
 			</symbol>
+			<symbol id="icon-trash" viewBox="0 0 24 24">
+				<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+			</symbol>
 			<symbol id="icon-list" viewBox="0 0 24 24">
 				<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
 			</symbol>
@@ -395,11 +398,6 @@
 						Saved plans
 					</button>
 				</form>
-
-				<footer>
-					Originally by Cambridge University Spaceflight. With thanks to the
-					SondeHub and Project Horus contributors.
-				</footer>
 			</div>
 
 			<div id="panel-actions">
@@ -428,6 +426,15 @@
 				aria-controls="flight-rows"
 			>
 				<svg aria-hidden="true"><use href="#icon-chevron" /></svg>
+			</button>
+			<button
+				type="button"
+				id="clear-flights"
+				class="icon"
+				aria-label="Clear flights"
+				title="Clear flights"
+			>
+				<svg aria-hidden="true"><use href="#icon-trash" /></svg>
 			</button>
 			<h2 id="flight-count"></h2>
 			<ol id="flight-rows"></ol>

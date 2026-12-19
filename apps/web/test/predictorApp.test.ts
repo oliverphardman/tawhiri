@@ -156,6 +156,48 @@ describe("PredictorApp", () => {
 			expect(viewer.show).not.toHaveBeenCalled();
 		});
 
+		it("does nothing for a flight opened from its identifier", async () => {
+			const { app, client } = setUp();
+			client.flight.mockResolvedValue(planFlight(0, { id: FIRST }));
+			await app.openLink(new URLSearchParams(`flight=${FIRST}`));
+
+			const checks = client.latestDatasets.mock.calls.length;
+			run();
+
+			await vi.waitFor(() =>
+				expect(client.latestDatasets).toHaveBeenCalledTimes(checks + 1),
+			);
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(client.predict).not.toHaveBeenCalled();
+		});
+
+		it("does nothing for a saved flight shown from storage", async () => {
+			const { app, client, saved } = setUp();
+			await app.predict();
+			saved.save("Test", app.current as Prediction);
+			const [stored] = saved.list();
+			await app.runSaved(stored as NonNullable<typeof stored>);
+
+			const checks = client.latestDatasets.mock.calls.length;
+			run();
+
+			await vi.waitFor(() =>
+				expect(client.latestDatasets).toHaveBeenCalledTimes(checks + 1),
+			);
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(client.predict).toHaveBeenCalledTimes(1);
+		});
+
+		it("runs again after the flights are cleared", async () => {
+			const { app, client, viewer } = setUp();
+			await app.predict();
+			viewer.clear();
+
+			run();
+
+			await vi.waitFor(() => expect(client.predict).toHaveBeenCalledTimes(2));
+		});
+
 		it("runs again once the settings change", async () => {
 			const { app, client } = setUp();
 			await app.predict();

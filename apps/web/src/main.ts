@@ -121,6 +121,10 @@ new AssistantPanel(
 );
 const flightList = new FlightList(zone, {
 	select: (index) => viewer.select(index),
+	clear: () => {
+		viewer.clear();
+		results.clear();
+	},
 });
 viewer.onShow((set) => flightList.show(set));
 viewer.onShow(() => sheet.collapse());
