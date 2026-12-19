@@ -4,7 +4,7 @@ variable "name" {
 }
 
 variable "domain_name" {
-  description = "Hostname the API is served on."
+  description = "Hostname the site and the API are served on."
   type        = string
 }
 
@@ -31,4 +31,19 @@ variable "function_name" {
 variable "rate_limit" {
   description = "Requests allowed from one IP address in five minutes."
   type        = number
+}
+
+variable "web_origin_domain" {
+  description = "Regional domain of the bucket that holds the site."
+  type        = string
+}
+
+variable "web_origin_access_control_id" {
+  description = "Origin access control that lets CloudFront read the bucket."
+  type        = string
+}
+
+variable "web_response_headers_policy_id" {
+  description = "Headers added to the site's responses."
+  type        = string
 }

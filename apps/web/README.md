@@ -16,7 +16,7 @@ pnpm run dev
 instead:
 
 ```sh
-VITE_API_URL=https://api.tawhiri.oliverhardman.dev/api/v2 pnpm run dev
+VITE_API_URL=https://tawhiri.oliverhardman.dev/api/v2 pnpm run dev
 ```
 
 `VITE_API_URL` is fixed when the site is built, and defaults to `/api/v2`.

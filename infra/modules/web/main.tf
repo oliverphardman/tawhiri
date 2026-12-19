@@ -38,7 +38,7 @@ data "aws_iam_policy_document" "this" {
     condition {
       test     = "StringEquals"
       variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.this.arn]
+      values   = [var.distribution_arn]
     }
   }
 
@@ -74,11 +74,6 @@ resource "aws_cloudfront_origin_access_control" "this" {
   signing_protocol                  = "sigv4"
 }
 
-# Honours the Cache-Control header each object is uploaded with.
-data "aws_cloudfront_cache_policy" "this" {
-  name = "Managed-CachingOptimized"
-}
-
 resource "aws_cloudfront_response_headers_policy" "this" {
   name = "${var.name}-web"
 
@@ -92,7 +87,7 @@ resource "aws_cloudfront_response_headers_policy" "this" {
         "font-src 'self'",
         # data: covers the blank image Leaflet swaps in for tiles it discards.
         "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com",
-        "connect-src ${var.api_origin}",
+        "connect-src 'self'",
         "base-uri 'none'",
         "form-action 'self'",
         "frame-ancestors 'none'",
@@ -118,56 +113,5 @@ resource "aws_cloudfront_response_headers_policy" "this" {
       override                   = true
       access_control_max_age_sec = 31536000
     }
-  }
-}
-
-resource "aws_cloudfront_distribution" "this" {
-  comment             = "${var.name}-web"
-  enabled             = true
-  aliases             = [var.domain_name]
-  default_root_object = "index.html"
-  is_ipv6_enabled     = true
-  http_version        = "http2and3"
-
-  origin {
-    origin_id                = "${var.name}-web"
-    domain_name              = aws_s3_bucket.this.bucket_regional_domain_name
-    origin_access_control_id = aws_cloudfront_origin_access_control.this.id
-  }
-
-  default_cache_behavior {
-    target_origin_id           = "${var.name}-web"
-    viewer_protocol_policy     = "redirect-to-https"
-    allowed_methods            = ["GET", "HEAD"]
-    cached_methods             = ["GET", "HEAD"]
-    compress                   = true
-    cache_policy_id            = data.aws_cloudfront_cache_policy.this.id
-    response_headers_policy_id = aws_cloudfront_response_headers_policy.this.id
-  }
-
-  restrictions {
-    geo_restriction {
-      restriction_type = "none"
-    }
-  }
-
-  viewer_certificate {
-    acm_certificate_arn      = var.certificate_arn
-    ssl_support_method       = "sni-only"
-    minimum_protocol_version = "TLSv1.2_2021"
-  }
-}
-
-resource "aws_route53_record" "this" {
-  for_each = toset(["A", "AAAA"])
-
-  zone_id = var.zone_id
-  name    = var.domain_name
-  type    = each.key
-
-  alias {
-    name                   = aws_cloudfront_distribution.this.domain_name
-    zone_id                = aws_cloudfront_distribution.this.hosted_zone_id
-    evaluate_target_health = false
   }
 }

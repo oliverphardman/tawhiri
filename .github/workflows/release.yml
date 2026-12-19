@@ -101,7 +101,6 @@ jobs:
       contents: read
       id-token: write
     outputs:
-      api_url: ${{ steps.outputs.outputs.api_url }}
       web_bucket: ${{ steps.outputs.outputs.web_bucket }}
     steps:
       - uses: actions/checkout@v7
@@ -133,16 +132,12 @@ jobs:
       - name: Clear the API's cache
         run: |
           aws cloudfront create-invalidation \
-            --distribution-id "$(terraform output -raw api_distribution_id)" --paths "/*"
+            --distribution-id "$(terraform output -raw distribution_id)" --paths "/api/*"
         working-directory: infra/stack
 
       - name: Read the outputs the site needs
         id: outputs
-        run: |
-          {
-            echo "api_url=$(terraform output -raw api_url)"
-            echo "web_bucket=$(terraform output -raw web_bucket)"
-          } >> "$GITHUB_OUTPUT"
+        run: echo "web_bucket=$(terraform output -raw web_bucket)" >> "$GITHUB_OUTPUT"
         working-directory: infra/stack
 
   web:
@@ -171,8 +166,6 @@ jobs:
 
       - name: Build
         run: pnpm install --frozen-lockfile && pnpm run build
-        env:
-          VITE_API_URL: ${{ needs.terraform.outputs.api_url }}
 
       - uses: aws-actions/configure-aws-credentials@v6
         with:

@@ -96,13 +96,25 @@ resource "aws_cloudfront_response_headers_policy" "this" {
   }
 }
 
-resource "aws_cloudfront_distribution" "this" {
-  comment         = var.name
-  enabled         = true
-  aliases         = [var.domain_name]
-  is_ipv6_enabled = true
-  http_version    = "http2and3"
-  web_acl_id      = aws_wafv2_web_acl.this.arn
+# Honours the Cache-Control header each object is uploaded with.
+data "aws_cloudfront_cache_policy" "web" {
+  name = "Managed-CachingOptimized"
+}
+
+resource "aws_cloudfront_distribution" "site" {
+  comment             = var.name
+  enabled             = true
+  aliases             = [var.domain_name]
+  default_root_object = "index.html"
+  is_ipv6_enabled     = true
+  http_version        = "http2and3"
+  web_acl_id          = aws_wafv2_web_acl.this.arn
+
+  origin {
+    origin_id                = "${var.name}-web"
+    domain_name              = var.web_origin_domain
+    origin_access_control_id = var.web_origin_access_control_id
+  }
 
   origin {
     origin_id                = var.name
@@ -118,6 +130,17 @@ resource "aws_cloudfront_distribution" "this" {
   }
 
   default_cache_behavior {
+    target_origin_id           = "${var.name}-web"
+    viewer_protocol_policy     = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    compress                   = true
+    cache_policy_id            = data.aws_cloudfront_cache_policy.web.id
+    response_headers_policy_id = var.web_response_headers_policy_id
+  }
+
+  ordered_cache_behavior {
+    path_pattern           = "/api/*"
     target_origin_id       = var.name
     viewer_protocol_policy = "redirect-to-https"
     # CloudFront only offers this set or the three read-only ones. The API answers the rest with 405.
@@ -147,7 +170,7 @@ resource "aws_lambda_permission" "url" {
   action                 = "lambda:InvokeFunctionUrl"
   function_name          = var.function_name
   principal              = "cloudfront.amazonaws.com"
-  source_arn             = aws_cloudfront_distribution.this.arn
+  source_arn             = aws_cloudfront_distribution.site.arn
   function_url_auth_type = "AWS_IAM"
 }
 
@@ -156,11 +179,11 @@ resource "aws_lambda_permission" "invoke" {
   action                   = "lambda:InvokeFunction"
   function_name            = var.function_name
   principal                = "cloudfront.amazonaws.com"
-  source_arn               = aws_cloudfront_distribution.this.arn
+  source_arn               = aws_cloudfront_distribution.site.arn
   invoked_via_function_url = true
 }
 
-resource "aws_route53_record" "this" {
+resource "aws_route53_record" "site" {
   for_each = toset(["A", "AAAA"])
 
   zone_id = var.zone_id
@@ -168,8 +191,8 @@ resource "aws_route53_record" "this" {
   type    = each.key
 
   alias {
-    name                   = aws_cloudfront_distribution.this.domain_name
-    zone_id                = aws_cloudfront_distribution.this.hosted_zone_id
+    name                   = aws_cloudfront_distribution.site.domain_name
+    zone_id                = aws_cloudfront_distribution.site.hosted_zone_id
     evaluate_target_health = false
   }
 }

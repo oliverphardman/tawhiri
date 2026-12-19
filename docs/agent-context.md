@@ -13,7 +13,7 @@ Tawhiri v2 predicts high altitude balloon flight paths and, on top of that, sear
 | `infra`    | Terraform: `bootstrap` (applied by hand), `stack` (applied by the release workflow), `modules` |
 | `docs`     | Cross-app docs. Per-app docs live in `apps/*/docs` (Sphinx `.rst`, PlantUML in `diagrams/`)    |
 
-Prod: API `https://api.tawhiri.oliverhardman.dev/api/v2` (docs at `/docs`), web `https://tawhiri.oliverhardman.dev`. AWS profile `tawhiri`, region `eu-west-2`. GitHub repo `oliverphardman/tawhiri-batch`.
+Prod: web `https://tawhiri.oliverhardman.dev`, API on the same host at `/api/v2` (docs at `/api/v2/docs`). AWS profile `tawhiri`, region `eu-west-2`. GitHub repo `oliverphardman/tawhiri-batch`.
 
 ## Workflow rules that matter
 
@@ -38,7 +38,7 @@ Prod: API `https://api.tawhiri.oliverhardman.dev/api/v2` (docs at `/docs`), web 
 3. The Release workflow builds images (ECR/GHCR), runs `terraform apply` on `infra/stack`, invalidates CloudFront, then builds the web app and uploads it to S3.
 4. Smoke-test prod. A bare `curl -X POST` to the API gets 403 `InvalidSignatureException` from CloudFront OAC; add `-H "x-amz-content-sha256: $(printf %s "$BODY" | sha256sum | cut -d' ' -f1)"`.
 
-Hosting: the API runs on Lambda (Lambda Web Adapter) behind CloudFront with OAC; wind tiles are in S3, filled by an hourly Fargate downloader. Plans, flight sets and flights are in DynamoDB (`tawhiri-prod-{plans,flight-sets,flights}`) with retention expiry; the plan worker is the Lambda invoking itself. Changes to the deploy role in `infra/bootstrap` must be applied by hand before the release that needs them. The parent DNS zone is in the private `oliverphardman/domains` repo, which deploys by Actions; check for running runs before a local `terraform` there. If local terraform reports an expired SSO token while the CLI works: `eval "$(aws configure export-credentials --profile tawhiri --format env)"`. CORS: `CORSMiddleware` in the app, plus a CloudFront origin request policy forwarding `Origin` and `Access-Control-Request-*`.
+Hosting: the API runs on Lambda (Lambda Web Adapter) behind the same CloudFront distribution as the site (`/api/*` behaviour) with OAC; wind tiles are in S3, filled by an hourly Fargate downloader. Plans, flight sets and flights are in DynamoDB (`tawhiri-prod-{plans,flight-sets,flights}`) with retention expiry; the plan worker is the Lambda invoking itself. Changes to the deploy role in `infra/bootstrap` must be applied by hand before the release that needs them. The parent DNS zone is in the private `oliverphardman/domains` repo, which deploys by Actions; check for running runs before a local `terraform` there. If local terraform reports an expired SSO token while the CLI works: `eval "$(aws configure export-credentials --profile tawhiri --format env)"`. CORS: `CORSMiddleware` in the app, plus a CloudFront origin request policy forwarding `Origin` and `Access-Control-Request-*`.
 
 ## Plans and rules
 

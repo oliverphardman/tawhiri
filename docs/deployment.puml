@@ -11,13 +11,12 @@ package "GitHub" {
 
 node "AWS" {
   [Route 53\ntawhiri.oliverhardman.dev] as DNS
-  [WAF rate limit] as WAF
-  [CloudFront] as CDN
+  [WAF rate limit\non /api/*] as WAF
+  [CloudFront\nsite and API] as CDN
   [ECR] as ECR
   [CloudWatch Logs] as Logs
   database "Terraform state (S3)" as State
 
-  [CloudFront\nweb client] as SiteCDN
   database "Built site (S3)" as Site
   [API\nLambda, container image] as API
   [EventBridge Scheduler\nhourly] as Schedule
@@ -28,13 +27,12 @@ node "AWS" {
   }
 }
 
-Client --> DNS : api.tawhiri.oliverhardman.dev
-Browser --> SiteCDN : https://tawhiri.oliverhardman.dev
-Browser --> CDN : predictions, from any origin
-SiteCDN --> Site : signed requests
-Client --> CDN : HTTPS
+Client --> DNS : tawhiri.oliverhardman.dev
+Browser --> CDN : site and predictions
+CDN --> Site : signed requests,\nall paths but /api/*
+Client --> CDN : HTTPS, /api/*
 CDN -- WAF
-CDN --> API : signed HTTPS to the function URL,\nunless cached
+CDN --> API : /api/*, signed HTTPS to the function URL,\nunless cached
 Ingest --> CDN : invalidates datasets/latest\non new data
 Release --> CDN : clears the cache
 API --> Data : byte ranges, read only
@@ -44,7 +42,6 @@ Ingest --> Publishers : HTTPS
 API --> Logs
 Ingest --> Logs
 CDN --> Logs : access logs
-SiteCDN --> Logs : access logs
 
 Release --> ECR : push images (OIDC role)
 Release --> State : terraform apply

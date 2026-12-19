@@ -25,10 +25,9 @@ provider "aws" {
 }
 
 locals {
-  name       = "tawhiri-${var.environment}"
-  host       = var.environment == "prod" ? "tawhiri" : "tawhiri-${var.environment}"
-  zone_name  = "${local.host}.${var.base_domain}"
-  api_domain = "api.${local.zone_name}"
+  name      = "tawhiri-${var.environment}"
+  host      = var.environment == "prod" ? "tawhiri" : "tawhiri-${var.environment}"
+  zone_name = "${local.host}.${var.base_domain}"
   images = {
     for component, repository in data.aws_ecr_repository.this :
     component => "${repository.repository_url}:${var.image_tag}"
@@ -94,68 +93,53 @@ module "ingest" {
   security_group_id = module.network.security_group_id
 }
 
-module "api_certificate" {
-  source = "../modules/certificate"
-
-  domain_name = local.api_domain
-  zone_id     = module.dns.zone_id
-}
-
-module "cdn" {
-  source = "../modules/cdn"
-
-  name            = local.name
-  domain_name     = local.api_domain
-  certificate_arn = module.api_certificate.arn
-  zone_id         = module.dns.zone_id
-  origin_domain   = module.api.url_domain
-  function_name   = module.api.function_name
-  rate_limit      = var.rate_limit
-}
-
-module "api_access_logs" {
-  source = "../modules/access_logs"
-
-  name             = "${local.name}-api"
-  distribution_arn = module.cdn.distribution_arn
-}
-
-module "web_certificate" {
+module "certificate" {
   source = "../modules/certificate"
 
   domain_name = local.zone_name
   zone_id     = module.dns.zone_id
 }
 
+module "cdn" {
+  source = "../modules/cdn"
+
+  name                           = local.name
+  domain_name                    = local.zone_name
+  certificate_arn                = module.certificate.arn
+  zone_id                        = module.dns.zone_id
+  origin_domain                  = module.api.url_domain
+  function_name                  = module.api.function_name
+  rate_limit                     = var.rate_limit
+  web_origin_domain              = module.web.bucket_domain_name
+  web_origin_access_control_id   = module.web.origin_access_control_id
+  web_response_headers_policy_id = module.web.response_headers_policy_id
+}
+
 module "web" {
   source = "../modules/web"
 
-  name            = local.name
-  domain_name     = local.zone_name
-  zone_id         = module.dns.zone_id
-  certificate_arn = module.web_certificate.arn
-  api_origin      = "https://${local.api_domain}"
+  name             = local.name
+  distribution_arn = module.cdn.distribution_arn
 }
 
-module "web_access_logs" {
+module "access_logs" {
   source = "../modules/access_logs"
 
-  name             = "${local.name}-web"
-  distribution_arn = module.web.distribution_arn
-}
-
-# The API's certificate moved out of the cdn module so the site could share the code.
-moved {
-  from = module.cdn.aws_acm_certificate.this
-  to   = module.api_certificate.aws_acm_certificate.this
+  name             = local.name
+  distribution_arn = module.cdn.distribution_arn
 }
 
 moved {
-  from = module.cdn.aws_route53_record.validation
-  to   = module.api_certificate.aws_route53_record.validation
+  from = module.web.aws_cloudfront_distribution.this
+  to   = module.cdn.aws_cloudfront_distribution.site
 }
 
 moved {
-  from = module.cdn.aws_acm_certificate_validation.this
-  to   = module.api_certificate.aws_acm_certificate_validation.this
+  from = module.web.aws_route53_record.this
+  to   = module.cdn.aws_route53_record.site
+}
+
+moved {
+  from = module.web_certificate
+  to   = module.certificate
 }

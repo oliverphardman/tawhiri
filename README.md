@@ -17,7 +17,7 @@ High altitude balloon flight path prediction.
 | [apps/web](apps/web) | The map that uses the API                      |
 
 Predictions can be made at <https://tawhiri.oliverhardman.dev>, and the API is
-served at <https://api.tawhiri.oliverhardman.dev/api/v2/docs>.
+served at <https://tawhiri.oliverhardman.dev/api/v2/docs>.
 
 ## Layout
 

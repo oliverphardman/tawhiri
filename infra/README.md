@@ -1,7 +1,7 @@
 # Infrastructure
 
-Hosts the API at `https://api.tawhiri.oliverhardman.dev` and the web client at
-`https://tawhiri.oliverhardman.dev`, in AWS account `965619007778`
+Hosts the web client at `https://tawhiri.oliverhardman.dev` and the API under
+`/api/` on the same host, in AWS account `965619007778`
 (`eu-west-2`). See the [deployment diagram](../docs/deployment.puml).
 
 | Directory    | Applied                 | Holds                                                                                        |
@@ -68,9 +68,9 @@ terraform -chdir=stack apply -var-file=environments/prod.tfvars -var image_tag=<
 
 - Logs are in CloudWatch under `/tawhiri-prod/api` and `/tawhiri-prod/ingest`.
 - CloudFront access logs, one JSON record per request, are in `us-east-1` under
-  `/aws/vendedlogs/cloudfront/tawhiri-prod-api` and `…-web`. They include client
+  `/aws/vendedlogs/cloudfront/tawhiri-prod`. They include client
   IP addresses and are kept for 30 days.
-- The API's CloudFront keeps predictions made from named dataset versions, and
+- The `/api/*` behaviour keeps predictions made from named dataset versions, and
   its other cacheable responses for an hour. The downloader invalidates the
   latest datasets when data changes, and each release clears the whole cache.
 - There are no servers to log in to or patch.
