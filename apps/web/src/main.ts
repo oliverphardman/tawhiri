@@ -9,6 +9,7 @@ import { PlanApp } from "./plans/planApp.ts";
 import { SavedPlans } from "./plans/savedPlans.ts";
 import { overlays } from "./plans/overlays.ts";
 import { FlightViewer } from "./player/flightViewer.ts";
+import { limitDates } from "./ui/forecastRange.ts";
 import { PredictorApp } from "./predictorApp.ts";
 import { PreferenceStore } from "./preferences/preferences.ts";
 import presets from "./sites/presets.json";
@@ -104,6 +105,7 @@ const picker = new PointPicker(map);
 form.addPicker(picker, (position) => app.moveLaunchSite(position));
 const rules = new RuleBuilder(map.regions, picker);
 const planForm = new PlanForm(form, rules, zone);
+limitDates(zone);
 const plans = new PlanApp(
 	tawhiri,
 	form,
@@ -180,6 +182,7 @@ new BurstDialog((ascentRate, burstAltitude, descentRate) =>
 bindOptionsDialog(preferences, () => {
 	form.showTime();
 	planForm.showZone();
+	limitDates(zone);
 	viewer.refresh();
 	flightList.refresh();
 	results.showDatasets();
