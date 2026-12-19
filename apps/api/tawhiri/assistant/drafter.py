@@ -1,7 +1,11 @@
+import logging
+
 from pydantic import ValidationError
 
 from tawhiri.errors import AssistantFailed, AssistantUnavailable
 from tawhiri.planning.plan import PlanRequest
+
+logger = logging.getLogger(__name__)
 
 TOOL_NAME = "submit_plan"
 MAX_ATTEMPTS = 2
@@ -72,18 +76,31 @@ class PlanDrafter:
         )
 
     def _converse(self, messages):
-        response = self.runtime.converse(
-            modelId=self.model,
-            system=[
-                {"text": _INSTRUCTIONS.format(today=self.clock().date().isoformat())}
-            ],
-            messages=messages,
-            toolConfig={
-                "tools": [self.tool],
-                "toolChoice": {"tool": {"name": TOOL_NAME}},
-            },
-            inferenceConfig={"maxTokens": MAX_OUTPUT_TOKENS, "temperature": 0},
-        )
+        from botocore.exceptions import BotoCoreError, ClientError
+
+        try:
+            response = self.runtime.converse(
+                modelId=self.model,
+                system=[
+                    {"text": _INSTRUCTIONS.format(today=self.clock().date().isoformat())}
+                ],
+                messages=messages,
+                toolConfig={
+                    "tools": [self.tool],
+                    "toolChoice": {"tool": {"name": TOOL_NAME}},
+                },
+                inferenceConfig={"maxTokens": MAX_OUTPUT_TOKENS, "temperature": 0},
+            )
+        except BotoCoreError as error:
+            raise AssistantUnavailable(
+                f"The planning assistant could not be reached ({type(error).__name__})."
+            ) from error
+        except ClientError as error:
+            code = error.response.get("Error", {}).get("Code", "Unknown")
+            logger.warning("Bedrock refused the request: %s", error)
+            raise AssistantUnavailable(
+                f"The planning assistant is unavailable ({code}). Try again shortly."
+            ) from error
         return response["output"]["message"]
 
 
