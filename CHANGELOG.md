@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.22.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.21.0...v2.22.0) (2026-12-19)
+
+
+### Features
+
+* **infra:** serve the API from the site's hostname ([b0a7818](https://github.com/oliverphardman/tawhiri-batch/commit/b0a78186c928e13b64c294749d326e177472f6e0))
+
 ## [2.21.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.20.0...v2.21.0) (2026-12-19)
 
 
