@@ -17,7 +17,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project     = "tawhiri"
+      Project     = "Tawhiri"
       Environment = var.environment
       ManagedBy   = "terraform"
     }
