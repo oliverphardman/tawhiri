@@ -25,6 +25,7 @@ import { mapInsets } from "./ui/layout.ts";
 import { ModeTabs } from "./ui/modeTabs.ts";
 import { bindOptionsDialog } from "./ui/optionsDialog.ts";
 import { PlanForm } from "./ui/planForm.ts";
+import { PanelSheet } from "./ui/panelSheet.ts";
 import { PlansDialog } from "./ui/plansDialog.ts";
 import { ResultsPanel } from "./ui/resultsPanel.ts";
 import { PointPicker } from "./ui/pointPicker.ts";
@@ -53,13 +54,15 @@ new ResizeObserver(() => {
 	);
 }).observe(dock);
 
+const sheet = new PanelSheet(window.matchMedia("(width <= 700px)"));
+
 const mapElement = byId("map");
 const map = new PredictionMap(
 	mapElement,
 	() =>
 		mapInsets(
 			mapElement.getBoundingClientRect(),
-			byId("panel").getBoundingClientRect(),
+			sheet.bounds,
 			dock.getBoundingClientRect(),
 			byId("flight-list").getBoundingClientRect(),
 		),
@@ -115,6 +118,7 @@ const flightList = new FlightList(zone, {
 	select: (index) => viewer.select(index),
 });
 viewer.onShow((set) => flightList.show(set));
+viewer.onShow(() => sheet.collapse());
 viewer.onSelect((index) => flightList.select(index));
 viewer.onPick((index) => flightList.focus(index));
 viewer.onClear(() => flightList.clear());
