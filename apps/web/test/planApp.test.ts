@@ -37,11 +37,15 @@ function setUp(overrides: Partial<Record<keyof PlanClient, unknown>> = {}) {
 			planResponse(planFlight(2), planFlight(0)),
 		),
 		flight: vi.fn<PlanClient["flight"]>(),
+		latestDatasets: vi.fn<PlanClient["latestDatasets"]>(async () => [
+			dataset("2026-05-01T06:00:00Z"),
+		]),
 		...overrides,
 	} as PlanClient & {
 		createPlan: ReturnType<typeof vi.fn<PlanClient["createPlan"]>>;
 		plan: ReturnType<typeof vi.fn<PlanClient["plan"]>>;
 		flightSet: ReturnType<typeof vi.fn<PlanClient["flightSet"]>>;
+		latestDatasets: ReturnType<typeof vi.fn<PlanClient["latestDatasets"]>>;
 	};
 	const form = new LaunchForm(utc);
 	form.setPosition(52.2, 0.1, null);
@@ -67,6 +71,15 @@ function setUp(overrides: Partial<Record<keyof PlanClient, unknown>> = {}) {
 	form.setMode("advanced");
 	return { app, client, form, plan, rules, viewer, tabs, history, sleep };
 }
+
+const dataset = (run: string) => ({
+	provider: "noaa",
+	dataset: run,
+	version: run,
+	forecast_start: "",
+	forecast_end: "",
+	stale: false,
+});
 
 const toasts = (kind: string) =>
 	[...byId("toasts").querySelectorAll(`.toast.${kind} p`)].map(
@@ -128,6 +141,51 @@ describe("PlanApp searching", () => {
 		await settle();
 
 		expect(client.createPlan).toHaveBeenCalledTimes(1);
+	});
+
+	describe("searching for flights that are already shown", () => {
+		const searchTwice = async (
+			app: ReturnType<typeof setUp>,
+			change?: () => void,
+		) => {
+			submit();
+			await settle();
+			app.client.latestDatasets.mockClear();
+			change?.();
+			submit();
+			await settle();
+		};
+
+		it("does nothing when neither the plan nor the forecast changed", async () => {
+			const context = setUp();
+			await searchTwice(context);
+			expect(context.client.latestDatasets).toHaveBeenCalledTimes(1);
+			expect(context.client.createPlan).toHaveBeenCalledTimes(1);
+		});
+
+		it("searches again once the plan changes", async () => {
+			const context = setUp();
+			await searchTwice(context, () => type("plan-ascent-min", "4", "input"));
+			expect(context.client.createPlan).toHaveBeenCalledTimes(2);
+		});
+
+		it("searches again once a newer forecast is out", async () => {
+			const context = setUp();
+			await searchTwice(context, () =>
+				context.client.latestDatasets.mockResolvedValue([
+					dataset("2026-05-01T12:00:00Z"),
+				]),
+			);
+			expect(context.client.createPlan).toHaveBeenCalledTimes(2);
+		});
+
+		it("searches again when the forecasts cannot be checked", async () => {
+			const context = setUp();
+			await searchTwice(context, () =>
+				context.client.latestDatasets.mockRejectedValue(new ApiError("Down")),
+			);
+			expect(context.client.createPlan).toHaveBeenCalledTimes(2);
+		});
 	});
 
 	it("sends the launch, the ranges and the window", async () => {

@@ -26,7 +26,12 @@ export type PredictionClient = Pick<
 
 export type PlanClient = Pick<
 	TawhiriClient,
-	"createPlan" | "draftPlan" | "plan" | "flightSet" | "flight"
+	| "createPlan"
+	| "draftPlan"
+	| "plan"
+	| "flightSet"
+	| "flight"
+	| "latestDatasets"
 >;
 
 export class TawhiriClient {
