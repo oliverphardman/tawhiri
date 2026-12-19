@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.20.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.19.0...v2.20.0) (2026-12-19)
+
+
+### Features
+
+* **web:** link to the source on GitHub in place of collapsing the panel ([7ed4956](https://github.com/oliverphardman/tawhiri-batch/commit/7ed495657a2056e43fa5fad8208da9b0263371cf))
+* **web:** step through the flight list with the up and down keys ([790c9cd](https://github.com/oliverphardman/tawhiri-batch/commit/790c9cd688a8a1b16aa078825b86ad4caf5fc97b))
+
 ## [2.19.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.18.0...v2.19.0) (2026-12-19)
 
 
