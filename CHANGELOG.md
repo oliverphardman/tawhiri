@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.18.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.17.0...v2.18.0) (2026-12-19)
+
+
+### Features
+
+* **web:** choose how often and for how long to predict in simple mode ([cbbe95f](https://github.com/oliverphardman/tawhiri-batch/commit/cbbe95fe89884e956d1df731a8a1b7f74357123f))
+* **web:** show vertical and horizontal speed while a flight plays ([88750a3](https://github.com/oliverphardman/tawhiri-batch/commit/88750a3da7895474946303d1bd17b61ee88292de))
+
+
+### Fixes
+
+* **web:** do nothing when running a prediction that is already shown ([2e118cc](https://github.com/oliverphardman/tawhiri-batch/commit/2e118cc6c8d0a9cc52a38705eb83e0ca7cd56f34))
+* **web:** stop the toast region flashing a scrollbar ([df61fc5](https://github.com/oliverphardman/tawhiri-batch/commit/df61fc5d5deb927233d6bf1296f96aaeadd3ee12))
+
 ## [2.17.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.16.0...v2.17.0) (2026-12-19)
 
 
