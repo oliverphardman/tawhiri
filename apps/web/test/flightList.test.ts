@@ -28,7 +28,49 @@ function planned(...hours: number[]) {
 	);
 }
 
+function press(key: string, target: Element): KeyboardEvent {
+	const event = new KeyboardEvent("keydown", {
+		key,
+		bubbles: true,
+		cancelable: true,
+	});
+	target.dispatchEvent(event);
+	return event;
+}
+
 describe("FlightList", () => {
+	it("selects the neighbouring flight with the up and down keys", () => {
+		const { list, actions } = setUp();
+		list.show(planned(0, 1, 2));
+		const [first, second, third] = rows() as HTMLElement[];
+
+		first?.focus();
+		const down = press("ArrowDown", first as Element);
+		expect(actions.select).toHaveBeenLastCalledWith(1);
+		expect(document.activeElement).toBe(second);
+		expect(down.defaultPrevented).toBe(true);
+
+		press("ArrowDown", second as Element);
+		expect(actions.select).toHaveBeenLastCalledWith(2);
+		expect(document.activeElement).toBe(third);
+
+		press("ArrowUp", third as Element);
+		expect(actions.select).toHaveBeenLastCalledWith(1);
+		expect(document.activeElement).toBe(second);
+	});
+
+	it("stays on the first and last flights, and ignores other keys", () => {
+		const { list, actions } = setUp();
+		list.show(planned(0, 1));
+		const [first, last] = rows() as HTMLElement[];
+
+		press("ArrowUp", first as Element);
+		press("ArrowDown", last as Element);
+		press("Enter", first as Element);
+
+		expect(actions.select).not.toHaveBeenCalled();
+	});
+
 	it("is hidden until there are flights to choose between", () => {
 		const { list } = setUp();
 		expect(byId("flight-list").hidden).toBe(true);

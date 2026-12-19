@@ -38,6 +38,7 @@ export class FlightList {
 				this.actions.select(Number(row.dataset.index));
 			}
 		});
+		this.rows.addEventListener("keydown", (event) => this.step(event));
 	}
 
 	/** Lists the flights, unless there is only one and nothing to say about it. */
@@ -70,6 +71,24 @@ export class FlightList {
 	/** Writes the times out again, after the time zone changes. */
 	refresh(): void {
 		this.render();
+	}
+
+	/** Moves to the flight above or below the focused one. */
+	private step(event: KeyboardEvent): void {
+		const direction = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+		const row = (event.target as Element).closest<HTMLElement>("[data-index]");
+		if (!direction || !row) {
+			return;
+		}
+		event.preventDefault();
+		const next = Number(row.dataset.index) + direction;
+		const button = this.rows.querySelector<HTMLElement>(
+			`[data-index="${next}"]`,
+		);
+		if (button) {
+			this.actions.select(next);
+			button.focus();
+		}
 	}
 
 	private setOpen(open: boolean): void {
