@@ -13,6 +13,7 @@ describe("permalinks", () => {
 		settings({ pointSeconds: 30 }),
 		settings({ frequency: "6_hour", windowDays: 3 }),
 		settings({ frequency: "2_hour", windowDays: 7 }),
+		settings({ frequency: "daily", windowDays: 14 }),
 	])("round trip", (original) => {
 		const restored = fromPermalink(toPermalink(original));
 		expect({ ...settings(), ...restored }).toEqual({

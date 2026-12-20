@@ -24,7 +24,7 @@ const OSM_ATTRIBUTION =
 	'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const DRAW_MILLISECONDS = 1400;
 const SELECTED: L.PathOptions = { color: "#ff6b35", weight: 4, opacity: 1 };
-const DESELECTED = { weight: 3, opacity: 0.25 };
+const DESELECTED = { weight: 3, opacity: 0.4 };
 const HOVERED: ShadowOptions = { weight: 4, opacity: 0.9, shadow: true };
 /** Flights starting this close together are the same launch. */
 const SAME_LAUNCH_MILLISECONDS = 60_000;
