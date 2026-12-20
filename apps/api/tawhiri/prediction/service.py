@@ -95,7 +95,7 @@ class PredictionService:
                 origin.longitude % 360.0,
                 origin.altitude,
                 job.profile.stages(wind, self._elevation),
-                dt=job.profile.time_step,
+                dt=job.profile.time_step(job.interval),
             )
         except RangeError as error:
             message = _COVERAGE_MESSAGES.get(
