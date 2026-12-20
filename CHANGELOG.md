@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.33.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.32.0...v2.33.0) (2026-12-20)
+
+
+### Features
+
+* **api:** test a then condition at the launch or landing point ([#87](https://github.com/oliverphardman/tawhiri-batch/issues/87)) ([daa3fc6](https://github.com/oliverphardman/tawhiri-batch/commit/daa3fc609d4bd699d6d3dbf039f727028fbc6b39))
+
 ## [2.32.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.31.1...v2.32.0) (2026-12-19)
 
 
