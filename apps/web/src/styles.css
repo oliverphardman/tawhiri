@@ -1253,7 +1253,7 @@ body.has-flight-list .leaflet-right {
 		height: 50%;
 		border-width: 1px;
 		border-radius: 14px 14px 0 0;
-		transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+		transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	#panel.dragging {
@@ -1287,6 +1287,7 @@ body.has-flight-list .leaflet-right {
 
 	#panel-header {
 		padding-block: 0 0.4rem;
+		touch-action: none;
 	}
 
 	#panel-actions {
@@ -1309,7 +1310,7 @@ body.has-flight-list .leaflet-right {
 		max-width: 70%;
 		transition:
 			transform 0.25s ease-out,
-			bottom 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+			bottom 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	:root:has(#panel.dragging) #flight-list {
