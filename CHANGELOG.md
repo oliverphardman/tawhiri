@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.37.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.36.0...v2.37.0) (2026-12-20)
+
+
+### Features
+
+* add MCP server ([#97](https://github.com/oliverphardman/tawhiri-batch/issues/97)) ([d384ced](https://github.com/oliverphardman/tawhiri-batch/commit/d384ced9567f1ab42baaee107c776145119cb533))
+* **api:** step the solver no further than the trajectory interval ([#105](https://github.com/oliverphardman/tawhiri-batch/issues/105)) ([8af51c8](https://github.com/oliverphardman/tawhiri-batch/commit/8af51c832bed170cea5276ad2db02701650886bc))
+
 ## [2.36.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.35.0...v2.36.0) (2026-12-20)
 
 
