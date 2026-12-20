@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.38.0](https://github.com/oliverphardman/tawhiri/compare/v2.37.0...v2.38.0) (2026-12-20)
+
+
+### Features
+
+* agent discovery files, MCP docs and 404 fix ([#108](https://github.com/oliverphardman/tawhiri/issues/108)) ([0eca4a6](https://github.com/oliverphardman/tawhiri/commit/0eca4a634ea84ecfd123f605ad814c3e5ce52106))
+* **web:** drag the payload along the path ([#110](https://github.com/oliverphardman/tawhiri/issues/110)) ([c58d4f2](https://github.com/oliverphardman/tawhiri/commit/c58d4f29f72bc77fdd7552cbbd0c022947ef73ad))
+* **web:** fade deselected paths less and allow a 14 day window ([#109](https://github.com/oliverphardman/tawhiri/issues/109)) ([73c1511](https://github.com/oliverphardman/tawhiri/commit/73c1511c2cb377a69dc0321daeb7e193e9d97ffa))
+
 ## [2.37.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.36.0...v2.37.0) (2026-12-20)
 
 
