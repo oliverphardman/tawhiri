@@ -112,7 +112,7 @@ export function windowDraft(
 
 function ruleDraft(rule: ApiRule): RuleDraft {
 	return {
-		conditions: rule.if.map(conditionDraft),
+		conditions: (rule.if ?? []).map(conditionDraft),
 		requirements: rule.then.map(conditionDraft),
 	};
 }

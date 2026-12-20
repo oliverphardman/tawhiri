@@ -99,6 +99,17 @@ describe("LaunchForm", () => {
 		expect(changed).toHaveBeenCalledTimes(2);
 	});
 
+	it("selects the site an applied position matches, or Other", () => {
+		const form = new LaunchForm(utc);
+		form.setSites([{ name: "Field", latitude: 5, longitude: 6, altitude: 70 }]);
+
+		form.apply({ latitude: 5, longitude: 6 });
+		expect(input("site").value).toBe("0");
+
+		form.apply({ latitude: 7, longitude: 8 });
+		expect(input("site").value).toBe("");
+	});
+
 	it("clears what a flight leaves unset", () => {
 		const form = new LaunchForm(utc);
 		form.apply({ altitude: 5, providers: ["ecmwf"], pointSeconds: 30 });

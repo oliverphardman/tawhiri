@@ -85,6 +85,16 @@ describe("patchDraft", () => {
 		).toHaveLength(1);
 	});
 
+	it("takes a rule the API sent without an if", () => {
+		const rule = {
+			then: [{ parameter: "stage", comparator: "eq", value: "ascent" }],
+		};
+
+		expect(patched({ rules: [rule] }).rules).toEqual([
+			{ conditions: [], requirements: [expect.anything()] },
+		]);
+	});
+
 	it("changes only the interval when the window dates are not mentioned", () => {
 		expect(patched({ window: { interval: 1800 } }).window).toEqual({
 			...current.window,

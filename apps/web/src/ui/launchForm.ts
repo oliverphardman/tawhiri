@@ -121,8 +121,12 @@ export class LaunchForm {
 			),
 			create("option", { value: "", textContent: "Other" }),
 		);
+		this.selectSiteAtPosition();
+	}
+
+	private selectSiteAtPosition(): void {
 		const { latitude, longitude } = this.read();
-		const current = sites.findIndex(
+		const current = this.sites.findIndex(
 			(site) => site.latitude === latitude && site.longitude === longitude,
 		);
 		this.site.value = current < 0 ? "" : String(current);
@@ -177,6 +181,7 @@ export class LaunchForm {
 					value === null || Number.isNaN(value) ? "" : String(value);
 			}
 		}
+		this.selectSiteAtPosition();
 		if (settings.providers) {
 			this.providers.set(settings.providers);
 		}
