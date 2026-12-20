@@ -235,6 +235,12 @@ def test_max_results_truncates_but_matched_still_counts_everything(client):
     body = search(client, max_results=2).json()
     assert len(body["flights"]) == 2
     assert body["summary"]["matched"] == 4
+    assert any("best 2 of 4 matching flights" in w for w in body["warnings"])
+
+
+def test_no_truncation_warning_when_every_match_is_shown(client):
+    body = search(client, max_results=4).json()
+    assert not any("matching flights" in w for w in body["warnings"])
 
 
 def test_the_float_profile_floats_for_the_duration(client):

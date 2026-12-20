@@ -107,6 +107,11 @@ class PlanService:
             key=lambda flight: (flight.adjustment, flight.evaluation.commencement),
         )
         shown = planned[: request.max_results]
+        if len(planned) > len(shown):
+            warnings.append(
+                f"Only the best {len(shown)} of {len(planned)} matching flights are "
+                "shown. Narrow the window or the parameter ranges to see the rest."
+            )
         flight_warnings = (
             warning
             for flight in shown

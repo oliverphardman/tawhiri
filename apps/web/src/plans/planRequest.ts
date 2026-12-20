@@ -25,7 +25,7 @@ import { buildWindow } from "./window.ts";
 
 export const MAX_RULES = 10;
 export const MAX_CONDITIONS = 10;
-export const MAX_RESULTS = 50;
+export const MAX_RESULTS = 200;
 const MIN_POLYGON_VERTICES = 3;
 const SECONDS_PER_HOUR = 3600;
 const CLOCK_TIME = /^([01]?\d|2[0-3]):[0-5]\d$/;
