@@ -22,4 +22,12 @@ loop each animation frame, until the far end
   Viewer -> Timeline : move the playhead
   Viewer -> Map : move the balloon or parachute
 end
+
+User -> Map : drag the payload
+Map -> Viewer : onPayloadDrag(time of the nearest point on the path)
+note right: Flight.timeNearest projects onto the path in screen space
+Viewer -> Playback : pause(), seek(time)
+Playback -> Viewer : time
+Viewer -> Timeline : move the playhead
+Viewer -> Map : snap the payload to the path
 @enduml
