@@ -11,6 +11,7 @@ export function isTheme(value: unknown): value is Theme {
 export interface Preferences {
 	animate: boolean;
 	follow: boolean;
+	mutedNotices: readonly string[];
 	playbackSpeed: number;
 	theme: Theme;
 	/** Null follows the device's time zone. */
@@ -27,10 +28,12 @@ export class PreferenceStore {
 	constructor(
 		private readonly storage: Storage,
 		reducedMotion: boolean,
+		touchDevice = false,
 	) {
 		this.values = {
 			animate: !reducedMotion,
-			follow: false,
+			follow: touchDevice,
+			mutedNotices: [],
 			playbackSpeed: 1,
 			theme: "system",
 			timeZone: null,
@@ -57,7 +60,7 @@ export class PreferenceStore {
 	private stored(): Partial<Preferences> {
 		try {
 			const stored: unknown = JSON.parse(this.storage.getItem(KEY) ?? "{}");
-			const { playbackSpeed, theme, timeZone, ...flags } =
+			const { mutedNotices, playbackSpeed, theme, timeZone, ...flags } =
 				stored as Partial<Preferences>;
 			return {
 				...Object.fromEntries(
@@ -65,6 +68,11 @@ export class PreferenceStore {
 						([, value]) => typeof value === "boolean",
 					),
 				),
+				...(Array.isArray(mutedNotices) && {
+					mutedNotices: mutedNotices.filter(
+						(kind): kind is string => typeof kind === "string",
+					),
+				}),
 				...((PLAYBACK_SPEEDS as readonly unknown[]).includes(playbackSpeed) && {
 					playbackSpeed,
 				}),

@@ -101,6 +101,7 @@ export class PredictorApp {
 		if (passed) {
 			this.toaster.inform(
 				"The linked launch time has passed, so this launches now.",
+				"link-passed",
 			);
 		}
 	}
@@ -242,13 +243,13 @@ export class PredictorApp {
 			this.prefetcher.ran(recall.settings);
 			this.writeLink(recall.settings);
 			if (this.show(recall.prediction)) {
-				this.toaster.inform(recall.notice);
+				this.toaster.inform(recall.notice, "recalled-flight");
 			}
 			return;
 		}
 		const prediction = await this.predict(recall.settings);
 		if (prediction) {
-			this.toaster.inform(recall.notice);
+			this.toaster.inform(recall.notice, "recalled-flight");
 			this.remember(flight.name, prediction);
 		}
 	}

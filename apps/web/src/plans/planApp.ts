@@ -324,6 +324,7 @@ export class PlanApp {
 				shown < matched
 					? `Showing ${shown} of ${matched} flights that satisfy the rules.`
 					: `Found ${shown} ${shown === 1 ? "flight" : "flights"} that ${shown === 1 ? "satisfies" : "satisfy"} the rules.`,
+				"found-flights",
 			);
 		}
 		for (const warning of set.warnings) {

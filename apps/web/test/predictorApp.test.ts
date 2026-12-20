@@ -7,6 +7,7 @@ import type { PredictionMap } from "../src/map/predictionMap.ts";
 import type { FlightViewer } from "../src/player/flightViewer.ts";
 import { PredictorApp } from "../src/predictorApp.ts";
 import type { Prediction } from "../src/prediction/prediction.ts";
+import { PreferenceStore } from "../src/preferences/preferences.ts";
 import { byId } from "../src/ui/dom.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { ResultsPanel } from "../src/ui/resultsPanel.ts";
@@ -60,7 +61,10 @@ function setUp() {
 		client as unknown as TawhiriClient,
 		form,
 		new ResultsPanel(utc),
-		new Toaster(byId("toasts")),
+		new Toaster(
+			byId("toasts"),
+			new PreferenceStore(window.localStorage, false),
+		),
 		viewer as unknown as FlightViewer,
 		map as unknown as PredictionMap,
 		saved,
