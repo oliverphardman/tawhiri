@@ -14,6 +14,7 @@ from tawhiri.api import records as render
 from tawhiri.api.handlers import PredictionHandler
 from tawhiri.api.query import ElevationQuery, PredictionQuery
 from tawhiri.api.renderers import RENDERERS
+from tawhiri.api.request_log import RequestLogMiddleware
 from tawhiri.api.schemas import (
     DatasetResponse,
     DraftRequest,
@@ -42,6 +43,7 @@ from tawhiri.storage import open_store
 from tawhiri.wind import WindCatalogue
 
 _PREFIX = "/api/v2"
+_RUN_PLAN_PATH = f"{_PREFIX}/internal/plans/run"
 _PROBLEMS = {
     400: "Invalid parameters",
     404: "Not found",
@@ -153,6 +155,7 @@ def create_app(
         redoc_url=None,
     )
     app.add_middleware(GZipMiddleware, compresslevel=5)
+    app.add_middleware(RequestLogMiddleware, skip_paths=[_RUN_PLAN_PATH])
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -259,7 +262,7 @@ def create_app(
         return render.render_flight(saved.flight(str(flight_id)))
 
     # Reached by the function invoking itself, not through the distribution.
-    @app.post(f"{_PREFIX}/internal/plans/run", include_in_schema=False)
+    @app.post(_RUN_PLAN_PATH, include_in_schema=False)
     def run_plan(work: WorkRequest):
         jobs.run(work.plan_id, work.token)
         return Response(status_code=204)

@@ -15,6 +15,8 @@ participant Renderer
 database "BlobStore\n(directory or S3)" as Blobs
 
 Client -> Route : query string
+note right: RequestLogMiddleware first logs the method, path,
+params, POST body and CloudFront-Viewer-Address IP
 Route -> PredictionQuery : validate
 alt a parameter is invalid or unknown
   Route --> Client : 400 problem+json
