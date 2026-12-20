@@ -1111,7 +1111,7 @@ button.pick[aria-pressed="true"] {
 
 #flight-list h2 {
 	margin: 0 0 0.6rem;
-	padding-right: 2.2rem;
+	padding-right: 4.2rem;
 	padding-left: 2.2rem;
 	font-size: 1rem;
 }
@@ -1126,6 +1126,7 @@ button.pick[aria-pressed="true"] {
 	background: none;
 }
 
+#sort-flights,
 #clear-flights {
 	position: absolute;
 	top: 0.75rem;
@@ -1136,6 +1137,15 @@ button.pick[aria-pressed="true"] {
 	background: none;
 }
 
+#sort-flights {
+	right: 2.5rem;
+}
+
+#flight-order {
+	margin-bottom: 0.6rem;
+}
+
+#sort-flights > svg,
 #clear-flights > svg {
 	width: 1.1rem;
 	height: 1.1rem;

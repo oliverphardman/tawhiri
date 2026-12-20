@@ -37,6 +37,8 @@ import {
 const QUANTIFIERS: readonly Choice<Quantifier>[] = [
 	["all", "At every point"],
 	["any", "At some point"],
+	["launch", "At the take-off point"],
+	["landing", "At the landing point"],
 ];
 
 const JOINS: readonly Choice<Join>[] = [

@@ -252,6 +252,21 @@ def test_quantifier_overrides_the_default(track):
     assert evaluate(track, "all", quantifier="any", **fields).holds
 
 
+@pytest.mark.parametrize(
+    ("quantifier", "holds"),
+    [("launch", True), ("landing", False)],
+)
+def test_quantifier_may_name_the_launch_or_landing_point(track, quantifier, holds):
+    outcome = evaluate(
+        track,
+        parameter="elapsed_time",
+        comparator="lt",
+        value=60,
+        quantifier=quantifier,
+    )
+    assert outcome.holds is holds
+
+
 def test_all_reports_the_worst_shortfall_and_any_the_best(track):
     fields = {"parameter": "altitude", "comparator": "lte", "value": 20_000}
     assert evaluate(track, "all", **fields).shortfall == pytest.approx(10.1)

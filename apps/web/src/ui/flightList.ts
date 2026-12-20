@@ -9,6 +9,14 @@ import {
 import { providerLabel } from "../prediction/providers.ts";
 import type { TimeZone } from "../time/timeZone.ts";
 import { byId, create } from "./dom.ts";
+import {
+	DEFAULT_ORDER,
+	ORDER_OPTIONS,
+	orderedIndices,
+	orderValue,
+	parseOrder,
+	type FlightOrder,
+} from "./flightOrder.ts";
 import { formatDuration } from "./format.ts";
 
 export interface FlightListActions {
@@ -22,6 +30,9 @@ export class FlightList {
 	private readonly rows = byId("flight-rows");
 	private readonly summary = byId("flight-count");
 	private readonly toggle = byId<HTMLButtonElement>("toggle-flight-list");
+	private readonly sortToggle = byId<HTMLButtonElement>("sort-flights");
+	private readonly sortField = byId<HTMLSelectElement>("flight-order");
+	private order: FlightOrder = DEFAULT_ORDER;
 	private set: FlightSet | null = null;
 	private selected = 0;
 	private open = true;
@@ -32,6 +43,21 @@ export class FlightList {
 	) {
 		this.toggle.addEventListener("click", () => this.setOpen(!this.open));
 		byId("clear-flights").addEventListener("click", () => this.actions.clear());
+		this.sortField.replaceChildren(
+			...ORDER_OPTIONS.map(({ value, label }) =>
+				create("option", { value, textContent: label }),
+			),
+		);
+		this.sortField.value = orderValue(this.order);
+		this.sortToggle.addEventListener("click", () => {
+			const expanded = this.sortField.hidden;
+			this.sortField.hidden = !expanded;
+			this.sortToggle.setAttribute("aria-expanded", String(expanded));
+		});
+		this.sortField.addEventListener("change", () => {
+			this.order = parseOrder(this.sortField.value);
+			this.render();
+		});
 		this.rows.addEventListener("click", (event) => {
 			const row = (event.target as Element).closest<HTMLElement>(
 				"[data-index]",
@@ -54,8 +80,9 @@ export class FlightList {
 
 	select(index: number): void {
 		this.selected = index;
-		this.rows.querySelectorAll("li").forEach((row, position) => {
-			const current = position === index;
+		this.rows.querySelectorAll("li").forEach((row) => {
+			const current =
+				Number(row.firstElementChild?.getAttribute("data-index")) === index;
 			row.firstElementChild?.setAttribute("aria-current", String(current));
 			if (current) {
 				row.scrollIntoView?.({ block: "nearest" });
@@ -82,7 +109,7 @@ export class FlightList {
 		this.render();
 	}
 
-	/** Moves to the flight above or below the focused one. */
+	/** Moves to the flight listed above or below the focused one. */
 	private step(event: KeyboardEvent): void {
 		const direction = { ArrowUp: -1, ArrowDown: 1 }[event.key];
 		const row = (event.target as Element).closest<HTMLElement>("[data-index]");
@@ -90,13 +117,12 @@ export class FlightList {
 			return;
 		}
 		event.preventDefault();
-		const next = Number(row.dataset.index) + direction;
-		const button = this.rows.querySelector<HTMLElement>(
-			`[data-index="${next}"]`,
-		);
-		if (button) {
-			this.actions.select(next);
-			button.focus();
+		const neighbour = row.parentElement?.[
+			direction < 0 ? "previousElementSibling" : "nextElementSibling"
+		]?.firstElementChild as HTMLElement | undefined;
+		if (neighbour) {
+			this.actions.select(Number(neighbour.dataset.index));
+			neighbour.focus();
 		}
 	}
 
@@ -121,8 +147,13 @@ export class FlightList {
 		const count = set.flights.length;
 		this.summary.textContent = `${count} ${count === 1 ? "flight" : "flights"}`;
 		this.rows.replaceChildren(
-			...set.flights.map((flight, index) =>
-				this.row(flight, index, count, set.notes?.[index]),
+			...orderedIndices(set.flights, this.order).map((index) =>
+				this.row(
+					set.flights[index] as Flight,
+					index,
+					count,
+					set.notes?.[index],
+				),
 			),
 		);
 		this.select(this.selected);

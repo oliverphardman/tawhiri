@@ -16,7 +16,7 @@ info:
   license:
     name: GPL-3.0-or-later
     identifier: GPL-3.0-or-later
-  version: 2.32.0
+  version: 2.34.0
 paths:
   /api/v2/predictions:
     get:
@@ -676,12 +676,15 @@ components:
               enum:
                 - all
                 - any
+                - launch
+                - landing
             - type: 'null'
           title: Quantifier
           description: >-
             In a then, whether the test must hold at every point where the if
-            holds (all, the default) or at some point (any). Not allowed in an
-            if, which is tested at each point.
+            holds (all, the default), at some point (any), or at the launch or
+            landing point alone. Not allowed in an if, which is tested at each
+            point.
         join:
           type: string
           enum:

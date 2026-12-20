@@ -31,7 +31,7 @@ package planning {
     reference
     target : proximity target
     join : and | or
-    quantifier : all | any
+    quantifier : all | any | launch | landing
     at(sample, track)
     evaluate(track, samples)
   }
