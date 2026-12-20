@@ -42,6 +42,23 @@ data "aws_iam_policy_document" "this" {
     }
   }
 
+  # Without ListBucket, S3 answers a missing key with 403 instead of 404.
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.this.arn]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [var.distribution_arn]
+    }
+  }
+
   statement {
     effect    = "Deny"
     actions   = ["s3:*"]
