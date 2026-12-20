@@ -136,6 +136,9 @@
 			<symbol id="icon-trash" viewBox="0 0 24 24">
 				<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
 			</symbol>
+			<symbol id="icon-sort" viewBox="0 0 24 24">
+				<path d="M4 7h16M7 12h10M10 17h4" />
+			</symbol>
 			<symbol id="icon-list" viewBox="0 0 24 24">
 				<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
 			</symbol>
@@ -445,7 +448,19 @@
 			>
 				<svg aria-hidden="true"><use href="#icon-trash" /></svg>
 			</button>
+			<button
+				type="button"
+				id="sort-flights"
+				class="icon"
+				aria-controls="flight-order"
+				aria-expanded="false"
+				aria-label="Sort flights"
+				title="Sort flights"
+			>
+				<svg aria-hidden="true"><use href="#icon-sort" /></svg>
+			</button>
 			<h2 id="flight-count"></h2>
+			<select id="flight-order" aria-label="Sort flights by" hidden></select>
 			<ol id="flight-rows"></ol>
 		</aside>
 

@@ -254,4 +254,111 @@ describe("FlightList", () => {
 
 		expect(rows()[0]?.textContent).toContain("15:45");
 	});
+
+	describe("sorting", () => {
+		const order = (value?: string) => {
+			const field = byId<HTMLSelectElement>("flight-order");
+			if (value) {
+				field.value = value;
+				field.dispatchEvent(new Event("change"));
+			}
+		};
+		const launches = () =>
+			rows().map((row) => row.querySelector(".launch")?.textContent);
+
+		function peaking(hour: number, burst: number, longitude: number) {
+			return planFlight(hour, {
+				trajectory: {
+					apex: 1,
+					points: [0, 1, 2].map((step) => ({
+						datetime: new Date(
+							Date.parse(planFlight(hour).commence_datetime) + step * 3_600_000,
+						).toISOString(),
+						latitude: 52,
+						longitude: (longitude * step) / 2,
+						altitude: step === 1 ? burst : 100,
+					})),
+				},
+			});
+		}
+
+		const varied = () =>
+			plannedFlights(
+				planResponse(
+					peaking(0, 20_000, 3),
+					peaking(1, 30_000, 1),
+					peaking(2, 10_000, 2),
+				),
+				planRequest(),
+			);
+
+		it("starts with the sort options hidden, ordered by commence time", () => {
+			const { list } = setUp();
+			list.show(varied());
+
+			expect(byId("flight-order").hidden).toBe(true);
+			expect(byId("flight-order").getAttribute("aria-label")).toBe(
+				"Sort flights by",
+			);
+			expect(byId<HTMLSelectElement>("flight-order").value).toBe(
+				"commenced:asc",
+			);
+			expect(rows().map((row) => (row as HTMLElement).dataset.index)).toEqual([
+				"0",
+				"1",
+				"2",
+			]);
+		});
+
+		it("shows and hides the options with the sort button", () => {
+			const { list } = setUp();
+			list.show(varied());
+			const button = byId("sort-flights");
+
+			button.click();
+			expect(byId("flight-order").hidden).toBe(false);
+			expect(button.getAttribute("aria-expanded")).toBe("true");
+
+			button.click();
+			expect(byId("flight-order").hidden).toBe(true);
+			expect(button.getAttribute("aria-expanded")).toBe("false");
+		});
+
+		it.each([
+			["commenced:desc", ["2", "1", "0"]],
+			["displacement:asc", ["1", "2", "0"]],
+			["displacement:desc", ["0", "2", "1"]],
+			["burst:asc", ["2", "0", "1"]],
+			["burst:desc", ["1", "0", "2"]],
+			["duration:asc", ["0", "1", "2"]],
+		])("orders by %s", (value, indices) => {
+			const { list } = setUp();
+			list.show(varied());
+
+			order(value);
+
+			expect(rows().map((row) => (row as HTMLElement).dataset.index)).toEqual(
+				indices,
+			);
+			expect(launches()).toHaveLength(3);
+		});
+
+		it("keeps the selected flight, and steps through the sorted rows", () => {
+			const { list, actions } = setUp();
+			list.show(varied());
+			order("commenced:desc");
+			list.select(0);
+
+			const current = rows().filter(
+				(row) => row.getAttribute("aria-current") === "true",
+			);
+			expect(current.map((row) => (row as HTMLElement).dataset.index)).toEqual([
+				"0",
+			]);
+
+			const [top] = rows() as HTMLElement[];
+			press("ArrowDown", top as Element);
+			expect(actions.select).toHaveBeenLastCalledWith(1);
+		});
+	});
 });
