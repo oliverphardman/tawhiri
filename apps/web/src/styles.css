@@ -1060,6 +1060,20 @@ a.with-icon {
 	cursor: crosshair;
 }
 
+.leaflet-container.picking::after {
+	--pick-radius: 5rem;
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 500;
+	pointer-events: none;
+	background: radial-gradient(
+		circle at var(--pick-x, -100%) var(--pick-y, -100%),
+		transparent calc(var(--pick-radius) - 0.5rem),
+		rgb(0 0 0 / 0.5) var(--pick-radius)
+	);
+}
+
 input.picking {
 	border-color: var(--accent);
 	box-shadow: inset 0 0 0 1px var(--accent);

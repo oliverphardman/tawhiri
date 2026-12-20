@@ -140,10 +140,18 @@ export class PredictionMap implements PointTool {
 				latitude: event.latlng.lat,
 				longitude: normaliseLongitude(event.latlng.lng),
 			});
+		const follow = (event: L.LeafletMouseEvent) => {
+			container.style.setProperty("--pick-x", `${event.containerPoint.x}px`);
+			container.style.setProperty("--pick-y", `${event.containerPoint.y}px`);
+		};
 		container.classList.add("picking");
 		this.map.on("click", click);
+		this.map.on("mousemove", follow);
 		return () => {
 			this.map.off("click", click);
+			this.map.off("mousemove", follow);
+			container.style.removeProperty("--pick-x");
+			container.style.removeProperty("--pick-y");
 			container.classList.remove("picking");
 		};
 	}
