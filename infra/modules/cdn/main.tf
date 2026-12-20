@@ -39,7 +39,7 @@ resource "aws_cloudfront_origin_request_policy" "this" {
     header_behavior = "whitelist"
 
     headers {
-      items = ["Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers"]
+      items = ["Accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers"]
     }
   }
 

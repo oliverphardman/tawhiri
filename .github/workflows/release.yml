@@ -145,6 +145,17 @@ jobs:
             --distribution-id "$(terraform output -raw distribution_id)" --paths "/api/*"
         working-directory: infra/stack
 
+      - name: Check that the MCP endpoint initialises
+        run: |
+          body='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release","version":"1"}}}'
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            --header "User-Agent: tawhiri-release" \
+            --header "Content-Type: application/json" \
+            --header "Accept: application/json, text/event-stream" \
+            --header "x-amz-content-sha256: $(printf '%s' "$body" | sha256sum | cut -d' ' -f1)" \
+            --data "$body" "$(terraform output -raw web_url)/api/v2/mcp"
+        working-directory: infra/stack
+
       - name: Read the outputs the site needs
         id: outputs
         run: echo "web_bucket=$(terraform output -raw web_bucket)" >> "$GITHUB_OUTPUT"
