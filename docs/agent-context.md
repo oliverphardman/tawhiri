@@ -13,7 +13,7 @@ Tawhiri v2 predicts high altitude balloon flight paths and, on top of that, sear
 | `infra`    | Terraform: `bootstrap` (applied by hand), `stack` (applied by the release workflow), `modules` |
 | `docs`     | Cross-app docs. Per-app docs live in `apps/*/docs` (Sphinx `.rst`, PlantUML in `diagrams/`)    |
 
-Prod: web `https://tawhiri.oliverhardman.dev`, API on the same host at `/api/v2` (docs at `/api/v2/docs`). AWS profile `tawhiri`, region `eu-west-2`. GitHub repo `oliverphardman/tawhiri-batch`.
+Prod: web `https://tawhiri.oliverhardman.dev`, API on the same host at `/api/v2` (docs at `/api/v2/docs`). AWS profile `tawhiri`, region `eu-west-2`. GitHub repo `oliverphardman/tawhiri`.
 
 ## Workflow rules that matter
 

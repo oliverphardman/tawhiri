@@ -12,7 +12,7 @@ info:
 
     Without a proper user agent set, we may ban your IP. There are no strict
     rate limits, but we will ban pisstakers. If that's a problem, [consider
-    hosting Tawhiri yourself!](https://github.com/oliverphardman/tawhiri-batch)
+    hosting Tawhiri yourself!](https://github.com/oliverphardman/tawhiri)
   license:
     name: GPL-3.0-or-later
     identifier: GPL-3.0-or-later

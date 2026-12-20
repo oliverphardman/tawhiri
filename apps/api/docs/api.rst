@@ -11,7 +11,7 @@ User-Agent header.** Ideally it should be in the format:
 
 Without a proper user agent set, we may ban your IP. There are no strict rate
 limits, but we will ban pisstakers. If that's a problem, `consider hosting Tawhiri
-yourself! <https://github.com/oliverphardman/tawhiri-batch>`_
+yourself! <https://github.com/oliverphardman/tawhiri>`_
 
 This page covers what the specification cannot express.
 
