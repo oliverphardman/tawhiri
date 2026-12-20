@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.35.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.34.0...v2.35.0) (2026-12-20)
+
+
+### Features
+
+* **web:** dim the map around the cursor while picking a point ([#91](https://github.com/oliverphardman/tawhiri-batch/issues/91)) ([cc48fdd](https://github.com/oliverphardman/tawhiri-batch/commit/cc48fdd06ecea63ca2b15e3e548be8432fb6c763))
+* **web:** hide notification types and count flight warnings ([#94](https://github.com/oliverphardman/tawhiri-batch/issues/94)) ([fc2f756](https://github.com/oliverphardman/tawhiri-batch/commit/fc2f7564f83b0f5141ad0d2c4e1e11e138ad1857))
+* **web:** make the mobile panel drag fluidly ([#93](https://github.com/oliverphardman/tawhiri-batch/issues/93)) ([864d4e4](https://github.com/oliverphardman/tawhiri-batch/commit/864d4e483ae2a6c9a2f6e3d39f467cdff1844e74))
+
 ## [2.34.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.33.0...v2.34.0) (2026-12-20)
 
 
