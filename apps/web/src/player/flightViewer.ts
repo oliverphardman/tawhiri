@@ -29,6 +29,9 @@ export class FlightViewer {
 	private readonly selections: ((index: number) => void)[] = [];
 	private readonly picks: ((index: number) => void)[] = [];
 	private readonly cleared: (() => void)[] = [];
+	private readonly warningListeners: ((warnings: readonly string[]) => void)[] =
+		[];
+	private readonly warningBadge = byId("flight-warnings");
 
 	constructor(
 		private readonly map: PredictionMap,
@@ -42,6 +45,11 @@ export class FlightViewer {
 			this.showPayload(time, direction !== null);
 		});
 		this.playback.speed = preferences.get("playbackSpeed");
+		this.warningBadge.addEventListener("click", () =>
+			this.warningListeners.forEach((listener) =>
+				listener(this.selected?.warnings ?? []),
+			),
+		);
 		this.navigator = new TimeNavigator(
 			{
 				select: (index) => this.selectOnTimeline(index),
@@ -73,6 +81,11 @@ export class FlightViewer {
 	/** Called when a flight is chosen by clicking it on the map. */
 	onPick(listener: (index: number) => void): void {
 		this.picks.push(listener);
+	}
+
+	/** Called with the selected flight's warnings when its badge is clicked. */
+	onWarnings(listener: (warnings: readonly string[]) => void): void {
+		this.warningListeners.push(listener);
 	}
 
 	onClear(listener: () => void): void {
@@ -147,6 +160,7 @@ export class FlightViewer {
 			this.navigator.show(this.timeline);
 		}
 		this.navigator.select(flight, this.timeline.indexOf(flight));
+		this.showWarningCount(flight);
 		for (const button of this.legend.querySelectorAll("button")) {
 			button.setAttribute(
 				"aria-pressed",
@@ -155,6 +169,12 @@ export class FlightViewer {
 		}
 		this.playback.load(flight.start.time.getTime(), flight.end.time.getTime());
 		this.selections.forEach((listener) => listener(index));
+	}
+
+	private showWarningCount(flight: Flight): void {
+		const count = flight.warnings.length;
+		this.warningBadge.hidden = count === 0;
+		this.warningBadge.textContent = `${count} ${count === 1 ? "warning" : "warnings"}`;
 	}
 
 	private selectOnTimeline(index: number): void {

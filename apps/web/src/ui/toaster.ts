@@ -1,18 +1,39 @@
+import type { PreferenceStore } from "../preferences/preferences.ts";
+import { iconButton } from "./controls.ts";
 import { create } from "./dom.ts";
+import { type NoticeKind, warningKind } from "./noticeKinds.ts";
 
 export const INFORMATION_MILLISECONDS = 5000;
 
 type Kind = "Information" | "Warning" | "Error";
 
 export class Toaster {
-	constructor(private readonly region: HTMLElement) {}
+	constructor(
+		private readonly region: HTMLElement,
+		private readonly preferences: PreferenceStore,
+	) {}
 
-	inform(message: string): void {
-		this.expire(this.show("Information", message, true));
+	inform(message: string, notice?: NoticeKind): void {
+		const toast = this.show("Information", message, true, notice);
+		if (toast) {
+			this.expire(toast);
+		}
 	}
 
-	warn(message: string, { dismissable }: { dismissable: boolean }): void {
-		this.show("Warning", message, dismissable);
+	warn(
+		message: string,
+		{
+			dismissable,
+			ignoreMuting = false,
+		}: { dismissable: boolean; ignoreMuting?: boolean },
+	): void {
+		this.show(
+			"Warning",
+			message,
+			dismissable,
+			warningKind(message),
+			ignoreMuting,
+		);
 	}
 
 	fail(message: string): void {
@@ -25,7 +46,20 @@ export class Toaster {
 		}
 	}
 
-	private show(kind: Kind, message: string, dismissable: boolean): HTMLElement {
+	private show(
+		kind: Kind,
+		message: string,
+		dismissable: boolean,
+		notice?: NoticeKind,
+		ignoreMuting = false,
+	): HTMLElement | undefined {
+		if (
+			notice &&
+			!ignoreMuting &&
+			this.preferences.get("mutedNotices").includes(notice)
+		) {
+			return undefined;
+		}
 		const toast = create("div", { className: `toast ${kind.toLowerCase()}` }, [
 			create("strong", { textContent: kind }),
 			create("p", { textContent: message }),
@@ -38,7 +72,14 @@ export class Toaster {
 				title: "Dismiss",
 			});
 			close.addEventListener("click", () => this.leave(toast));
-			toast.append(close);
+			const actions = create("div", { className: "actions" }, [close]);
+			if (notice) {
+				toast.dataset.notice = notice;
+				actions.append(
+					iconButton("eye-off", "Don't show again", () => this.mute(notice)),
+				);
+			}
+			toast.append(actions);
 		}
 		for (const shown of [...this.region.children]) {
 			if (shown.querySelector("p")?.textContent === message) {
@@ -47,6 +88,16 @@ export class Toaster {
 		}
 		this.region.append(toast);
 		return toast;
+	}
+
+	private mute(notice: NoticeKind): void {
+		const muted = this.preferences.get("mutedNotices");
+		this.preferences.set("mutedNotices", [...new Set([...muted, notice])]);
+		for (const toast of this.region.querySelectorAll<HTMLElement>(
+			`[data-notice="${notice}"]`,
+		)) {
+			this.leave(toast);
+		}
 	}
 
 	private leave(toast: HTMLElement): void {

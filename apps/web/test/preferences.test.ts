@@ -9,6 +9,23 @@ it("starts without animation when less motion is asked for", () => {
 	);
 });
 
+it("keeps the balloon centred by default on touch devices only", () => {
+	expect(
+		new PreferenceStore(window.localStorage, false, true).get("follow"),
+	).toBe(true);
+	expect(new PreferenceStore(window.localStorage, false).get("follow")).toBe(
+		false,
+	);
+});
+
+it("lets a stored choice override the touch default", () => {
+	const first = new PreferenceStore(window.localStorage, false, true);
+	first.set("follow", false);
+	expect(
+		new PreferenceStore(window.localStorage, false, true).get("follow"),
+	).toBe(false);
+});
+
 it("remembers choices", () => {
 	const first = new PreferenceStore(window.localStorage, false);
 	first.set("playbackSpeed", 4);
@@ -32,4 +49,20 @@ it.each([
 	expect(preferences.get("playbackSpeed")).toBe(1);
 	expect(preferences.get("timeZone")).toBeNull();
 	expect(preferences.get("theme")).toBe("system");
+});
+
+it("remembers hidden notices and ignores stored junk", () => {
+	const first = new PreferenceStore(window.localStorage, false);
+	first.set("mutedNotices", ["stale-forecast"]);
+	expect(
+		new PreferenceStore(window.localStorage, false).get("mutedNotices"),
+	).toEqual(["stale-forecast"]);
+
+	window.localStorage.setItem(
+		"tawhiri.preferences",
+		'{"mutedNotices":["found-flights",7]}',
+	);
+	expect(
+		new PreferenceStore(window.localStorage, false).get("mutedNotices"),
+	).toEqual(["found-flights"]);
 });
