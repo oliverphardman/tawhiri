@@ -19,7 +19,7 @@ function setUp() {
 	const leaflet = (map as unknown as { map: L.Map }).map;
 	const click = (lat: number, lng: number) =>
 		leaflet.fire("click", { latlng: { lat, lng } } as L.LeafletMouseEvent);
-	return { map, element, click, frames };
+	return { map, element, click, frames, leaflet };
 }
 
 describe("PredictionMap picking", () => {
@@ -43,6 +43,20 @@ describe("PredictionMap picking", () => {
 
 		expect(element.classList.contains("picking")).toBe(true);
 		stop();
+	});
+
+	it("keeps the spotlight on the cursor while picking", () => {
+		const { map, element, leaflet } = setUp();
+
+		const stop = map.pick(vi.fn());
+		leaflet.fire("mousemove", {
+			containerPoint: { x: 40, y: 25 },
+		} as L.LeafletMouseEvent);
+
+		expect(element.style.getPropertyValue("--pick-x")).toBe("40px");
+		expect(element.style.getPropertyValue("--pick-y")).toBe("25px");
+		stop();
+		expect(element.style.getPropertyValue("--pick-x")).toBe("");
 	});
 });
 
