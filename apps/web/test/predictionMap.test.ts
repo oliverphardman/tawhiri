@@ -266,4 +266,34 @@ describe("PredictionMap hiding the other flights", () => {
 
 		expect(paths(map)).toHaveLength(1);
 	});
+
+	describe("eye button availability", () => {
+		const toggle = (element: HTMLElement) =>
+			element.querySelector<HTMLElement>(".others-toggle") as HTMLElement;
+
+		it("is hidden until there are at least two flights", () => {
+			const { map, element } = setUp();
+			expect(toggle(element).style.display).toBe("none");
+
+			map.showFlights(flights().slice(0, 1), vi.fn());
+			expect(toggle(element).style.display).toBe("none");
+
+			map.showFlights(flights(), vi.fn());
+			expect(toggle(element).style.display).toBe("");
+		});
+
+		it("shows the flights again when it goes away", () => {
+			const { map, element } = setUp();
+			map.showFlights(flights(), vi.fn());
+			map.select(0, false);
+			element
+				.querySelector<HTMLButtonElement>(".others-toggle button")
+				?.click();
+
+			map.showFlights(flights().slice(0, 1), vi.fn());
+
+			expect(toggle(element).style.display).toBe("none");
+			expect(paths(map)).toHaveLength(1);
+		});
+	});
 });

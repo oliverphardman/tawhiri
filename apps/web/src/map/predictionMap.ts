@@ -65,6 +65,7 @@ export class PredictionMap implements PointTool {
 	private leaving = false;
 	private selected = -1;
 	private othersHidden = false;
+	private readonly othersToggle: OthersToggle;
 
 	constructor(
 		element: HTMLElement,
@@ -105,10 +106,11 @@ export class PredictionMap implements PointTool {
 				{ position: "topright" },
 			)
 			.addTo(this.map);
-		new OthersToggle({ position: "topright" }, (hidden) => {
+		this.othersToggle = new OthersToggle({ position: "topright" }, (hidden) => {
 			this.othersHidden = hidden;
 			this.paths.forEach((_, index) => this.restyle(index));
 		}).addTo(this.map);
+		this.othersToggle.setAvailable(false);
 		L.control.scale({ imperial: false, position: "topright" }).addTo(this.map);
 		this.regions = new RegionLayer(this.map);
 	}
@@ -170,6 +172,7 @@ export class PredictionMap implements PointTool {
 		this.colours = [];
 		this.shown = [];
 		this.selected = -1;
+		this.othersToggle.setAvailable(false);
 	}
 
 	showFlights(
@@ -179,6 +182,7 @@ export class PredictionMap implements PointTool {
 		this.clear();
 		this.shown = flights;
 		const series = flights.length > 1;
+		this.othersToggle.setAvailable(series);
 		this.colours = flights.map((flight, index) =>
 			flightColour(flight, index, flights.length),
 		);

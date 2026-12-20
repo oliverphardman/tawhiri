@@ -5,6 +5,8 @@ const SVG = "http://www.w3.org/2000/svg";
 /** A map button that hides or shows the flights that are not selected. */
 export class OthersToggle extends L.Control {
 	private hidden = false;
+	private container: HTMLElement | null = null;
+	private render = () => {};
 
 	constructor(
 		options: L.ControlOptions,
@@ -22,7 +24,8 @@ export class OthersToggle extends L.Control {
 		const use = document.createElementNS(SVG, "use");
 		svg.append(use);
 		button.append(svg);
-		const render = () => {
+		this.container = container;
+		this.render = () => {
 			const label = this.hidden
 				? "Show the other flights"
 				: "Hide the other flights";
@@ -34,10 +37,22 @@ export class OthersToggle extends L.Control {
 		L.DomEvent.disableClickPropagation(container);
 		L.DomEvent.on(button, "click", () => {
 			this.hidden = !this.hidden;
-			render();
+			this.render();
 			this.toggled(this.hidden);
 		});
-		render();
+		this.render();
 		return container;
+	}
+
+	/** Without other flights the button is hidden, and the others are shown again. */
+	setAvailable(available: boolean): void {
+		if (this.container) {
+			this.container.style.display = available ? "" : "none";
+		}
+		if (!available && this.hidden) {
+			this.hidden = false;
+			this.render();
+			this.toggled(false);
+		}
 	}
 }
