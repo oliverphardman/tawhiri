@@ -10,7 +10,7 @@ export const FREQUENCY_HOURS = {
 } as const;
 export type Frequency = keyof typeof FREQUENCY_HOURS;
 
-export const WINDOW_DAYS = [1, 3, 7] as const;
+export const WINDOW_DAYS = [1, 3, 7, 14] as const;
 export type WindowDays = (typeof WINDOW_DAYS)[number];
 
 export const DEFAULT_POINT_SECONDS = 60;
