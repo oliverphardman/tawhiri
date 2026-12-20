@@ -43,7 +43,7 @@ variable "base_domain" {
 variable "api_memory" {
   description = "Memory of the API function in MB. CPU is allocated in proportion."
   type        = number
-  default     = 1769
+  default     = 3538
 }
 
 variable "assistant_model" {
