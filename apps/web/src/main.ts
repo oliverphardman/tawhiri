@@ -18,6 +18,7 @@ import "@fontsource-variable/inter";
 import "./styles.css";
 import { deviceTimeZone, TimeZone } from "./time/timeZone.ts";
 import { AssistantPanel } from "./ui/assistantPanel.ts";
+import { dismissOnBackdrop } from "./ui/dismissOnBackdrop.ts";
 import { BurstDialog } from "./ui/burstDialog.ts";
 import { byId } from "./ui/dom.ts";
 import { FlightList } from "./ui/flightList.ts";
@@ -218,6 +219,7 @@ byId("open-forecasts").addEventListener("click", () => {
 	byId<HTMLDialogElement>("about-dialog").showModal();
 });
 
+dismissOnBackdrop();
 app.start();
 plans.start();
 const link = new URLSearchParams(window.location.search);
