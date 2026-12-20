@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
@@ -8,7 +9,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.openapi.utils import get_openapi
 
 from tawhiri import __version__
-from tawhiri.api import caching, problems
+from tawhiri.api import caching, lookups, problems
 from tawhiri.api import records as render
 from tawhiri.api.handlers import PredictionHandler
 from tawhiri.api.query import ElevationQuery, PredictionQuery
@@ -19,7 +20,6 @@ from tawhiri.api.schemas import (
     ElevationResponse,
     FlightResponse,
     FlightSetResponse,
-    ForecastDataset,
     PlanStatus,
     PredictionResponse,
     Problem,
@@ -30,16 +30,15 @@ from tawhiri.cache import ByteCache
 from tawhiri.config import Settings
 from tawhiri.elevation import ElevationDataset
 from tawhiri.limits import RECORD_RETENTION_DAYS
+from tawhiri.mcp.tools import FlightTools, create_server
 from tawhiri.planning.jobs import PlanJobs
 from tawhiri.planning.plan import PlanPatch, PlanRequest
 from tawhiri.planning.service import PlanService
-from tawhiri.providers import COMBINED
 from tawhiri.records.dispatch import open_dispatcher
 from tawhiri.records.recorder import FlightRecorder
 from tawhiri.records.repository import open_records
 from tawhiri.records.service import RecordService
 from tawhiri.storage import open_store
-from tawhiri.timestamps import format_datetime, format_timestamp
 from tawhiri.wind import WindCatalogue
 
 _PREFIX = "/api/v2"
@@ -103,7 +102,22 @@ def create_app(
     saved = RecordService(records, catalogue)
     drafter = drafter or open_drafter(settings, clock)
 
+    mcp_app = create_server(
+        FlightTools(handler, jobs, saved, catalogue, elevation, clock)
+    ).streamable_http_app(
+        streamable_http_path=f"{_PREFIX}/mcp",
+        stateless_http=True,
+        json_response=True,
+        host="0.0.0.0",
+    )
+
+    @asynccontextmanager
+    async def lifespan(app):
+        async with mcp_app.router.lifespan_context(mcp_app):
+            yield
+
     app = FastAPI(
+        lifespan=lifespan,
         title="Tawhiri",
         version=__version__,
         description=_DESCRIPTION,
@@ -120,6 +134,7 @@ def create_app(
         allow_headers=["*"],
     )
     problems.register(app)
+    app.router.routes.extend(mcp_app.routes)
 
     @app.get(
         f"{_PREFIX}/predictions",
@@ -232,11 +247,7 @@ def create_app(
     )
     def get_elevation(query: Annotated[ElevationQuery, Query()], response: Response):
         response.headers["Cache-Control"] = caching.HOURLY
-        return ElevationResponse(
-            latitude=query.latitude,
-            longitude=query.longitude,
-            altitude=elevation.get(query.latitude, query.longitude % 360),
-        )
+        return lookups.elevation_at(elevation, query.latitude, query.longitude)
 
     @app.get(
         f"{_PREFIX}/datasets/latest",
@@ -247,21 +258,7 @@ def create_app(
     )
     def get_latest_dataset(response: Response):
         response.headers["Cache-Control"] = caching.HOURLY
-        selection = catalogue.select([COMBINED])
-        now = clock()
-        return DatasetResponse(
-            datasets=[
-                ForecastDataset(
-                    provider=source.provider.name,
-                    dataset=format_datetime(source.latest.run_time),
-                    version=source.version,
-                    forecast_start=format_timestamp(source.start),
-                    forecast_end=format_timestamp(source.end),
-                    stale=source.is_stale(now),
-                )
-                for source in selection.sources
-            ]
-        )
+        return lookups.latest_datasets(catalogue, clock())
 
     app.openapi = lambda: _openapi(app)
     return app

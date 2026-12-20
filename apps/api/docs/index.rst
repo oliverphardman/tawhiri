@@ -14,6 +14,7 @@ Contents:
    implementation
    api
    flight_plans
+   mcp
    web_interface
    code/modules
 

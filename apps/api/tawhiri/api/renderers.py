@@ -36,7 +36,7 @@ def _entry(prediction, flight_id):
     return entry
 
 
-def render_json(result):
+def prediction_body(result):
     body = {"params": result.parameters} if result.parameters["include_params"] else {}
     body["output"] = {
         "predictions": [
@@ -47,7 +47,11 @@ def render_json(result):
     }
     if result.flight_set_id:
         body["output"]["flight_set_id"] = result.flight_set_id
-    return Response(to_json(body), media_type="application/json")
+    return body
+
+
+def render_json(result):
+    return Response(to_json(prediction_body(result)), media_type="application/json")
 
 
 def _attachment(content, media_type, parameters, extension):
