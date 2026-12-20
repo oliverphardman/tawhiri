@@ -34,7 +34,7 @@ jobs:
       matrix:
         target: [api, ingest]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
 
@@ -103,7 +103,7 @@ jobs:
     outputs:
       web_bucket: ${{ steps.outputs.outputs.web_bucket }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
 
@@ -152,7 +152,7 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
 
