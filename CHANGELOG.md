@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.36.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.35.0...v2.36.0) (2026-12-20)
+
+
+### Features
+
+* raise the plan result limit to 200 and warn on truncation ([#95](https://github.com/oliverphardman/tawhiri-batch/issues/95)) ([b95a779](https://github.com/oliverphardman/tawhiri-batch/commit/b95a77909650fbfdc8534abb13814a7b3d0bd5e6))
+
 ## [2.35.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.34.0...v2.35.0) (2026-12-20)
 
 
