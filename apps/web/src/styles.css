@@ -1441,6 +1441,59 @@ body.has-flight-list .leaflet-right {
 	--ai-to: #38bdf8;
 }
 
+#assistant-heading {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin-bottom: 0.4rem;
+}
+
+#assistant-heading h3 {
+	margin: 0;
+	font-size: 0.9rem;
+}
+
+#assistant-help {
+	width: 1.1rem;
+	height: 1.1rem;
+	padding: 0;
+	border-radius: 50%;
+	font-size: 0.7rem;
+	line-height: 1;
+	color: var(--muted);
+}
+
+#assistant-help-text {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	right: 0;
+	z-index: 1;
+	margin-top: 0.3rem;
+	padding: 0.6rem 0.75rem;
+	border-radius: 0.5rem;
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: var(--shadow);
+	font-size: 0.8rem;
+	visibility: hidden;
+	opacity: 0;
+	transition: opacity 0.15s;
+}
+
+#assistant-help[aria-expanded="true"] + #assistant-help-text {
+	visibility: visible;
+	opacity: 1;
+}
+
+@media (hover: hover) {
+	#assistant-help:hover + #assistant-help-text {
+		visibility: visible;
+		opacity: 1;
+	}
+}
+
 #assistant-form {
 	display: flex;
 	gap: 0.5rem;

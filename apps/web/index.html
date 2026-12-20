@@ -213,6 +213,26 @@
 
 			<div id="panel-body">
 				<div id="assistant" data-mode="advanced">
+					<div id="assistant-heading">
+						<h3>Auto complete</h3>
+						<button
+							type="button"
+							id="assistant-help"
+							aria-label="About auto complete"
+							aria-describedby="assistant-help-text"
+							aria-expanded="false"
+						>
+							?
+						</button>
+						<div id="assistant-help-text" role="tooltip">
+							Automatically fill parameters by describing your flight plan. For
+							example: “Launching from Rivermead Park in Reading, England, any
+							hour between 10am and 6pm on any weekday from tomorrow. Avoid
+							flying over any big airports or small buildings. Needs to fly in a
+							southerly direction. Aim for 4.5-5.5 ascent rate. Combine all
+							forecast providers.”
+						</div>
+					</div>
 					<form id="assistant-form" novalidate>
 						<input
 							id="assistant-prompt"
@@ -220,7 +240,6 @@
 							maxlength="1000"
 							autocomplete="off"
 							enterkeyhint="send"
-							placeholder="Describe your flight with AI…"
 							aria-label="Describe your flight"
 						/>
 						<button

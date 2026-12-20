@@ -21,6 +21,25 @@ function setUp(draft: (text: string) => Promise<PlanPatch | null>) {
 }
 
 describe("AssistantPanel", () => {
+	it("toggles the help caption on tap and closes it on outside tap or Escape", () => {
+		setUp(async () => null);
+		const help = byId("assistant-help");
+		const expanded = () => help.getAttribute("aria-expanded");
+
+		help.click();
+		expect(expanded()).toBe("true");
+		help.click();
+		expect(expanded()).toBe("false");
+
+		help.click();
+		document.body.click();
+		expect(expanded()).toBe("false");
+
+		help.click();
+		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+		expect(expanded()).toBe("false");
+	});
+
 	it("ignores an empty prompt", () => {
 		const { drafting } = setUp(async () => null);
 		type("assistant-prompt", "   ");

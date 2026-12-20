@@ -10,6 +10,7 @@ export class AssistantPanel {
 	private readonly form = byId<HTMLFormElement>("assistant-form");
 	private readonly prompt = byId<HTMLInputElement>("assistant-prompt");
 	private readonly send = byId<HTMLButtonElement>("assistant-send");
+	private readonly help = byId<HTMLButtonElement>("assistant-help");
 	private busy = false;
 
 	/** The form is filled in only once the fields are enabled again. */
@@ -21,6 +22,23 @@ export class AssistantPanel {
 			event.preventDefault();
 			void this.submit();
 		});
+		this.help.addEventListener("click", () =>
+			this.setHelpOpen(this.help.getAttribute("aria-expanded") !== "true"),
+		);
+		document.addEventListener("click", (event) => {
+			if (event.target !== this.help) {
+				this.setHelpOpen(false);
+			}
+		});
+		document.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") {
+				this.setHelpOpen(false);
+			}
+		});
+	}
+
+	private setHelpOpen(open: boolean): void {
+		this.help.setAttribute("aria-expanded", String(open));
 	}
 
 	private async submit(): Promise<void> {
