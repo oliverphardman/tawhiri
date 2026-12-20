@@ -53,6 +53,9 @@ describe("site metadata", () => {
 	it("lists the site in the sitemap", () => {
 		const { emitted } = build("https://example.com");
 		expect(emitted("sitemap.xml")).toContain("<loc>https://example.com/</loc>");
+		expect(emitted("sitemap.xml")).toContain(
+			"<loc>https://example.com/api/v2/docs</loc>",
+		);
 	});
 
 	it.each(["", "tawhiri.example.com", "/relative"])(
