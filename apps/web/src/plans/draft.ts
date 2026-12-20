@@ -30,7 +30,7 @@ export interface PolygonDraft {
 export type RegionDraft = CircleDraft | PolygonDraft;
 
 export type Join = "and" | "or";
-export type Quantifier = "all" | "any";
+export type Quantifier = "all" | "any" | "launch" | "landing";
 
 /** A test of one parameter at each point of the flight. */
 export interface ConditionDraft {

@@ -157,8 +157,8 @@ export function buildCondition(
 	if (parameter.hasTarget) {
 		condition.target = draft.target;
 	}
-	if (part === "then" && draft.quantifier === "any") {
-		condition.quantifier = "any";
+	if (part === "then" && draft.quantifier !== "all") {
+		condition.quantifier = draft.quantifier;
 	}
 	return condition;
 }

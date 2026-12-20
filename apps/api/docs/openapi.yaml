@@ -676,12 +676,15 @@ components:
               enum:
                 - all
                 - any
+                - launch
+                - landing
             - type: 'null'
           title: Quantifier
           description: >-
             In a then, whether the test must hold at every point where the if
-            holds (all, the default) or at some point (any). Not allowed in an
-            if, which is tested at each point.
+            holds (all, the default), at some point (any), or at the launch or
+            landing point alone. Not allowed in an if, which is tested at each
+            point.
         join:
           type: string
           enum:

@@ -70,7 +70,7 @@ export interface ApiCondition {
 		number | string | [number | string, number | string] | ApiRegion | ApiPoint;
 	reference?: ApiReference;
 	target?: string;
-	quantifier?: "all" | "any";
+	quantifier?: "all" | "any" | "launch" | "landing";
 	/** How the condition combines with the one before it. */
 	join?: "and" | "or";
 }

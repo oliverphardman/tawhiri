@@ -377,6 +377,13 @@ describe("conditions", () => {
 		);
 	});
 
+	it("asks for the launch or landing point in a then condition", () => {
+		const landing = condition({ value: "1", quantifier: "landing" });
+
+		expect(buildCondition(landing).quantifier).toBe("landing");
+		expect(buildCondition(landing, "if")).not.toHaveProperty("quantifier");
+	});
+
 	it("names a stage", () => {
 		const built = buildCondition(
 			condition({ parameter: "stage", comparator: "eq", value: "float" }),
