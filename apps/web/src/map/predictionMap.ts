@@ -60,6 +60,7 @@ export class PredictionMap implements PointTool {
 	private shown: readonly Flight[] = [];
 	private launch: L.Marker | null = null;
 	private payload: L.Marker | null = null;
+	private payloadDragged: (time: number) => void = () => {};
 	private drawing: number | null = null;
 	private leaving = false;
 	private selected = -1;
@@ -340,6 +341,11 @@ export class PredictionMap implements PointTool {
 		);
 	}
 
+	/** Called with the time on the selected flight nearest to where the payload is dragged. */
+	onPayloadDrag(listener: (time: number) => void): void {
+		this.payloadDragged = listener;
+	}
+
 	showPayload(
 		position: Position | null,
 		descending: boolean,
@@ -350,16 +356,33 @@ export class PredictionMap implements PointTool {
 			return;
 		}
 		const latLng = toLatLng(position);
-		this.payload ??= L.marker(latLng, {
-			icon: L.divIcon({ className: "payload", iconSize: [22, 22] }),
-			interactive: false,
-			zIndexOffset: 1000,
-		});
+		if (!this.payload) {
+			this.payload = L.marker(latLng, {
+				icon: L.divIcon({ className: "payload", iconSize: [22, 22] }),
+				draggable: true,
+				zIndexOffset: 1000,
+			}).on("drag", (event: L.LeafletEvent) => this.dragPayload(event));
+		}
 		this.payload.setLatLng(latLng).addTo(this.map);
 		this.payload.getElement()?.classList.toggle("descending", descending);
 		if (follow) {
 			this.map.panTo(latLng, { animate: false });
 		}
+	}
+
+	private dragPayload(event: L.LeafletEvent): void {
+		const flight = this.shown[this.selected];
+		if (!flight) {
+			return;
+		}
+		const held = this.map.latLngToLayerPoint(
+			(event as L.LeafletMouseEvent).latlng,
+		);
+		this.payloadDragged(
+			flight.timeNearest(held, (point) =>
+				this.map.latLngToLayerPoint(toLatLng(point)),
+			),
+		);
 	}
 
 	private restyle(index: number): void {

@@ -42,6 +42,54 @@ describe("Flight", () => {
 		expect(flight.positionAt(Number.MAX_SAFE_INTEGER)).toBe(flight.end);
 	});
 
+	describe("timeNearest", () => {
+		const hour = 3_600_000;
+		const project = (point: { longitude: number; altitude: number }) => ({
+			x: point.longitude * 100,
+			y: point.altitude / 100,
+		});
+		const flight = () =>
+			Flight.fromEntry(entry(path, 2), "standard", 0) as Flight;
+
+		it("finds the time part way along a segment", () => {
+			const start = flight().start.time.getTime();
+			expect(flight().timeNearest({ x: 50, y: 100.5 }, project)).toBeCloseTo(
+				start + hour / 2,
+				-1,
+			);
+		});
+
+		it("holds at the ends of the path", () => {
+			const { start, end } = flight();
+			expect(flight().timeNearest({ x: -500, y: 0 }, project)).toBe(
+				start.time.getTime(),
+			);
+			expect(flight().timeNearest({ x: 900, y: 0 }, project)).toBe(
+				end.time.getTime(),
+			);
+		});
+
+		it("takes the stretch the place is nearest to", () => {
+			const start = flight().start.time.getTime();
+			const time = flight().timeNearest({ x: 250, y: 300 }, project);
+			expect(time).toBeGreaterThan(start + 2 * hour);
+		});
+
+		it("copes with a flight that stays in one place", () => {
+			const still = Flight.fromEntry(
+				entry([
+					[0, 0],
+					[0, 0],
+				]),
+				"standard",
+				0,
+			) as Flight;
+			expect(still.timeNearest({ x: 5, y: 5 }, project)).toBe(
+				still.start.time.getTime(),
+			);
+		});
+	});
+
 	it("gives the speed of the stretch the balloon is flying", () => {
 		const flight = Flight.fromEntry(entry(path, 2), "standard", 0) as Flight;
 		const start = flight.start.time.getTime();
