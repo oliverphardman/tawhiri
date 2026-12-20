@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.39.2](https://github.com/oliverphardman/tawhiri/compare/v2.39.1...v2.39.2) (2026-12-20)
+
+
+### Fixes
+
+* **ci:** let the edge function hash the MCP smoke-test body ([aff5be9](https://github.com/oliverphardman/tawhiri/commit/aff5be9ff4df51ced65dc61d2e9443eb3ad9e9f6))
+* **infra:** forward the Accept header to the API ([d433ee9](https://github.com/oliverphardman/tawhiri/commit/d433ee9f558d44cb7e45c22a756bd041b076f97a))
+* **web:** restyle auto complete heading and help button, add placeholder ([28a839f](https://github.com/oliverphardman/tawhiri/commit/28a839f03d7c3bdb03640100936aec5d7e8403bd))
+
 ## [2.39.1](https://github.com/oliverphardman/tawhiri/compare/v2.39.0...v2.39.1) (2026-12-20)
 
 
