@@ -75,7 +75,9 @@ any of its alternatives does, and its shortfall is that of the nearest one.
 
 A condition is ``parameter``, ``comparator`` and ``value``, with optional ``reference``,
 ``quantifier`` and ``join``, and a ``target`` that ``proximity`` needs. ``quantifier`` is
-``all`` (the default) or ``any``, and only a ``then`` condition may have one.
+``all`` (the default), ``any``, ``launch`` or ``landing``, and only a ``then``
+condition may have one. ``launch`` and ``landing`` test the condition at that point
+alone, as long as the ``if`` picks some point.
 
 Parameters
 ----------

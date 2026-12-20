@@ -21,7 +21,7 @@ _TIME_OF_DAY = "time_of_day"
 
 ParameterName = Literal[*PARAMETERS]
 ComparatorName = Literal[*COMPARATORS]
-Quantifier = Literal["all", "any"]
+Quantifier = Literal["all", "any", "launch", "landing"]
 Join = Literal["and", "or"]
 
 
@@ -86,8 +86,8 @@ class Condition(BaseModel):
     quantifier: Quantifier | None = Field(
         None,
         description="In a then, whether the test must hold at every point where the "
-        "if holds (all, the default) or at some point (any). Not allowed in an if, "
-        "which is tested at each point.",
+        "if holds (all, the default), at some point (any), or at the launch or "
+        "landing point alone. Not allowed in an if, which is tested at each point.",
     )
     join: Join = Field(
         "and",
@@ -153,13 +153,17 @@ class Condition(BaseModel):
         )
 
     def evaluate(self, track, samples):
-        """Whether the test holds at every point, or at some point, of the samples."""
+        """Whether the test holds at every, some or the launch or landing point."""
+        quantifier = self.quantifier or "all"
+        if quantifier in ("launch", "landing"):
+            samples = [getattr(track, quantifier)]
+            quantifier = "any"
         outcomes = [
             outcome
             for outcome in (self.at(sample, track) for sample in samples)
             if outcome is not None
         ]
-        return _combine(outcomes, self.quantifier or "all")
+        return _combine(outcomes, quantifier)
 
 
 def _combine(outcomes, quantifier):

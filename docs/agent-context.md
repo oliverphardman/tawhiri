@@ -49,7 +49,7 @@ A plan request (`PlanRequest`, `apps/api/tawhiri/planning/plan.py`) gives launch
 A rule is `{"if": [...], "then": [...]}` of conditions `{parameter, comparator, value, reference?, target?, quantifier?, join?}`.
 
 - Rules are tested **at each sample point** of the flight. The IF list picks the points where it holds; an empty IF picks every point. A rule whose IF picks no point is not applied.
-- Each THEN condition must hold at **every** picked point, or at some point if it has `"quantifier": "any"`. An IF condition may not have a quantifier (rejected with a message).
+- Each THEN condition must hold at **every** picked point, at some point if it has `"quantifier": "any"`, or at the launch or landing point alone with `"launch"` or `"landing"`. An IF condition may not have a quantifier (rejected with a message).
 - AND binds tighter than OR (`join: "or"`); the first condition of a list cannot be `or`. The shortfall of alternatives is that of the nearest group. `all` shortfall is the max over points; `any` is the min.
 - **Stage** is an ordinary parameter (`ascent`, `float`, `descent`; named values accepted). `FlightTrack.stage_of`: before burst is ascent; after the last peak sample (or at burst when there is no float) is descent; otherwise float.
 - The old `when` and `where` limits were removed. Plans stored by 2.12 and 2.13 that used `when` no longer validate and fail to open.
