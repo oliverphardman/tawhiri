@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.40.0](https://github.com/oliverphardman/tawhiri/compare/v2.39.2...v2.40.0) (2026-12-20)
+
+
+### Features
+
+* **api:** log request params, body and caller IP ([ca3efba](https://github.com/oliverphardman/tawhiri/commit/ca3efba4ca4a3748712d8e911b116a74f4fc44a4))
+* **api:** log request params, body and caller IP ([#116](https://github.com/oliverphardman/tawhiri/issues/116)) ([cac16e1](https://github.com/oliverphardman/tawhiri/commit/cac16e1ac7ee3865c1bcf9812c70188a86722998))
+* **assistant:** tell the planning assistant about the preset launch sites ([e096eba](https://github.com/oliverphardman/tawhiri/commit/e096ebaaeabe767cc725f73ddb4a01bc611ac165))
+
+
+### Fixes
+
+* **web:** fill the plan form from an assistant rule without an if and select the matching site ([99824b0](https://github.com/oliverphardman/tawhiri/commit/99824b0dd9aff6708115430376e68356965ae6f7))
+
 ## [2.39.2](https://github.com/oliverphardman/tawhiri/compare/v2.39.1...v2.39.2) (2026-12-20)
 
 
