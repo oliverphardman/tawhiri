@@ -20,8 +20,9 @@ package prediction {
   class PredictionJob
   class Prediction
   abstract class FlightProfile {
-    time_step
+    direction
     has_apex
+    time_step(interval)
     {abstract} stages(wind, elevation)
     commencement_error(commencement)
   }

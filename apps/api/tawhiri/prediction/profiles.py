@@ -3,12 +3,15 @@ from dataclasses import dataclass
 
 from tawhiri import models
 
-SOLVER_TIMESTEP = 60.0
+MAX_SOLVER_TIMESTEP = 60.0
 
 
 class FlightProfile(ABC):
-    time_step = SOLVER_TIMESTEP
+    direction = 1.0
     has_apex = False
+
+    def time_step(self, interval):
+        return self.direction * min(interval, MAX_SOLVER_TIMESTEP)
 
     @abstractmethod
     def stages(self, wind, elevation): ...
@@ -66,7 +69,7 @@ class FloatProfile(FlightProfile):
 @dataclass(frozen=True)
 class ReverseProfile(FlightProfile):
     ascent_rate: float
-    time_step = -SOLVER_TIMESTEP
+    direction = -1.0
 
     def stages(self, wind, elevation):
         return ((_ascent(self.ascent_rate, wind), models.GroundReached(elevation)),)
