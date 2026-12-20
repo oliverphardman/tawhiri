@@ -38,7 +38,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and
 ## History and licence
 
 Tawhiri was written by Cambridge University Spaceflight and extended by Project
-Horus and SondeHub; see [AUTHORS](AUTHORS). This repository is a fork, licensed
+Horus and SondeHub; see [AUTHORS](AUTHORS.md). This repository is a fork, licensed
 under the [GNU GPL 3](LICENSE).
 
 Version 1 ends at commit `03170ee`.
