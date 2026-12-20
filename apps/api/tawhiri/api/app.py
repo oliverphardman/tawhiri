@@ -62,6 +62,32 @@ _DESCRIPTION = (
 )
 
 
+_MCP_PATH_ITEM = {
+    "post": {
+        "summary": "Model Context Protocol server",
+        "description": (
+            "Streamable HTTP endpoint of a stateless MCP server. Clients send "
+            "JSON-RPC 2.0 messages and receive JSON-RPC responses. Tools: "
+            "`predict_flight`, `get_flight`, `create_plan`, `get_plan`, "
+            "`get_flight_set`, `get_elevation` and `get_latest_dataset`, taking the "
+            "parameters of the matching REST endpoints."
+        ),
+        "operationId": "postMcp",
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": {"type": "object"}}},
+        },
+        "responses": {
+            "200": {
+                "description": "JSON-RPC response",
+                "content": {"application/json": {"schema": {"type": "object"}}},
+            },
+            "202": {"description": "Notification accepted"},
+        },
+    }
+}
+
+
 def _problem_responses(*statuses):
     return {
         status: {
@@ -273,6 +299,7 @@ def _openapi(app):
             license_info=app.license_info,
             routes=app.routes,
         )
+        schema["paths"][f"{_PREFIX}/mcp"] = _MCP_PATH_ITEM
         for path in schema["paths"].values():
             for operation in path.values():
                 operation["responses"].pop("422", None)
