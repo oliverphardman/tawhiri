@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.39.1](https://github.com/oliverphardman/tawhiri/compare/v2.39.0...v2.39.1) (2026-12-20)
+
+
+### Fixes
+
+* **infra:** cap the API function memory at the account limit ([9ed5ea8](https://github.com/oliverphardman/tawhiri/commit/9ed5ea8828f094afc295d3dbbbe4041c09a78062))
+
 ## [2.39.0](https://github.com/oliverphardman/tawhiri/compare/v2.38.0...v2.39.0) (2026-12-20)
 
 
