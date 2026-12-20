@@ -49,7 +49,8 @@ jobs:
             "pull request will not run CI, and publishing a release will not start the Release workflow -" \
             "it has to be dispatched by hand."
 
-      - uses: googleapis/release-please-action@v5
+      - name: Run Release Please
+        uses: googleapis/release-please-action@v5
         id: release
         with:
           config-file: release-please-config.json
