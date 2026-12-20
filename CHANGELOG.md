@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.34.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.33.0...v2.34.0) (2026-12-20)
+
+
+### Features
+
+* **web:** sort the flight list ([#89](https://github.com/oliverphardman/tawhiri-batch/issues/89)) ([c12a1c3](https://github.com/oliverphardman/tawhiri-batch/commit/c12a1c310e8462b628f48a138e64edd0d407616f))
+
 ## [2.33.0](https://github.com/oliverphardman/tawhiri-batch/compare/v2.32.0...v2.33.0) (2026-12-20)
 
 
