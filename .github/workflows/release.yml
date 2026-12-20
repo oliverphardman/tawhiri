@@ -152,7 +152,6 @@ jobs:
             --header "User-Agent: tawhiri-release" \
             --header "Content-Type: application/json" \
             --header "Accept: application/json, text/event-stream" \
-            --header "x-amz-content-sha256: $(printf '%s' "$body" | sha256sum | cut -d' ' -f1)" \
             --data "$body" "$(terraform output -raw web_url)/api/v2/mcp"
         working-directory: infra/stack
 
