@@ -13,7 +13,15 @@ export function bindOptionsDialog(
 	changed: () => void,
 ): void {
 	const dialog = byId<HTMLDialogElement>("options-dialog");
-	byId("open-options").addEventListener("click", () => dialog.showModal());
+	const reset = byId<HTMLButtonElement>("reset-notices");
+	byId("open-options").addEventListener("click", () => {
+		reset.disabled = preferences.get("mutedNotices").length === 0;
+		dialog.showModal();
+	});
+	reset.addEventListener("click", () => {
+		preferences.set("mutedNotices", []);
+		reset.disabled = true;
+	});
 	for (const [id, name] of TOGGLES) {
 		const input = byId<HTMLInputElement>(id);
 		input.checked = preferences.get(name);

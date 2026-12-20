@@ -3,6 +3,7 @@ import { ApiError, type PlanClient } from "../src/api/tawhiriClient.ts";
 import type { PlanRequest, PlanStatus } from "../src/api/types.ts";
 import { PlanApp, type PlanTiming } from "../src/plans/planApp.ts";
 import type { FlightSet, FlightViewer } from "../src/player/flightViewer.ts";
+import { PreferenceStore } from "../src/preferences/preferences.ts";
 import { byId } from "../src/ui/dom.ts";
 import { LaunchForm } from "../src/ui/launchForm.ts";
 import { PlanForm } from "../src/ui/planForm.ts";
@@ -62,7 +63,10 @@ function setUp(overrides: Partial<Record<keyof PlanClient, unknown>> = {}) {
 		form,
 		plan,
 		new ResultsPanel(utc),
-		new Toaster(byId("toasts")),
+		new Toaster(
+			byId("toasts"),
+			new PreferenceStore(window.localStorage, false),
+		),
 		viewer as unknown as FlightViewer,
 		utc,
 		tabs,

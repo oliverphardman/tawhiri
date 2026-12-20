@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PreferenceStore } from "../src/preferences/preferences.ts";
 import { byId } from "../src/ui/dom.ts";
 import { INFORMATION_MILLISECONDS, Toaster } from "../src/ui/toaster.ts";
 import { loadPage } from "./page.ts";
@@ -10,7 +11,10 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-const toaster = () => new Toaster(byId("toasts"));
+const preferences = () => new PreferenceStore(window.localStorage, false);
+const toaster = () => new Toaster(byId("toasts"), preferences());
+const mute = () =>
+	byId("toasts").querySelector<HTMLElement>('[title="Don\'t show again"]');
 const shown = () => [...byId("toasts").children];
 const dismiss = () => byId("toasts").querySelector("button");
 const finishAnimations = () => {
@@ -21,6 +25,54 @@ const finishAnimations = () => {
 const send = (event: string) => shown()[0]?.dispatchEvent(new Event(event));
 
 describe("Toaster", () => {
+	it("offers to hide a recognised kind of notice for good", () => {
+		const toasts = toaster();
+		toasts.inform("Found 3 flights.", "found-flights");
+		toasts.warn("The latest GFS forecast is out of date.", {
+			dismissable: true,
+		});
+		toasts.warn("Something unfamiliar.", { dismissable: true });
+		toasts.inform("Copied.");
+		expect(
+			shown().map((toast) => Boolean(toast.querySelector(".icon"))),
+		).toEqual([true, true, false, false]);
+	});
+
+	it("can show a hidden kind again when asked to", () => {
+		const first = toaster();
+		first.warn("The latest GFS forecast is out of date.", {
+			dismissable: true,
+		});
+		mute()?.click();
+		finishAnimations();
+		first.warn("The latest GFS forecast is out of date.", {
+			dismissable: true,
+			ignoreMuting: true,
+		});
+		expect(shown()).toHaveLength(1);
+	});
+
+	it("hides every toast of that kind and remembers the choice", () => {
+		const toasts = toaster();
+		toasts.warn("The latest GFS forecast is out of date.", {
+			dismissable: true,
+		});
+		toasts.warn("The latest ICON forecast is out of date.", {
+			dismissable: true,
+		});
+		mute()?.click();
+		finishAnimations();
+		expect(shown()).toEqual([]);
+		expect(preferences().get("mutedNotices")).toEqual(["stale-forecast"]);
+
+		const later = toaster();
+		later.warn("The latest GFS forecast is out of date.", {
+			dismissable: true,
+		});
+		later.warn("Something unfamiliar.", { dismissable: true });
+		expect(shown()).toHaveLength(1);
+	});
+
 	it("labels each kind of toast and shows its text as text", () => {
 		const toasts = toaster();
 		toasts.inform("<b>Saved.</b>");

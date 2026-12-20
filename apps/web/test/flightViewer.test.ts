@@ -68,6 +68,38 @@ beforeEach(() => {
 });
 
 describe("FlightViewer", () => {
+	it("counts the selected flight's warnings next to the clock", () => {
+		const { viewer } = setUp(0, 1);
+		const badge = byId("flight-warnings");
+		expect(badge.hidden).toBe(true);
+
+		const warned = flight(2);
+		warned.warnings = ["One.", "Two."];
+		const single = flight(3);
+		single.warnings = ["Only."];
+		viewer.show(
+			Prediction.fromResponse(predictions(warned, single), settings()),
+		);
+		expect(badge.hidden).toBe(false);
+		expect(badge.textContent).toBe("2 warnings");
+
+		viewer.select(1);
+		expect(badge.textContent).toBe("1 warning");
+	});
+
+	it("hands the warnings over when the badge is clicked", () => {
+		const { viewer } = setUp();
+		const warned = flight(0);
+		warned.warnings = ["One.", "Two."];
+		viewer.show(Prediction.fromResponse(predictions(warned), settings()));
+		const heard = vi.fn();
+		viewer.onWarnings(heard);
+
+		byId("flight-warnings").click();
+
+		expect(heard).toHaveBeenCalledWith(["One.", "Two."]);
+	});
+
 	it("starts on the first launch, with its credits", () => {
 		const { viewer, map } = setUp(0, 6);
 		expect(byId("dock").hidden).toBe(false);

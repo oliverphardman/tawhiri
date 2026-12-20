@@ -300,6 +300,18 @@ describe("options and panel", () => {
 		expect(changed).toHaveBeenCalledTimes(3);
 	});
 
+	it("brings hidden notices back", () => {
+		const preferences = new PreferenceStore(window.localStorage, false);
+		preferences.set("mutedNotices", ["stale-forecast"]);
+		bindOptionsDialog(preferences, vi.fn());
+		const reset = byId<HTMLButtonElement>("reset-notices");
+		byId("open-options").click();
+		expect(reset.disabled).toBe(false);
+		reset.click();
+		expect(preferences.get("mutedNotices")).toEqual([]);
+		expect(reset.disabled).toBe(true);
+	});
+
 	it.each([
 		["dark", "dark"],
 		["light", "light"],

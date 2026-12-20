@@ -43,6 +43,7 @@ const scheduler: FrameScheduler = {
 const preferences = new PreferenceStore(
 	window.localStorage,
 	window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+	window.matchMedia("(pointer: coarse)").matches,
 );
 const zone = new TimeZone(
 	() => preferences.get("timeZone") ?? deviceTimeZone(),
@@ -83,8 +84,13 @@ const saved = new SavedFlights(
 	client,
 );
 const results = new ResultsPanel(zone);
-const toaster = new Toaster(byId("toasts"));
+const toaster = new Toaster(byId("toasts"), preferences);
 const viewer = new FlightViewer(map, preferences, scheduler, zone);
+viewer.onWarnings((warnings) => {
+	for (const warning of warnings) {
+		toaster.warn(warning, { dismissable: true, ignoreMuting: true });
+	}
+});
 const app = new PredictorApp(
 	client,
 	form,
