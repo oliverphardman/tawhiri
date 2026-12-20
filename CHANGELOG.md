@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.39.0](https://github.com/oliverphardman/tawhiri/compare/v2.38.0...v2.39.0) (2026-12-20)
+
+
+### Features
+
+* **api:** allow planning searches 55 seconds ([5704a69](https://github.com/oliverphardman/tawhiri/commit/5704a6956a930202b5e65b505019ad40fdd6e2fd))
+* **infra:** double the API function memory ([ef5c394](https://github.com/oliverphardman/tawhiri/commit/ef5c394fce89786b00b1862e9565d8aa03235022))
+* **web:** add an auto complete heading with a help caption ([3af5419](https://github.com/oliverphardman/tawhiri/commit/3af541935a89a97576d2782ac5ac41775bb7bc64))
+* **web:** dismiss modals when clicking outside them ([6b382b8](https://github.com/oliverphardman/tawhiri/commit/6b382b8c529ce4fc28e166a0bd3f2c2b48213121))
+
+
+### Fixes
+
+* **web:** hide the eye button unless several flights are drawn ([36fcc5f](https://github.com/oliverphardman/tawhiri/commit/36fcc5fe16633d747443d39365413fca9bb0b85b))
+
 ## [2.38.0](https://github.com/oliverphardman/tawhiri/compare/v2.37.0...v2.38.0) (2026-12-20)
 
 
