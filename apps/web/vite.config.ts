@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
 			assetsInlineLimit: 0,
 		},
 		server: {
+			fs: { allow: [".", "../api/tawhiri/assistant"] },
 			proxy: { "/api": "http://localhost:8000" },
 		},
 	};

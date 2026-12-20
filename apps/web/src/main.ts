@@ -12,7 +12,7 @@ import { FlightViewer } from "./player/flightViewer.ts";
 import { limitDates } from "./ui/forecastRange.ts";
 import { PredictorApp } from "./predictorApp.ts";
 import { PreferenceStore } from "./preferences/preferences.ts";
-import presets from "./sites/presets.json";
+import presets from "../../api/tawhiri/assistant/sites.json";
 import { SiteRepository } from "./sites/siteRepository.ts";
 import "@fontsource-variable/inter";
 import "./styles.css";

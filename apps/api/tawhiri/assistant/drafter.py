@@ -3,6 +3,7 @@ import re
 
 from pydantic import ValidationError
 
+from tawhiri.assistant.sites import load_sites
 from tawhiri.errors import AssistantFailed, AssistantUnavailable
 from tawhiri.planning.plan import PlanPatch
 
@@ -21,7 +22,9 @@ _INSTRUCTIONS = (
     "local time the user mentions.\n"
     "- Rates are m/s, altitudes are metres, float_duration is seconds. A fixed value "
     "may be a plain number; use {{min, max}} when the user gives a range.\n"
-    "- Give latitude and longitude for any place the user names.\n"
+    "- A name in this list of launch sites refers to that site, so give its exact "
+    "latitude and longitude: {sites}. Give your best latitude and longitude for any "
+    "other place the user names.\n"
     "- Choose the float profile only when the user wants the balloon to float. "
     "Otherwise use the standard profile.\n"
     "- Include only the fields the user's description mentions, and omit every other "
@@ -36,10 +39,11 @@ _INSTRUCTIONS = (
 
 
 class PlanDrafter:
-    def __init__(self, runtime, model, clock):
+    def __init__(self, runtime, model, clock, sites=None):
         self.runtime = runtime
         self.model = model
         self.clock = clock
+        self.sites = load_sites() if sites is None else sites
         self.tool = {
             "toolSpec": {
                 "name": TOOL_NAME,
@@ -87,7 +91,12 @@ class PlanDrafter:
             response = self.runtime.converse(
                 modelId=self.model,
                 system=[
-                    {"text": _INSTRUCTIONS.format(today=self.clock().date().isoformat())}
+                    {
+                        "text": _INSTRUCTIONS.format(
+                            today=self.clock().date().isoformat(),
+                            sites=_describe_sites(self.sites),
+                        )
+                    }
                 ],
                 messages=messages,
                 toolConfig={
@@ -116,6 +125,12 @@ def _tool_call(message):
         if "toolUse" in block:
             return block["toolUse"]
     return None
+
+
+def _describe_sites(sites):
+    return "; ".join(
+        f"{site['name']} ({site['latitude']}, {site['longitude']})" for site in sites
+    )
 
 
 def _describe(error):

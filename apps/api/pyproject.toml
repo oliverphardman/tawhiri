@@ -53,6 +53,7 @@ packages = [
 ]
 
 [tool.setuptools.package-data]
+"tawhiri.assistant" = ["sites.json"]
 "tawhiri.planning" = ["data/*.bin"]
 
 [tool.setuptools.dynamic]

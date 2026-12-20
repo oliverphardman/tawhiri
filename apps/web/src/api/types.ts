@@ -76,7 +76,7 @@ export interface ApiCondition {
 }
 
 export interface ApiRule {
-	if: ApiCondition[];
+	if?: ApiCondition[];
 	then: ApiCondition[];
 }
 

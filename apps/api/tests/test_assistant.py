@@ -6,6 +6,7 @@ from conftest import client_for
 
 from tawhiri.api import caching
 from tawhiri.assistant.drafter import PlanDrafter
+from tawhiri.assistant.sites import load_sites
 from tawhiri.errors import AssistantFailed, AssistantUnavailable
 
 NOW = datetime(2026, 1, 1, 9, 30, tzinfo=UTC)
@@ -157,3 +158,17 @@ def test_endpoint_reports_an_unusable_answer(dataset_directory):
 @pytest.mark.parametrize("prompt", ["", "   ", "x" * 1001])
 def test_endpoint_rejects_prompts_that_are_empty_or_too_long(dataset_directory, prompt):
     assert post(dataset_directory, prompt).status_code == 400
+
+
+def test_tells_the_model_where_the_launch_sites_are():
+    instance, runtime = drafter(STANDARD_PLAN)
+
+    instance.draft("Launch from Reading")
+
+    system = runtime.calls[0]["system"][0]["text"]
+    assert "Reading (51.4661533, -0.9822075)" in system
+    assert "Cirencester (51.711128, -1.962302)" in system
+
+
+def test_the_bundled_sites_are_the_ones_the_web_app_lists():
+    assert [site["name"] for site in load_sites()] == ["Cirencester", "Reading"]

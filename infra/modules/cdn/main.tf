@@ -30,8 +30,9 @@ resource "aws_cloudfront_cache_policy" "this" {
   }
 }
 
-# The API answers preflight requests, so it has to see the headers that mark them. They stay out
-# of the cache key, which would otherwise hold a copy for every origin.
+# The API answers preflight requests, so it has to see the headers that mark them, and it logs the
+# viewer's address. They stay out of the cache key, which would otherwise hold a copy for every
+# origin.
 resource "aws_cloudfront_origin_request_policy" "this" {
   name = var.name
 
@@ -39,7 +40,7 @@ resource "aws_cloudfront_origin_request_policy" "this" {
     header_behavior = "whitelist"
 
     headers {
-      items = ["Accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers"]
+      items = ["Accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "CloudFront-Viewer-Address"]
     }
   }
 
