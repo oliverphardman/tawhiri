@@ -334,7 +334,7 @@ describe("options and panel", () => {
 
 	it("links to the source in a new tab", () => {
 		const link = byId<HTMLAnchorElement>("open-github");
-		expect(link.href).toBe("https://github.com/oliverphardman/tawhiri-batch");
+		expect(link.href).toBe("https://github.com/oliverphardman/tawhiri");
 		expect(link.target).toBe("_blank");
 		expect(link.rel).toContain("noopener");
 		expect(link.getAttribute("aria-label")).toBe("Source code on GitHub");

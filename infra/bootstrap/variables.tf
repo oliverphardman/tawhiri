@@ -19,7 +19,7 @@ variable "region" {
 variable "github_repository" {
   description = "The owner/name of the repository allowed to deploy."
   type        = string
-  default     = "oliverphardman/tawhiri-batch"
+  default     = "oliverphardman/tawhiri"
 }
 
 variable "github_environment" {

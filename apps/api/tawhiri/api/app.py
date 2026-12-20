@@ -58,7 +58,7 @@ _DESCRIPTION = (
     "`<AppName>:<your website/email>`\n\n"
     "Without a proper user agent set, we may ban your IP. There are no strict rate "
     "limits, but we will ban pisstakers. If that's a problem, "
-    "[consider hosting Tawhiri yourself!](https://github.com/oliverphardman/tawhiri-batch)"
+    "[consider hosting Tawhiri yourself!](https://github.com/oliverphardman/tawhiri)"
 )
 
 
