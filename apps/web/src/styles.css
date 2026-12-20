@@ -813,11 +813,16 @@ summary {
 }
 
 .payload {
+	cursor: grab;
 	box-sizing: border-box;
 	border: 2px solid #fff;
 	border-radius: 50%;
 	background: var(--highlight);
 	box-shadow: 0 0 0 4px rgb(255 107 53 / 35%);
+}
+
+.payload:active {
+	cursor: grabbing;
 }
 
 .payload.descending {

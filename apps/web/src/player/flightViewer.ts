@@ -45,6 +45,10 @@ export class FlightViewer {
 			this.showPayload(time, direction !== null);
 		});
 		this.playback.speed = preferences.get("playbackSpeed");
+		map.onPayloadDrag((time) => {
+			this.playback.pause();
+			this.playback.seek(time);
+		});
 		this.warningBadge.addEventListener("click", () =>
 			this.warningListeners.forEach((listener) =>
 				listener(this.selected?.warnings ?? []),
@@ -218,7 +222,7 @@ export class FlightViewer {
 
 	private showPayload(time: number, playing: boolean): void {
 		const flight = this.selected;
-		if (!flight || (!playing && time === flight.start.time.getTime())) {
+		if (!flight) {
 			this.map.showPayload(null, false, false);
 			return;
 		}

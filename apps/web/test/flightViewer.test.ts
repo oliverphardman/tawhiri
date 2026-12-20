@@ -33,6 +33,7 @@ function setUp(...hours: number[]) {
 		showFlights: vi.fn(),
 		select: vi.fn(),
 		showPayload: vi.fn(),
+		onPayloadDrag: vi.fn(),
 		clear: vi.fn(),
 		retract: vi.fn(),
 	};
@@ -160,6 +161,17 @@ describe("FlightViewer", () => {
 		expect(map.showPayload.mock.lastCall?.[1]).toBe(true);
 		byId("play").click();
 		expect(byId("play").title).toBe("Play");
+	});
+
+	it("moves the balloon to where the payload is dragged", () => {
+		const { map, frames } = setUp(0);
+		byId("play").click();
+		frames.run(0);
+		const drag = map.onPayloadDrag.mock.calls[0]?.[0] as (t: number) => void;
+		drag(Date.parse(flight(0).trajectory?.points[0]?.datetime ?? "") + HOUR);
+		expect(byId("play").title).toBe("Play");
+		expect(byId("flight-playhead").style.left).toBe("50%");
+		expect(map.showPayload.mock.lastCall?.[0]).toMatchObject({ longitude: 1 });
 	});
 
 	it("plays in reverse at the chosen speed", () => {

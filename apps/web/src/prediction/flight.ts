@@ -8,6 +8,12 @@ export interface Velocity {
 	horizontal: number;
 }
 
+/** A position on the screen. */
+export interface Pixel {
+	x: number;
+	y: number;
+}
+
 export interface Point {
 	time: Date;
 	latitude: number;
@@ -100,6 +106,27 @@ export class Flight {
 		};
 	}
 
+	/** The time at the part of the path closest to a place on the screen. */
+	timeNearest(target: Pixel, project: (point: Point) => Pixel): number {
+		const pixels = this.points.map(project);
+		let nearest = { distance: Infinity, time: this.start.time.getTime() };
+		for (let index = 1; index < pixels.length; index++) {
+			const from = pixels[index - 1] as Pixel;
+			const to = pixels[index] as Pixel;
+			const along = alongSegment(from, to, target);
+			const distance = Math.hypot(
+				from.x + (to.x - from.x) * along - target.x,
+				from.y + (to.y - from.y) * along - target.y,
+			);
+			if (distance < nearest.distance) {
+				const before = (this.points[index - 1] as Point).time.getTime();
+				const after = (this.points[index] as Point).time.getTime();
+				nearest = { distance, time: before + (after - before) * along };
+			}
+		}
+		return nearest.time;
+	}
+
 	/** How fast the balloon moves along the stretch of the flight holding a time. */
 	velocityAt(time: number): Velocity {
 		if (this.points.length < 2) {
@@ -148,4 +175,17 @@ function unwrap(points: Point[]): Point[] {
 
 export function normaliseLongitude(longitude: number): number {
 	return ((((longitude + 180) % 360) + 360) % 360) - 180;
+}
+
+/** How far along a segment, from 0 to 1, a place projects onto it. */
+function alongSegment(from: Pixel, to: Pixel, target: Pixel): number {
+	const dx = to.x - from.x;
+	const dy = to.y - from.y;
+	const lengthSquared = dx * dx + dy * dy;
+	if (lengthSquared === 0) {
+		return 0;
+	}
+	const along =
+		((target.x - from.x) * dx + (target.y - from.y) * dy) / lengthSquared;
+	return Math.min(1, Math.max(0, along));
 }
