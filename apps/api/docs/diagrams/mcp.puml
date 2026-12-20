@@ -1,0 +1,33 @@
+@startuml
+title MCP server at /api/v2/mcp
+
+actor "MCP client" as Client
+participant "Streamable HTTP\n(stateless, JSON)" as Transport
+participant MCPServer
+participant FlightTools
+participant "Worker thread" as Thread
+participant "Existing services" as Services
+participant "summaries" as Summaries
+
+Client -> Transport : POST tools/call
+Transport -> MCPServer : tool name and arguments
+MCPServer -> MCPServer : validate arguments\nagainst the tool's schema
+alt arguments are invalid
+  MCPServer --> Client : isError result
+end
+MCPServer -> FlightTools : tool(arguments)
+FlightTools -> Thread : run the blocking call
+Thread -> Services : PredictionHandler, PlanJobs,\nRecordService, lookups
+alt TawhiriError
+  Services --> FlightTools : error
+  FlightTools --> Client : isError result with the same message as the REST API
+end
+Services --> FlightTools : response models
+FlightTools -> Summaries : launch, apex and landing\n(every point if requested)
+Summaries --> Client : structured result
+
+note over Client, Summaries
+  Plans are asynchronous: create_plan, then get_plan until complete,
+  then get_flight_set with its flight_set_id.
+end note
+@enduml

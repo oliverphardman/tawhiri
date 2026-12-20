@@ -4,7 +4,8 @@
 
 Version 2 is described by [docs/openapi.yaml](docs/openapi.yaml), with
 behaviour that the specification cannot express in [docs/api.rst](docs/api.rst).
-A running server also serves interactive documentation at `/api/v2/docs`.
+A running server also serves interactive documentation at `/api/v2/docs`, and an
+[MCP server](docs/mcp.rst) for AI assistants at `/api/v2/mcp`.
 
 ## Setup
 

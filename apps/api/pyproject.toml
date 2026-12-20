@@ -11,6 +11,7 @@ license = "GPL-3.0-or-later"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
+    "mcp>=2.4",
     "uvicorn>=0.30",
 ]
 
@@ -45,6 +46,7 @@ packages = [
     "tawhiri.api",
     "tawhiri.assistant",
     "tawhiri.ingest",
+    "tawhiri.mcp",
     "tawhiri.planning",
     "tawhiri.prediction",
     "tawhiri.records",
