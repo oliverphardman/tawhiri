@@ -32,16 +32,9 @@ describe("TawhiriClient", () => {
 		});
 
 		const body = JSON.stringify(plan);
-		const hash = await crypto.subtle.digest(
-			"SHA-256",
-			new TextEncoder().encode(body),
-		);
 		expect(fetcher).toHaveBeenCalledWith("/api/v2/plans", {
 			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				"x-amz-content-sha256": Buffer.from(hash).toString("hex"),
-			},
+			headers: { "Content-Type": "application/json" },
 			body,
 		});
 	});
@@ -54,16 +47,9 @@ describe("TawhiriClient", () => {
 		});
 
 		const body = JSON.stringify({ prompt: "From Reading" });
-		const hash = await crypto.subtle.digest(
-			"SHA-256",
-			new TextEncoder().encode(body),
-		);
 		expect(fetcher).toHaveBeenCalledWith("/api/v2/plan-drafts", {
 			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				"x-amz-content-sha256": Buffer.from(hash).toString("hex"),
-			},
+			headers: { "Content-Type": "application/json" },
 			body,
 		});
 	});

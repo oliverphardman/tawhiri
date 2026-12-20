@@ -58,28 +58,20 @@ export class TawhiriClient {
 	}
 
 	/** Starts the search, which the plan's status then reports on. */
-	async createPlan(plan: PlanRequest): Promise<PlanStatus> {
-		const body = JSON.stringify(plan);
+	createPlan(plan: PlanRequest): Promise<PlanStatus> {
 		return this.request("/plans", {
 			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				...(await payloadHash(body)),
-			},
-			body,
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(plan),
 		});
 	}
 
 	/** The parts of a plan that a description of a flight mentions. */
-	async draftPlan(prompt: string): Promise<PlanPatch> {
-		const body = JSON.stringify({ prompt });
+	draftPlan(prompt: string): Promise<PlanPatch> {
 		return this.request("/plan-drafts", {
 			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				...(await payloadHash(body)),
-			},
-			body,
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ prompt }),
 		});
 	}
 
@@ -115,19 +107,6 @@ export class TawhiriClient {
 		}
 		return (await response.json()) as T;
 	}
-}
-
-/** CloudFront needs the hash of a request body to sign it for the Lambda function URL. */
-async function payloadHash(body: string): Promise<Record<string, string>> {
-	const subtle = globalThis.crypto?.subtle;
-	if (!subtle) {
-		return {};
-	}
-	const digest = await subtle.digest("SHA-256", new TextEncoder().encode(body));
-	const hex = [...new Uint8Array(digest)]
-		.map((byte) => byte.toString(16).padStart(2, "0"))
-		.join("");
-	return { "x-amz-content-sha256": hex };
 }
 
 async function describeFailure(response: Response): Promise<string> {
