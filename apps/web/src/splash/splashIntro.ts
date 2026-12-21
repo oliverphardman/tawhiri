@@ -1,9 +1,6 @@
 import { splashScene } from "./splashScene.ts";
 
-type Viewport = Pick<
-	Window,
-	"innerWidth" | "innerHeight" | "screen" | "matchMedia"
->;
+type Viewport = Pick<Window, "innerWidth" | "innerHeight" | "matchMedia">;
 
 export class SplashIntro {
 	constructor(
@@ -11,32 +8,32 @@ export class SplashIntro {
 		private readonly viewport: Viewport,
 	) {}
 
-	play(): void {
-		if (!this.viewport.matchMedia("(display-mode: standalone)").matches) {
+	/** Resolves once the app is uncovered. */
+	play(): Promise<void> {
+		if (!this.matches("(display-mode: standalone)")) {
 			this.element.remove();
-			return;
+			return Promise.resolve();
 		}
-		this.element.innerHTML = splashScene(
-			this.viewport.innerWidth,
-			this.sceneHeight(),
-			{ withBalloon: true },
-		);
-		this.element.addEventListener("click", () => this.element.remove());
-		this.element.addEventListener("animationend", ({ target }) => {
-			if (target === this.element) {
+		const { innerWidth, innerHeight } = this.viewport;
+		this.element.innerHTML = splashScene(innerWidth, innerHeight, {
+			withBalloon: true,
+			wiggle: !this.matches("(prefers-reduced-motion: reduce)"),
+		});
+		return new Promise((resolve) => {
+			const finish = () => {
 				this.element.remove();
-			}
+				resolve();
+			};
+			this.element.addEventListener("click", finish);
+			this.element.addEventListener("animationend", ({ target }) => {
+				if (target === this.element) {
+					finish();
+				}
+			});
 		});
 	}
 
-	// The launch image covers the whole screen, status bar included, so a
-	// full-width app draws at that height to line up with it.
-	private sceneHeight(): number {
-		const { innerWidth, innerHeight, screen } = this.viewport;
-		const sides = [screen.width, screen.height];
-		if (!sides.includes(innerWidth)) {
-			return innerHeight;
-		}
-		return innerWidth > innerHeight ? Math.min(...sides) : Math.max(...sides);
+	private matches(query: string): boolean {
+		return this.viewport.matchMedia(query).matches;
 	}
 }

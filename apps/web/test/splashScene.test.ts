@@ -26,4 +26,15 @@ describe("splash scene", () => {
 			),
 		).not.toBeNull();
 	});
+
+	it("loops the wiggle of the string without a jump", () => {
+		const frames = parse(
+			splashScene(390, 844, { withBalloon: true, wiggle: true }),
+		)
+			.querySelector("animate")
+			?.getAttribute("values")
+			?.split(";");
+		expect(frames?.at(-1)).toBe(frames?.[0]);
+		expect(frames?.[1]).not.toBe(frames?.[0]);
+	});
 });

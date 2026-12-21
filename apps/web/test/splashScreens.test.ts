@@ -20,19 +20,11 @@ function generate() {
 	return emitFile.mock.calls.map(([file]) => file);
 }
 
-const links = () => tags().filter((tag) => tag.tag === "link");
+const links = tags;
 
 const pngSize = (png: Buffer) => [png.readUInt32BE(16), png.readUInt32BE(20)];
 
 describe("splash screens", () => {
-	it("lets iOS show them for the installed app", () => {
-		expect(tags()).toContainEqual(
-			expect.objectContaining({
-				attrs: { name: "apple-mobile-web-app-capable", content: "yes" },
-			}),
-		);
-	});
-
 	it("targets each screen with its own media query and image", () => {
 		for (const attribute of ["media", "href"]) {
 			const values = links().map((tag) => tag.attrs?.[attribute]);

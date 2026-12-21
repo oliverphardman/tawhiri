@@ -1,25 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { SplashIntro } from "../src/splash/splashIntro.ts";
 
-type Size = { width: number; height: number };
-
-function play({
-	standalone = true,
-	inner = { width: 390, height: 797 } as Size,
-} = {}) {
+function intro({ standalone = true, reducedMotion = false } = {}) {
 	const element = document.createElement("div");
 	document.body.append(element);
-	new SplashIntro(element, {
-		innerWidth: inner.width,
-		innerHeight: inner.height,
-		screen: { width: 390, height: 844 } as Screen,
-		matchMedia: () => ({ matches: standalone }) as MediaQueryList,
+	const done = new SplashIntro(element, {
+		innerWidth: 390,
+		innerHeight: 844,
+		matchMedia: (query: string) =>
+			({
+				matches: query.includes("standalone") ? standalone : reducedMotion,
+			}) as MediaQueryList,
 	}).play();
-	return element;
+	return { element, done };
 }
-
-const viewBox = (element: HTMLElement) =>
-	element.querySelector("svg")?.getAttribute("viewBox");
 
 const endAnimation = (target: Element) =>
 	target.dispatchEvent(new Event("animationend", { bubbles: true }));
@@ -27,34 +21,37 @@ const endAnimation = (target: Element) =>
 describe("splash intro", () => {
 	beforeEach(() => document.body.replaceChildren());
 
-	it("is removed at once in a browser tab", () => {
-		expect(play({ standalone: false }).isConnected).toBe(false);
-	});
-
-	it("draws at the screen's height, under the status bar too", () => {
-		expect(viewBox(play())).toBe("0 0 390 844");
-		expect(viewBox(play({ inner: { width: 844, height: 390 } }))).toBe(
-			"0 0 844 390",
-		);
-	});
-
-	it("draws at the window's size when narrower than the screen", () => {
-		expect(viewBox(play({ inner: { width: 320, height: 600 } }))).toBe(
-			"0 0 320 600",
-		);
-	});
-
-	it("stays until the swipe ends, not just the balloon's flight", () => {
-		const element = play();
-		endAnimation(element.querySelector("svg") as Element);
-		expect(element.isConnected).toBe(true);
-		endAnimation(element);
+	it("is removed at once in a browser tab", async () => {
+		const { element, done } = intro({ standalone: false });
+		await done;
 		expect(element.isConnected).toBe(false);
 	});
 
-	it("can be skipped with a tap", () => {
-		const element = play();
+	it("draws at the size of the window", () => {
+		const svg = intro().element.querySelector("svg");
+		expect(svg?.getAttribute("viewBox")).toBe("0 0 390 844");
+	});
+
+	it("wiggles the string unless motion is to be reduced", () => {
+		expect(intro().element.querySelector("animate")).not.toBeNull();
+		expect(
+			intro({ reducedMotion: true }).element.querySelector("animate"),
+		).toBeNull();
+	});
+
+	it("stays until the swipe ends, not just the balloon's flight", async () => {
+		const { element, done } = intro();
+		endAnimation(element.querySelector("svg") as Element);
+		expect(element.isConnected).toBe(true);
+		endAnimation(element);
+		await done;
+		expect(element.isConnected).toBe(false);
+	});
+
+	it("can be skipped with a tap", async () => {
+		const { element, done } = intro();
 		element.click();
+		await done;
 		expect(element.isConnected).toBe(false);
 	});
 });

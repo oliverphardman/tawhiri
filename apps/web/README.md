@@ -25,7 +25,8 @@ and `sitemap.xml` use, is fixed the same way and defaults to the live site. The 
 image is drawn from `design/og-image.svg`. The splash scene is drawn by
 `src/splash/splashScene.ts`: each build renders it, without the balloon, as the iOS
 launch images, and the installed app then draws it again to fly the balloon in. Add new
-screen sizes in `splashScreens.ts`.
+screen sizes in `splashScreens.ts`. `public/icon-maskable-512.png` is drawn from
+`design/icon-maskable.svg`, and the manifest's screenshots are captures of the app.
 
 ```sh
 pnpm run lint

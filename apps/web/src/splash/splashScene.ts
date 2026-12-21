@@ -5,6 +5,10 @@ const TITLE = {
 };
 
 const STAR_COUNT = 110;
+const STRING_STEP = 20;
+const WAVE_LENGTH = 260;
+const WAVE_HEIGHT = 22;
+const WAVE_FRAMES = 8;
 const BALLOON =
 	"M-86 123A150 150 0 1 1 86 123C52 147 14 156 11 174L17 190H-17L-11 174C-14 156-52 147-86 123Z";
 
@@ -37,19 +41,49 @@ function earth(width: number, height: number): string {
 }
 
 function title(width: number, height: number): string {
-	const scale = (Math.min(width, height) * 0.56) / TITLE.width;
+	const unit = Math.min(width, height * 0.75);
+	const scale = (unit * 0.7) / TITLE.width;
 	const x = (width - TITLE.width * scale) / 2;
-	return `<path transform="translate(${x} ${height * 0.2}) scale(${scale})" d="${TITLE.path}" fill="#e6edf3"/>`;
+	const word = `<path transform="translate(${x} ${height * 0.22}) scale(${scale})" d="${TITLE.path}" fill="#e6edf3"/>`;
+	return `<filter id="splash-glow" x="-20%" y="-60%" width="140%" height="220%">
+			<feGaussianBlur stdDeviation="${unit * 0.018}"/>
+		</filter>
+		<g filter="url(#splash-glow)" opacity="0.2">${word}</g>
+		${word}`;
 }
 
-function balloon(width: number, height: number): string {
+// Points down from the knot, swaying more the further it is from the balloon.
+function stringPath(end: number, phase: number): string {
+	const points: string[] = [];
+	for (let y = 185; y <= end; y += STRING_STEP) {
+		const along = y - 185;
+		const lean = -60 * Math.min(1, along / 500);
+		const sway = WAVE_HEIGHT * Math.min(1, along / 150);
+		const x =
+			lean + sway * Math.sin((2 * Math.PI * along) / WAVE_LENGTH - phase);
+		points.push(`${x.toFixed(1)} ${y}`);
+	}
+	return `M${points.join("L")}`;
+}
+
+function string(end: number, wiggle: boolean): string {
+	const frames = Array.from({ length: WAVE_FRAMES + 1 }, (_, frame) =>
+		stringPath(end, (2 * Math.PI * frame) / WAVE_FRAMES),
+	);
+	// SMIL, because Safari cannot animate a path's shape with CSS.
+	const animation = wiggle
+		? `<animate attributeName="d" dur="0.7s" repeatCount="indefinite" values="${frames.join(";")}"/>`
+		: "";
+	return `<path d="${frames[0]}" fill="none" stroke="#e6edf3" stroke-width="5" stroke-linejoin="round">${animation}</path>`;
+}
+
+function balloon(width: number, height: number, wiggle: boolean): string {
 	const scale = (Math.min(width, height * 0.65) * 0.56) / 300;
 	// The string runs far past the bottom, so that it stays attached while flying.
-	const tail = (height * 0.6) / scale;
 	const end = (height * 2.5) / scale;
 	return `<g class="splash-balloon">
 		<g transform="translate(${width * 0.56} ${height * 0.52}) scale(${scale}) rotate(20)">
-			<path d="M0 185C0 420-90 520-40 ${tail}V${end}" fill="none" stroke="#e6edf3" stroke-width="5"/>
+			${string(end, wiggle)}
 			<path d="${BALLOON}" fill="#ff6b35"/>
 		</g>
 	</g>`;
@@ -58,13 +92,13 @@ function balloon(width: number, height: number): string {
 export function splashScene(
 	width: number,
 	height: number,
-	{ withBalloon = false } = {},
+	{ withBalloon = false, wiggle = false } = {},
 ): string {
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
 		<rect width="100%" height="100%" fill="#0a0a0e"/>
 		${stars(width, height)}
 		${earth(width, height)}
 		${title(width, height)}
-		${withBalloon ? balloon(width, height) : ""}
+		${withBalloon ? balloon(width, height, wiggle) : ""}
 	</svg>`;
 }

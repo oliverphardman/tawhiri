@@ -71,13 +71,45 @@ describe("page metadata", () => {
 		}
 	});
 
-	it("has a manifest whose icons exist", () => {
-		const manifest = JSON.parse(
-			readFileSync(publicFile("/site.webmanifest"), "utf8"),
-		) as { icons: { src: string }[]; start_url: string };
-		expect(manifest.start_url).toBe("/");
-		for (const { src } of manifest.icons) {
+	const manifest = () =>
+		JSON.parse(readFileSync(publicFile("/site.webmanifest"), "utf8")) as {
+			id: string;
+			start_url: string;
+			icons: { src: string; sizes: string; purpose?: string }[];
+			screenshots: { src: string; sizes: string }[];
+			shortcuts: { url: string }[];
+		};
+
+	const pngSize = (url: string) => {
+		const png = readFileSync(publicFile(pathOf(url)));
+		return `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;
+	};
+
+	it("has a manifest that identifies the app", () => {
+		expect(manifest()).toMatchObject({ id: "/", start_url: "/" });
+	});
+
+	it("has manifest images of the sizes it states", () => {
+		const { icons, screenshots } = manifest();
+		for (const { src, sizes } of [...icons, ...screenshots]) {
 			expect(existsSync(publicFile(pathOf(src))), src).toBe(true);
+			if (src.endsWith(".png")) {
+				expect(pngSize(src), src).toBe(sizes);
+			}
 		}
+	});
+
+	it("keeps the maskable icon separate", () => {
+		const maskable = manifest().icons.filter((icon) =>
+			icon.purpose?.includes("maskable"),
+		);
+		expect(maskable.map((icon) => icon.purpose)).toEqual(["maskable"]);
+	});
+
+	it("has shortcuts the app knows", () => {
+		expect(manifest().shortcuts.map((shortcut) => shortcut.url)).toEqual([
+			"/?open=finder",
+			"/?open=flights",
+		]);
 	});
 });

@@ -21,6 +21,11 @@
 	--panel-width: 25rem;
 	--panel-motion: 0.2s ease-out;
 	--dock-height: 0px;
+	--safe-top: env(safe-area-inset-top);
+	--safe-right: env(safe-area-inset-right);
+	--safe-bottom: env(safe-area-inset-bottom);
+	--safe-left: env(safe-area-inset-left);
+	--list-safe-top: var(--safe-top);
 }
 
 html,
@@ -327,6 +332,7 @@ h2 {
 	height: 100%;
 	overflow: hidden;
 	border-width: 0 1px 0 0;
+	padding: var(--safe-top) 0 var(--safe-bottom) var(--safe-left);
 }
 
 #panel-handle {
@@ -499,7 +505,9 @@ summary {
 
 	position: absolute;
 	z-index: 1100;
-	bottom: calc(var(--dock-height) + 10px - var(--room));
+	bottom: calc(
+		max(var(--dock-height), var(--safe-bottom)) + 10px - var(--room)
+	);
 	left: calc(var(--panel-width) + 10px);
 	display: flex;
 	flex-direction: column;
@@ -613,7 +621,8 @@ summary {
 	right: 0;
 	bottom: 0;
 	left: var(--panel-width);
-	padding: 0.9rem 1.25rem;
+	padding: 0.9rem calc(1.25rem + var(--safe-right))
+		calc(0.9rem + var(--safe-bottom)) 1.25rem;
 	border-width: 1px 0 0;
 	transition:
 		opacity 0.2s,
@@ -624,8 +633,12 @@ summary {
 	opacity: 0.5;
 }
 
+.leaflet-top {
+	margin-top: var(--safe-top);
+}
+
 .leaflet-bottom {
-	margin-bottom: var(--dock-height);
+	margin-bottom: max(var(--dock-height), var(--safe-bottom));
 }
 
 #dock p {
@@ -1142,7 +1155,8 @@ button.pick[aria-pressed="true"] {
 	box-sizing: border-box;
 	width: var(--list-width);
 	max-width: 85%;
-	padding: 0.9rem 0.9rem 0.5rem;
+	padding: calc(0.9rem + var(--list-safe-top)) calc(0.9rem + var(--safe-right))
+		0.5rem 0.9rem;
 	border-left: 1px solid var(--line);
 	background: var(--surface);
 	color: var(--text);
@@ -1165,7 +1179,7 @@ button.pick[aria-pressed="true"] {
 
 #toggle-flight-list {
 	position: absolute;
-	top: 0.75rem;
+	top: calc(0.75rem + var(--list-safe-top));
 	left: 0.5rem;
 	min-height: 1.8rem;
 	width: 1.8rem;
@@ -1176,8 +1190,8 @@ button.pick[aria-pressed="true"] {
 #sort-flights,
 #clear-flights {
 	position: absolute;
-	top: 0.75rem;
-	right: 0.5rem;
+	top: calc(0.75rem + var(--list-safe-top));
+	right: calc(0.5rem + var(--safe-right));
 	min-height: 1.8rem;
 	width: 1.8rem;
 	border-color: transparent;
@@ -1185,7 +1199,7 @@ button.pick[aria-pressed="true"] {
 }
 
 #sort-flights {
-	right: 2.5rem;
+	right: calc(2.5rem + var(--safe-right));
 }
 
 #flight-order {
@@ -1273,10 +1287,15 @@ body.has-flight-list .leaflet-right {
 }
 
 .leaflet-right {
+	margin-right: var(--safe-right);
 	transition: margin-right 0.25s ease-out;
 }
 
 @media (width <= 700px) {
+	:root {
+		--list-safe-top: 0px;
+	}
+
 	#panel {
 		top: auto;
 		right: 0;
@@ -1286,6 +1305,7 @@ body.has-flight-list .leaflet-right {
 		height: 50%;
 		border-width: 1px;
 		border-radius: 14px 14px 0 0;
+		padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
 		transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
@@ -1331,14 +1351,14 @@ body.has-flight-list .leaflet-right {
 	#toasts {
 		--shift: -0.5rem;
 
-		top: calc(var(--dock-height) + 12px - var(--room));
+		top: calc(var(--safe-top) + var(--dock-height) + 12px - var(--room));
 		bottom: auto;
-		left: 6px;
+		left: max(6px, var(--safe-left));
 		width: calc(100% - 8.5rem);
 	}
 
 	#flight-list {
-		top: calc(var(--dock-height) + 12px);
+		top: calc(var(--safe-top) + var(--dock-height) + 12px);
 		bottom: var(--sheet-height, 50%);
 		max-width: 70%;
 		transition:
@@ -1351,16 +1371,16 @@ body.has-flight-list .leaflet-right {
 	}
 
 	body.has-flight-list .leaflet-right {
-		margin-right: 0;
+		margin-right: var(--safe-right);
 	}
 
 	#dock {
 		--control-height: 2.1rem;
 
-		top: 6px;
-		right: 6px;
+		top: calc(6px + var(--safe-top));
+		right: max(6px, var(--safe-right));
 		bottom: auto;
-		left: 6px;
+		left: max(6px, var(--safe-left));
 		padding: 0.5rem 0.75rem;
 		border-width: 1px;
 		border-radius: 14px;
@@ -1403,11 +1423,11 @@ body.has-flight-list .leaflet-right {
 	}
 
 	.leaflet-top {
-		margin-top: var(--dock-height);
+		margin-top: calc(var(--safe-top) + var(--dock-height));
 	}
 
 	.leaflet-bottom {
-		margin-bottom: 0;
+		margin-bottom: var(--safe-bottom);
 	}
 
 	.handle > span {
@@ -1567,6 +1587,21 @@ body.has-flight-list .leaflet-right {
 	}
 }
 
+/* Keeps the status bar's white text legible over a light map or panel. */
+@media (display-mode: standalone) {
+	body::after {
+		position: fixed;
+		z-index: 1200;
+		top: 0;
+		right: 0;
+		left: 0;
+		height: var(--safe-top);
+		background: rgb(0 0 0 / 40%);
+		content: "";
+		pointer-events: none;
+	}
+}
+
 /* The launch animation of the installed app. */
 #splash {
 	display: none;
@@ -1603,7 +1638,7 @@ body.has-flight-list .leaflet-right {
 
 @keyframes splash-balloon {
 	0% {
-		transform: translateY(100%);
+		transform: translate(-90%, 70%);
 		animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
 	}
 
@@ -1617,7 +1652,7 @@ body.has-flight-list .leaflet-right {
 	}
 
 	100% {
-		transform: translateY(-130%);
+		transform: translate(90%, -80%);
 	}
 }
 

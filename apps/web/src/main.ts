@@ -25,6 +25,7 @@ import { byId } from "./ui/dom.ts";
 import { FlightList } from "./ui/flightList.ts";
 import { FlightsDialog } from "./ui/flightsDialog.ts";
 import { LaunchForm } from "./ui/launchForm.ts";
+import { runShortcut } from "./ui/launchShortcut.ts";
 import { mapInsets } from "./ui/layout.ts";
 import { ModeTabs } from "./ui/modeTabs.ts";
 import { RunAvailability } from "./ui/runAvailability.ts";
@@ -38,7 +39,7 @@ import { RuleBuilder } from "./ui/ruleBuilder.ts";
 import { SitesDialog } from "./ui/sitesDialog.ts";
 import { Toaster } from "./ui/toaster.ts";
 
-new SplashIntro(byId("splash"), window).play();
+const uncovered = new SplashIntro(byId("splash"), window).play();
 
 const scheduler: FrameScheduler = {
 	request: (frame) => window.requestAnimationFrame(frame),
@@ -60,7 +61,7 @@ new ResizeObserver(() => {
 		"--dock-height",
 		`${dock.offsetHeight}px`,
 	);
-}).observe(dock);
+}).observe(dock, { box: "border-box" });
 
 const sheet = new PanelSheet(window.matchMedia("(width <= 700px)"));
 
@@ -233,3 +234,10 @@ if (isIdentifier(planId)) {
 } else {
 	void app.openLink(link);
 }
+// After the splash, which an opened dialog would otherwise cover.
+void uncovered.then(() =>
+	runShortcut(link, {
+		finder: () => tabs.set("advanced"),
+		flights: () => byId("open-flights").click(),
+	}),
+);

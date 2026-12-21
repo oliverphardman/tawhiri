@@ -87,14 +87,7 @@ export function splashScreens(): Plugin {
 	return {
 		name: "splash-screens",
 		apply: "build",
-		transformIndexHtml: () => [
-			{
-				tag: "meta",
-				attrs: { name: "apple-mobile-web-app-capable", content: "yes" },
-				injectTo: "head",
-			},
-			...SCREENS.map(link),
-		],
+		transformIndexHtml: () => SCREENS.map(link),
 		generateBundle() {
 			for (const target of SCREENS) {
 				this.emitFile({
