@@ -22,7 +22,10 @@ VITE_API_URL=https://tawhiri.oliverhardman.dev/api/v2 pnpm run dev
 `VITE_API_URL` is fixed when the site is built, and defaults to `/api/v2`.
 `VITE_SITE_URL`, which the canonical link, share cards, structured data, `robots.txt`
 and `sitemap.xml` use, is fixed the same way and defaults to the live site. The share
-image is drawn from `design/og-image.svg`.
+image is drawn from `design/og-image.svg`. The splash scene is drawn by
+`src/splash/splashScene.ts`: each build renders it, without the balloon, as the iOS
+launch images, and the installed app then draws it again to fly the balloon in. Add new
+screen sizes in `splashScreens.ts`.
 
 ```sh
 pnpm run lint

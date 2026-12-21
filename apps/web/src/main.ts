@@ -14,6 +14,7 @@ import { PredictorApp } from "./predictorApp.ts";
 import { PreferenceStore } from "./preferences/preferences.ts";
 import presets from "../../api/tawhiri/assistant/sites.json";
 import { SiteRepository } from "./sites/siteRepository.ts";
+import { SplashIntro } from "./splash/splashIntro.ts";
 import "@fontsource-variable/inter";
 import "./styles.css";
 import { deviceTimeZone, TimeZone } from "./time/timeZone.ts";
@@ -36,6 +37,8 @@ import { PointPicker } from "./ui/pointPicker.ts";
 import { RuleBuilder } from "./ui/ruleBuilder.ts";
 import { SitesDialog } from "./ui/sitesDialog.ts";
 import { Toaster } from "./ui/toaster.ts";
+
+new SplashIntro(byId("splash"), window).play();
 
 const scheduler: FrameScheduler = {
 	request: (frame) => window.requestAnimationFrame(frame),
