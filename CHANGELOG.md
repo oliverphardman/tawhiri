@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.41.0](https://github.com/oliverphardman/tawhiri/compare/v2.40.0...v2.41.0) (2026-12-21)
+
+
+### Features
+
+* **web:** add an animated splash screen for the installed app ([09fa039](https://github.com/oliverphardman/tawhiri/commit/09fa039b91d58eda11634a75a42f5e2a484cde6c))
+* **web:** animated splash screen and installed app polish ([#120](https://github.com/oliverphardman/tawhiri/issues/120)) ([062a171](https://github.com/oliverphardman/tawhiri/commit/062a17165e4b55b2029e312477e1aa073bbea4f3))
+* **web:** make the installed app edge to edge, with shortcuts and screenshots ([bc92e1f](https://github.com/oliverphardman/tawhiri/commit/bc92e1f747ec7834b10782ae612d01c6b0c14ea0))
+
 ## [2.40.0](https://github.com/oliverphardman/tawhiri/compare/v2.39.2...v2.40.0) (2026-12-20)
 
 
