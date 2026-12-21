@@ -352,7 +352,14 @@ describe("options and panel", () => {
 	});
 
 	const box = (left: number, width: number, height: number) =>
-		({ left, width, height, right: left + width }) as DOMRect;
+		({
+			left,
+			width,
+			height,
+			right: left + width,
+			top: 0,
+			bottom: height,
+		}) as DOMRect;
 
 	it.each([
 		[box(0, 300, 800), { left: 300, right: 0, top: 0, bottom: 100 }],
