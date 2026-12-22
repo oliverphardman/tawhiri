@@ -37,7 +37,7 @@ dev = [
     "openapi-spec-validator>=0.7",
     "pytest>=8",
     "pyyaml>=6",
-    "ruff>=0.8",
+    "ruff>=0.17.8",
 ]
 
 [tool.setuptools]
