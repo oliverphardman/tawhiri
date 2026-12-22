@@ -1,0 +1,31 @@
+@startuml splash
+title Launch of the installed app
+
+participant "Build\n(splashScreens)" as Build
+participant splashScene as Scene
+participant iOS
+participant "Page" as Page
+participant SplashIntro as Intro
+
+== Build ==
+Build -> Scene : size of each screen
+Scene --> Build : SVG without the balloon
+Build -> Build : render PNGs, add startup image links
+
+== Launch ==
+iOS -> iOS : show the matching PNG
+iOS -> Page : load
+Page -> Page : #splash covers the app (standalone only)
+Page -> Intro : play()
+alt browser tab
+  Intro -> Page : remove #splash
+else installed app
+  Intro -> Scene : viewport size, withBalloon
+  Scene --> Intro : SVG
+  Intro -> Page : insert into #splash
+  Page -> Page : balloon flies in, pauses, leaves
+  Page -> Page : #splash swipes up, revealing the app
+  Page -> Intro : animationend (or tap)
+  Intro -> Page : remove #splash
+end
+@enduml
