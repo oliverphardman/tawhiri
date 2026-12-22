@@ -15,5 +15,11 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "vite.config.ts", "siteMetadata.ts"]
+  "include": [
+    "src",
+    "test",
+    "vite.config.ts",
+    "siteMetadata.ts",
+    "splashScreens.ts"
+  ]
 }

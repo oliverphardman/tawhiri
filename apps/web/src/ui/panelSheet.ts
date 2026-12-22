@@ -52,7 +52,13 @@ export class PanelSheet {
 	}
 
 	private get peek(): number {
-		return this.handle.offsetHeight + byId("panel-header").offsetHeight;
+		// The padding keeps the header clear of a phone's home indicator.
+		const padding = parseFloat(getComputedStyle(this.panel).paddingBottom);
+		return (
+			this.handle.offsetHeight +
+			byId("panel-header").offsetHeight +
+			(padding || 0)
+		);
 	}
 
 	private get tallest(): number {
