@@ -14,7 +14,7 @@ RUN uv sync --locked --no-dev --no-editable --extra s3
 FROM source AS build-ingest
 RUN uv sync --locked --no-dev --no-editable --extra ingest --extra s3
 
-FROM python:3.13-slim-trixie AS runtime
+FROM python:3.15-slim-trixie AS runtime
 
 RUN useradd --system --uid 10001 tawhiri && \
   install -d -o tawhiri /srv/tawhiri-data
